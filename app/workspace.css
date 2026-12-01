@@ -815,6 +815,9 @@
 .wk-tier h3 {
   font-size: 18px;
 }
+.wk-tier > p {
+  margin: 12px 0 16px;
+}
 .wk-tier > strong {
   display: block;
   font-size: 30px;

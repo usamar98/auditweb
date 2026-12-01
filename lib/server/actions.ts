@@ -166,7 +166,10 @@ export async function act(w: Workspace, action: string, raw: unknown) {
     }
     case "bulk-audit": {
       if (w.plan !== "agency")
-        throw new HttpError(402, "Bulk analysis requires Agency.");
+        throw new HttpError(
+          402,
+          "Bulk analysis requires Lifetime or Monthly access.",
+        );
       const { ids } = z
         .object({ ids: z.array(uuid).min(1).max(60) })
         .parse(raw);

@@ -1,8 +1,7 @@
 "use client";
-import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, CreditCard, Palette, Plus } from "lucide-react";
+import { ArrowRight, Palette } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -28,16 +27,23 @@ import {
 import { ActivityFeed } from "./overview";
 import { Brand } from "@/components/brand";
 import type { Preferences, Workspace } from "./types";
+import {
+  consumeOffer,
+  offerPath,
+  type PurchaseIntent,
+} from "./offer-selection";
 
 function PreferencesForm({
   workspace,
   preferences = {},
   onboarding = false,
+  intent = null,
   onSave,
 }: {
   workspace: Workspace;
   preferences?: Preferences;
   onboarding?: boolean;
+  intent?: PurchaseIntent | null;
   onSave?: () => void;
 }) {
   const task = useTask(),
@@ -70,17 +76,11 @@ function PreferencesForm({
             notifyEngagementEmail: f.has("notifyEngagementEmail"),
           });
           if (onboarding) {
-            const selection = localStorage
-              .getItem("pitchaudit-onboard-plan")
-              ?.split(":");
-            localStorage.removeItem("pitchaudit-onboard-plan");
-            const path =
-              selection && ["professional", "agency"].includes(selection[0])
-                ? "/dashboard/billing?plan=" +
-                  selection[0] +
-                  "&cycle=" +
-                  (selection[1] === "month" ? "month" : "year")
-                : "/dashboard";
+            const saved = consumeOffer();
+            const chosen = intent || saved || workspace.purchaseIntent;
+            const path = chosen
+              ? offerPath("/dashboard/billing", chosen)
+              : "/dashboard";
             router.replace(path);
             router.refresh();
           } else onSave?.();
@@ -185,7 +185,13 @@ function PreferencesForm({
     </form>
   );
 }
-export function Onboarding({ workspace }: { workspace: Workspace }) {
+export function Onboarding({
+  workspace,
+  intent,
+}: {
+  workspace: Workspace;
+  intent: PurchaseIntent | null;
+}) {
   return (
     <main className="wk-auth">
       <header>
@@ -199,7 +205,7 @@ export function Onboarding({ workspace }: { workspace: Workspace }) {
           Tell us about your services so we can tailor opportunities to your
           business.
         </p>
-        <PreferencesForm workspace={workspace} onboarding />
+        <PreferencesForm workspace={workspace} onboarding intent={intent} />
       </section>
     </main>
   );
@@ -372,145 +378,6 @@ export function BrandingPage() {
     </>
   );
 }
-export function Billing({
-  cycle = "year",
-  selectedPlan = "",
-}: {
-  cycle?: string;
-  selectedPlan?: string;
-}) {
-  const { data } = useWorkspace(),
-    [annual, setAnnual] = useState(cycle !== "month"),
-    task = useTask(),
-    plan = data.workspace.plan;
-  const checkout = (p: string) =>
-    task.run(async () => {
-      const r = await action<{ url: string }>("checkout", {
-        plan: p,
-        interval: annual ? "year" : "month",
-      });
-      location.assign(r.url);
-    });
-  return (
-    <>
-      <Heading
-        title="Billing and credits"
-        description="Manage your subscription and sales package usage."
-      >
-        <Badge>{label(plan)} plan</Badge>
-      </Heading>
-      <div className="wk-metrics three">
-        <Metric
-          label="Package credits remaining"
-          value={data.credits.allowance}
-        />
-        <Metric label="Additional credits" value={data.credits.extra} />
-        <Metric label="Current plan" value={label(plan)} />
-      </div>
-      {task.feedback}
-      <Panel title="Subscription">
-        <p>
-          A sales package includes a website audit, its redesign concept, and a
-          client proposal.
-        </p>
-        <div className="wk-tabs">
-          <button aria-pressed={!annual} onClick={() => setAnnual(false)}>
-            Monthly
-          </button>
-          <button aria-pressed={annual} onClick={() => setAnnual(true)}>
-            Annual
-          </button>
-        </div>
-        <div className="wk-two">
-          {[
-            {
-              id: "professional",
-              monthly: 49,
-              yearly: 399,
-              credits: 20,
-              features: [
-                "Full website analysis",
-                "White-label proposals",
-                "PDF export",
-              ],
-            },
-            {
-              id: "agency",
-              monthly: 99,
-              yearly: 799,
-              credits: 60,
-              features: [
-                "Bulk analysis",
-                "Opportunity monitoring",
-                "Engagement analytics",
-              ],
-            },
-          ].map((p) => (
-            <div
-              className={
-                "wk-tier" + (selectedPlan === p.id ? " wk-selected-tier" : "")
-              }
-              key={p.id}
-            >
-              <h3>{label(p.id)}</h3>
-              <strong>
-                ${annual ? p.yearly : p.monthly}
-                <small> / {annual ? "year" : "month"}</small>
-              </strong>
-              <p>{p.credits} sales packages each month</p>
-              <ul>
-                {p.features.map((f) => (
-                  <li key={f}>
-                    <Check size={14} />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <button
-                className="wk-primary"
-                disabled={task.busy || p.id === plan}
-                onClick={() => checkout(p.id)}
-              >
-                {p.id === plan ? "Current plan" : "Choose " + label(p.id)}
-              </button>
-            </div>
-          ))}
-        </div>
-      </Panel>
-      <Panel title="Additional credits">
-        <p>
-          Get 5 additional sales package credits for a one-time payment of $49.
-        </p>
-        <button
-          className="wk-secondary"
-          disabled={task.busy}
-          onClick={() => checkout("credits")}
-        >
-          <Plus size={15} />
-          Buy 5 credits
-        </button>
-      </Panel>
-      {plan !== "free" && (
-        <Panel title="Billing portal">
-          <p>Manage your payment method, invoices, and subscription.</p>
-          <button
-            className="wk-secondary"
-            disabled={task.busy}
-            onClick={() =>
-              task.run(async () => {
-                const r = await action<{ url: string }>("portal", {});
-                location.assign(r.url);
-              })
-            }
-          >
-            <CreditCard size={15} />
-            Open billing portal
-          </button>
-        </Panel>
-      )}
-    </>
-  );
-}
 export function Monitoring() {
   const { data, reload } = useWorkspace(),
     task = useTask();
@@ -523,7 +390,10 @@ export function Monitoring() {
       <Panel title="Monitor a website">
         {data.workspace.plan !== "agency" ? (
           <>
-            <p>Monitoring is included in the Agency plan.</p>
+            <p>
+              Lifetime and monthly access both include scheduled website
+              monitoring.
+            </p>
             <Link className="wk-secondary" href="/dashboard/billing">
               View plans
             </Link>
@@ -636,10 +506,10 @@ export function Analytics() {
           <Empty
             title="Proposal engagement analytics"
             href="/dashboard/billing"
-            cta="View Agency plan"
+            cta="View billing options"
           >
-            See proposal views, section interactions, and booking clicks on the
-            Agency plan.
+            Lifetime and monthly access include proposal views, section
+            interactions, and booking clicks.
           </Empty>
         </Panel>
       </>

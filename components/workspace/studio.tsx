@@ -3,7 +3,14 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, LayoutTemplate, Plus } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  LayoutTemplate,
+  Plus,
+  SquareSplitHorizontal,
+} from "lucide-react";
 import { useWorkspace } from "./shell";
 import { action, dateLabel } from "./client";
 import {
@@ -19,6 +26,7 @@ import {
   Badge,
 } from "./ui";
 import type { Concept, Redesign } from "./types";
+import "./studio.css";
 
 export function StudioList({ proposals = false }: { proposals?: boolean }) {
   const { data, reload } = useWorkspace(),
@@ -34,68 +42,123 @@ export function StudioList({ proposals = false }: { proposals?: boolean }) {
             ? "Build, edit, and share your client proposals."
             : "Turn an audited website into an editable homepage concept."
         }
-      />
-      <Panel title={proposals ? "Create a proposal" : "Generate a redesign"}>
-        {audits.length ? (
-          <form
-            className="wk-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              void task.run(async () => {
-                const auditId = String(f.get("auditId"));
-                const result = await action<{ id: string }>(
-                  proposals ? "proposal" : "redesign",
-                  {
-                    auditId,
-                    ...(proposals
-                      ? {
-                          redesignId: data.redesigns.find(
-                            (r) => r.audit_id === auditId,
-                          )?.id,
-                        }
-                      : {}),
-                  },
-                );
-                reload();
-                router.push(
-                  "/dashboard/" +
-                    (proposals ? "proposals/" : "redesigns/") +
-                    result.id,
-                );
-              });
-            }}
-          >
-            <Field label="Completed audit">
-              <select required name="auditId">
-                {audits.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.url} · {dateLabel(a.created_at)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            {task.feedback}
-            <div>
-              <Submit busy={task.busy}>
-                <Plus size={15} />
-                {proposals ? "Create proposal" : "Generate concept"}
-              </Submit>
-            </div>
-          </form>
-        ) : (
-          <Empty
-            title="Start with an audit"
-            cta="Analyze a website"
-            href="/dashboard/audits/new"
-          >
-            Complete a website audit to generate your first{" "}
-            {proposals ? "proposal" : "redesign concept"}.
-          </Empty>
+      >
+        {!proposals && (
+          <Link className="wk-secondary" href="/design">
+            <SquareSplitHorizontal size={15} /> Sample gallery
+          </Link>
         )}
-      </Panel>
+      </Heading>
+      <div className={proposals ? undefined : "dws-start"}>
+        <Panel title={proposals ? "Create a proposal" : "Generate a redesign"}>
+          {audits.length ? (
+            <form
+              className="wk-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void task.run(async () => {
+                  const auditId = String(f.get("auditId"));
+                  const result = await action<{ id: string }>(
+                    proposals ? "proposal" : "redesign",
+                    {
+                      auditId,
+                      ...(proposals
+                        ? {
+                            redesignId: data.redesigns.find(
+                              (r) => r.audit_id === auditId,
+                            )?.id,
+                          }
+                        : {}),
+                    },
+                  );
+                  reload();
+                  router.push(
+                    "/dashboard/" +
+                      (proposals ? "proposals/" : "redesigns/") +
+                      result.id,
+                  );
+                });
+              }}
+            >
+              <Field label="Completed audit">
+                <select required name="auditId">
+                  {audits.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.url} · {dateLabel(a.created_at)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {task.feedback}
+              <div>
+                <Submit busy={task.busy}>
+                  <Plus size={15} />
+                  {proposals ? "Create proposal" : "Generate concept"}
+                </Submit>
+              </div>
+            </form>
+          ) : (
+            <Empty
+              title="Start with an audit"
+              cta="Analyze a website"
+              href="/dashboard/audits/new"
+            >
+              Complete a website audit to generate your first{" "}
+              {proposals ? "proposal" : "redesign concept"}.
+            </Empty>
+          )}
+        </Panel>
+        {!proposals && (
+          <Link href="/design" className="dws-feature">
+            <Image
+              src="/design/garden.webp"
+              fill
+              alt=""
+              sizes="(max-width:800px) 90vw, 420px"
+            />
+            <span>
+              <small>SAMPLE CONCEPT</small>
+              <strong>Fieldform Gardens</strong>
+              <b>
+                Compare the redesign <ArrowUpRight size={15} />
+              </b>
+            </span>
+          </Link>
+        )}
+      </div>
       <Panel title={proposals ? "Your proposals" : "Your concepts"}>
-        {(proposals ? data.proposals.length : data.redesigns.length) > 0 ? (
+        {!proposals && data.redesigns.length > 0 ? (
+          <div className="dws-saved">
+            {data.redesigns.map((r) => (
+              <Link key={r.id} href={"/dashboard/redesigns/" + r.id}>
+                <div
+                  className="dws-thumb"
+                  style={
+                    {
+                      "--saved-accent": /^#[\da-f]{6}$/i.test(
+                        r.content?.color ?? "",
+                      )
+                        ? r.content?.color
+                        : "#265743",
+                    } as React.CSSProperties
+                  }
+                >
+                  <small>{r.content?.industry || "Website concept"}</small>
+                  <strong>{r.content?.headline || r.title}</strong>
+                  <i />
+                </div>
+                <div className="dws-saved-meta">
+                  <div>
+                    <b>{r.title || "Homepage concept"}</b>
+                    <small>{dateLabel(r.created_at)}</small>
+                  </div>
+                  <ArrowUpRight size={16} />
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (proposals ? data.proposals.length : data.redesigns.length) > 0 ? (
           <Table head={["Name", "Status", "Created", ""]}>
             {(proposals ? data.proposals : data.redesigns).map((r) => (
               <tr key={r.id}>
@@ -146,16 +209,29 @@ export function ConceptPreview({
   name?: string;
 }) {
   const c = content,
-    color = /^#[\da-f]{6}$/i.test(c.color || "") ? c.color : "#08775e";
+    color = /^#[\da-f]{6}$/i.test(c.color || "") ? c.color! : "#08775e";
+  const channels = [1, 3, 5]
+    .map((i) => parseInt(color.slice(i, i + 2), 16) / 255)
+    .map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4));
+  const textColor =
+    0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2] > 0.179
+      ? "#101810"
+      : "#ffffff";
+  const image = /landscap|garden/i.test(c.industry ?? "")
+    ? "/design/garden.webp"
+    : /joinery|woodwork/i.test(c.industry ?? "")
+      ? "/design/joinery.webp"
+      : null;
   return (
     <div
       className={
-        "wk-concept " +
+        "wk-concept dws-concept " +
         (c.layout === "contact-first" ? "contact-first" : "service-first")
       }
       style={
         {
           "--concept-color": color,
+          "--concept-on-color": textColor,
           fontFamily:
             c.font?.includes("serif") && !c.font?.includes("sans")
               ? "Georgia, serif"
@@ -171,6 +247,7 @@ export function ConceptPreview({
         <span>Proposed concept</span>
       </header>
       <div className="wk-concept-hero">
+        {c.industry && <small className="dws-industry">{c.industry}</small>}
         <h2>{c.headline}</h2>
         <p>{c.description}</p>
         {c.cta && (
@@ -180,6 +257,17 @@ export function ConceptPreview({
           </span>
         )}
       </div>
+      {image && (
+        <figure className="dws-concept-photo">
+          <Image
+            src={image}
+            alt=""
+            fill
+            sizes="(max-width:800px) 90vw, 520px"
+          />
+          <figcaption>Illustrative image</figcaption>
+        </figure>
+      )}
       {!!c.services?.length && (
         <div className="wk-concept-cards">
           {c.services.map((s, i) => (
@@ -232,6 +320,9 @@ function RedesignForm({
     router = useRouter();
   const audit = data.audits.find((a) => a.id === redesign.audit_id);
   const name = data.prospects.find((p) => p.id === audit?.prospect_id)?.name;
+  const [preview, setPreview] = useState<"Compare" | "Current" | "Proposed">(
+    screenshot ? "Compare" : "Proposed",
+  );
   const change = (key: keyof Concept, v: unknown) =>
     setC((x) => ({ ...x, [key]: v }));
   return (
@@ -240,26 +331,53 @@ function RedesignForm({
         title={redesign.title || "Redesign concept"}
         description="Illustrative homepage concept. Edit the content before including it in a proposal."
       />
-      <div className="wk-two">
-        <Panel title="Current website">
-          {screenshot ? (
-            <Image
-              unoptimized
-              width={1024}
-              height={720}
-              className="wk-capture"
-              src={screenshot}
-              alt="Current homepage capture"
-            />
-          ) : (
-            <Empty title="No screenshot available">
-              This audit has no browser capture.
-            </Empty>
-          )}
-        </Panel>
-        <Panel title="Proposed concept">
-          <ConceptPreview content={c} name={name} />
-        </Panel>
+      <div className="dws-preview-controls">
+        <span>
+          <LayoutTemplate size={15} /> Design preview
+        </span>
+        <div role="group" aria-label="Current and proposed preview">
+          {(["Compare", "Current", "Proposed"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={preview === item}
+              onClick={() => setPreview(item)}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div
+        className={
+          preview === "Compare"
+            ? "wk-two dws-previews"
+            : "dws-previews dws-single"
+        }
+      >
+        {preview !== "Proposed" && (
+          <Panel title="Current website">
+            {screenshot ? (
+              <Image
+                unoptimized
+                width={1024}
+                height={720}
+                className="wk-capture"
+                src={screenshot}
+                alt="Current homepage capture"
+              />
+            ) : (
+              <Empty title="No screenshot available">
+                This audit has no browser capture.
+              </Empty>
+            )}
+          </Panel>
+        )}
+        {preview !== "Current" && (
+          <Panel title="Proposed concept">
+            <ConceptPreview content={c} name={name} />
+          </Panel>
+        )}
       </div>
       <Panel title="Customize concept">
         <form

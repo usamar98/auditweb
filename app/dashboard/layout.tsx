@@ -1,4 +1,9 @@
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import {
+  offerPath,
+  purchaseIntent,
+} from "@/components/workspace/offer-selection";
 import { getWorkspace } from "@/lib/server/session";
 import { WorkspaceShell } from "@/components/workspace/shell";
 import "../workspace.css";
@@ -13,7 +18,11 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   const workspace = await getWorkspace();
-  if (!workspace) redirect("/login");
-  if (!workspace.onboarded) redirect("/onboarding");
+  if (!workspace || !workspace.onboarded) {
+    const intent = purchaseIntent(
+      (await headers()).get("x-pitchaudit-billing-offer"),
+    );
+    redirect(offerPath(workspace ? "/onboarding" : "/login", intent));
+  }
   return <WorkspaceShell workspace={workspace}>{children}</WorkspaceShell>;
 }

@@ -1,3 +1,5 @@
+import type { PurchaseIntent } from "./offer-selection";
+
 export interface ProspectSignals {
   technology: string[];
   category: string[];
@@ -12,6 +14,13 @@ export interface Workspace {
   plan: string;
   onboarded: boolean;
   userId: string;
+  purchaseIntent?: PurchaseIntent;
+}
+export interface BillingAccess {
+  lifetime: boolean;
+  subscriptionStatus: string;
+  hasSubscription: boolean;
+  hasCustomer: boolean;
 }
 export interface Prospect {
   id: string;
@@ -145,6 +154,7 @@ export interface Preferences {
 }
 export interface State {
   workspace: Workspace;
+  billing: BillingAccess;
   metrics: Record<string, number>;
   prospects: Prospect[];
   audits: Audit[];

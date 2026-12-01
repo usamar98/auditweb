@@ -15,7 +15,7 @@
 - [ ] Deploy the isolated worker and renderer. Test a blocked destination, an expired lease and a fresh successful public audit.
 - [ ] Validate current DataForSEO storage, use and redistribution rights. Set the provider agreement flag only after review.
 - [ ] Exercise both PageSpeed strategies and validate structured AI output with the selected provider and model.
-- [ ] Run test-mode Stripe purchases for both billing intervals and the five-credit pack. Replay signed webhooks, cancel, fail a payment, refund and confirm balances.
+- [ ] Exercise both sides of the December cutoff in a test environment. Verify the $199 one-time and $99 monthly payment paths, signed webhook retries, late sessions, refunds, cancellation and balances.
 - [ ] Check the portal, real email recipient, monitored support inbox, and any chosen error collector.
 - [ ] Measure true costs per package and per monitor before promoting the paid plans.
 - [ ] Configure entity-specific legal details, verify tax and payment account eligibility, and review retention periods.

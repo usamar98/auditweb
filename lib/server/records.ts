@@ -79,6 +79,7 @@ export async function snapshot(w: Workspace, page: number) {
     notes,
     monitoringEvents,
     evidence,
+    billing,
   ] = await Promise.all([
     rows("prospects", wid, "*", offset),
     rows(
@@ -106,11 +107,13 @@ export async function snapshot(w: Workspace, page: number) {
     rows("prospect_notes", wid),
     rows("monitoring_events", wid),
     rows("business_evidence", wid),
+    db.rpc("billing_state", { wid }).then(checked),
   ]);
   const bal = Array.isArray(credits) ? credits[0] : credits;
   const [np, no, na, nprop, nv, nm] = totals;
   return {
     workspace: w,
+    billing,
     preferences: w.preferences,
     branding: brand,
     credits: bal,

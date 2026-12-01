@@ -8,6 +8,11 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { readAttribution } from "@/lib/attribution";
 import { authClient } from "./client";
+import {
+  offerPath,
+  rememberOffer,
+  type PurchaseIntent,
+} from "./offer-selection";
 import { Field, Submit, useTask } from "./ui";
 
 const pages = {
@@ -32,9 +37,11 @@ const pages = {
 export function AuthPage({
   mode,
   callbackError = false,
+  intent = null,
 }: {
   mode: keyof typeof pages;
   callbackError?: boolean;
+  intent?: PurchaseIntent | null;
 }) {
   const [visible, setVisible] = useState(false);
   const router = useRouter();
@@ -46,19 +53,11 @@ export function AuthPage({
   const task = useTask();
   const [title, description, cta] = pages[mode];
   const isAuth = mode === "login" || mode === "register";
-  function rememberPlan() {
-    if (mode !== "register") return;
-    const search = new URLSearchParams(location.search),
-      plan = search.get("plan");
-    if (plan === "professional" || plan === "agency")
-      localStorage.setItem(
-        "pitchaudit-onboard-plan",
-        plan + ":" + (search.get("cycle") === "month" ? "month" : "year"),
-      );
-    else localStorage.removeItem("pitchaudit-onboard-plan");
-  }
   function returnUrl(next: string) {
-    return location.origin + "/auth/callback?next=" + encodeURIComponent(next);
+    const url = new URL("/auth/callback", location.origin);
+    url.searchParams.set("next", next);
+    if (intent && isAuth) url.searchParams.set("offer", intent);
+    return url.href;
   }
   return (
     <main className="wk-auth">
@@ -73,7 +72,11 @@ export function AuthPage({
       </header>
       <section className="wk-auth-card">
         <h1>{title}</h1>
-        <p>{description}</p>
+        <p>
+          {isAuth && intent
+            ? "Review your offer in billing after signing in. You choose whether to complete checkout."
+            : description}
+        </p>
         {callbackError && (
           <p className="wk-alert error" role="alert">
             The sign-in link has expired or could not be verified. Request a new
@@ -87,7 +90,7 @@ export function AuthPage({
               disabled={task.busy}
               onClick={() =>
                 task.run(async () => {
-                  rememberPlan();
+                  rememberOffer(intent);
                   const { error } = await authClient().auth.signInWithOAuth({
                     provider: "google",
                     options: { redirectTo: returnUrl("/dashboard") },
@@ -114,27 +117,34 @@ export function AuthPage({
                 throw new Error("Enter a valid email address.");
               const client = authClient();
               if (mode === "register") {
-                rememberPlan();
+                rememberOffer(intent);
                 const { data, error } = await client.auth.signUp({
                   email,
                   password,
                   options: {
                     emailRedirectTo: returnUrl("/onboarding"),
-                    data: { attribution: readAttribution() },
+                    data: {
+                      attribution: readAttribution(),
+                      ...(intent ? { purchase_intent: intent } : {}),
+                    },
                   },
                 });
                 if (error) throw error;
-                if (data.session) router.replace("/onboarding");
+                if (data.session)
+                  router.replace(offerPath("/onboarding", intent));
                 else
                   return "Check your inbox to confirm your email and open your workspace.";
               }
               if (mode === "login") {
+                if (intent) rememberOffer(intent);
                 const { error } = await client.auth.signInWithPassword({
                   email,
                   password,
                 });
                 if (error) throw error;
-                router.replace("/dashboard");
+                router.replace(
+                  intent ? offerPath("/onboarding", intent) : "/dashboard",
+                );
                 router.refresh();
               }
               if (mode === "forgot") {
@@ -223,11 +233,15 @@ export function AuthPage({
         <div className="wk-auth-footer">
           {mode === "login" ? (
             <>
-              New to PitchAudit? <Link href="/register">Create an account</Link>
+              New to PitchAudit?{" "}
+              <Link href={offerPath("/register", intent)}>
+                Create an account
+              </Link>
             </>
           ) : (
             <>
-              Already have an account? <Link href="/login">Sign in</Link>
+              Already have an account?{" "}
+              <Link href={offerPath("/login", intent)}>Sign in</Link>
             </>
           )}
         </div>

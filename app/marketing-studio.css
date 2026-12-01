@@ -1,0 +1,514 @@
+/* Marketing surfaces and the interactive roofing study */
+.offer-banner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 32px;
+  gap: 7px;
+  padding: 5px 12px;
+  background: #203f30;
+  color: #f1f4e8;
+  font-size: 12px;
+}
+.offer-banner:hover strong { text-decoration: underline; }
+.studio-home {
+  --studio-paper: #faf9f5;
+  --studio-band: #eeefe8;
+  --studio-forest: #254d36;
+}
+html[data-theme="dark"] .studio-home {
+  --studio-paper: #151e18;
+  --studio-band: #1b2820;
+  --studio-forest: #a2d4ae;
+}
+.studio-home .site-header,
+.studio-hero {
+  background: var(--studio-paper);
+}
+.studio-home .site-header {
+  border-bottom-color: color-mix(in srgb, var(--line) 68%, transparent);
+}
+.studio-hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 88px);
+  padding-block: clamp(42px, 5.2vw, 84px);
+}
+.studio-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--studio-forest, var(--green));
+  font: 600 10px/1.4 var(--mono);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.studio-label > span {
+  width: 19px;
+  height: 2px;
+  background: currentColor;
+}
+.studio-intro h1 {
+  font-weight: 540;
+  font-size: clamp(48px, 4.9vw, 81px);
+  line-height: 0.995;
+  letter-spacing: -0.077em;
+  margin: 20px 0 23px;
+  text-wrap: balance;
+}
+.studio-intro h1 em,
+.market-story h2 em {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  color: var(--studio-forest);
+  letter-spacing: -0.063em;
+}
+.studio-intro > p,
+.market-story-inner > div > p {
+  color: var(--muted);
+  font-size: clamp(16px, 1.25vw, 19px);
+  line-height: 1.6;
+  max-width: 49ch;
+  margin: 0;
+  text-wrap: pretty;
+}
+.studio-intro .hero-actions {
+  gap: 10px;
+  margin-top: 25px;
+}
+.studio-home .pa-btn-primary {
+  background: #254d36;
+  border-color: #254d36;
+}
+.studio-home .pa-btn-primary:hover {
+  background: #193d28;
+}
+.studio-trial {
+  display: block;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.roof-study {
+  min-width: 0;
+  margin: 0;
+}
+.concept-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 90% 65%, #b0c0a8, transparent 65%), #d9dfcf;
+  border: 1px solid #bfc8b8;
+  color: #263e2a;
+  border-radius: 14px;
+  padding: 18px clamp(15px, 2.3vw, 38px) 0;
+}
+.concept-stage::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(#6f82674a 0.7px, transparent 1px);
+  background-size: 8px 8px;
+}
+.sample-toolbar,
+.roof-study figcaption,
+.offer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sample-toolbar > span,
+.roof-study figcaption a,
+.concept-subtitle,
+.roof-identity,
+.story-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.sample-toolbar > span {
+  font: 570 12px var(--sans);
+}
+.sample-toggle {
+  display: flex;
+  padding: 3px;
+  border: 1px solid #b1bdab;
+  border-radius: 7px;
+  background: #e5eadf;
+}
+.sample-toggle button {
+  padding: 4px 9px;
+  font: 550 11px var(--sans);
+  color: #486148;
+  border-radius: 4px;
+}
+.sample-toggle button[aria-pressed="true"] {
+  background: #fffcf4;
+  box-shadow: 0 1px 3px #163a2425;
+  color: #182c1f;
+}
+.sample-browser {
+  position: relative;
+  margin-top: 19px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #f7f5ec;
+  box-shadow:
+    0 12px 25px -11px #26362970,
+    0 0 0 1px #27382724;
+}
+.sample-chrome {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 10px;
+  height: 22px;
+  color: #64695e;
+}
+.sample-chrome i {
+  width: 5px;
+  height: 5px;
+  border-radius: 100%;
+  background: #b8bdaf;
+}
+.sample-chrome span {
+  margin-inline: auto;
+  padding-right: 21px;
+  font: 8px var(--mono);
+}
+.roof-concept,
+.roof-before {
+  position: relative;
+  aspect-ratio: 1.62;
+  min-height: 225px;
+  overflow: hidden;
+}
+.roof-concept {
+  background: #34362d;
+  isolation: isolate;
+  color: #fff8e7;
+}
+.roof-concept img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  object-fit: cover;
+}
+.roof-concept::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    100deg,
+    #131910b8,
+    #19201252 52%,
+    transparent 85%
+  );
+}
+.roof-identity {
+  position: absolute;
+  z-index: 2;
+  left: 6%;
+  top: 7%;
+  gap: 4px;
+}
+.roof-identity span {
+  font: 600 9px/1.05 var(--sans);
+  letter-spacing: 1px;
+}
+.roof-identity b {
+  display: block;
+  font-size: 6px;
+  letter-spacing: 2.2px;
+}
+.roof-headline {
+  position: absolute;
+  z-index: 2;
+  left: 6%;
+  bottom: 10%;
+}
+.roof-headline small {
+  font: 550 8px var(--mono);
+  letter-spacing: 1.8px;
+}
+.roof-headline strong {
+  display: block;
+  margin: 7px 0 12px;
+  font:
+    400 clamp(37px, 3.7vw, 63px)/0.91 Georgia,
+    serif;
+  letter-spacing: -0.062em;
+}
+.roof-headline em {
+  font-weight: 400;
+}
+.roof-headline > span {
+  background: #f1e7c6;
+  color: #272b1c;
+  font: 580 9px var(--sans);
+  padding: 6px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.roof-before {
+  background: #eeeadd;
+  color: #3b3a34;
+  padding: 5% 7%;
+  font:
+    14px/1.4 Arial,
+    sans-serif;
+}
+.roof-before strong,
+.roof-before b,
+.roof-before small,
+.roof-before span {
+  display: block;
+}
+.roof-before strong {
+  color: #2f4770;
+  font:
+    bold clamp(19px, 2.1vw, 30px) Georgia,
+    serif;
+}
+.roof-before small {
+  border-block: 1px solid #aaa89c;
+  padding: 5px 0;
+  margin: 9px 0 16px;
+  color: #334f74;
+}
+.roof-before p {
+  max-width: 37ch;
+  margin: 6px 0;
+}
+.roof-before span {
+  color: #334f74;
+  text-decoration: underline;
+  font-size: 11px;
+}
+.concept-subtitle {
+  min-height: 41px;
+  font: 500 10px var(--mono);
+}
+.concept-marker {
+  background: #406a43;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.roof-study figcaption {
+  font-size: 11px;
+  margin: 9px 3px 0;
+  color: var(--muted);
+}
+.roof-study figcaption i {
+  margin-inline: 4px;
+  color: #8b9686;
+}
+.roof-study figcaption a,
+.story-link {
+  color: var(--studio-forest);
+  font-weight: 620;
+}
+.roof-study figcaption a:hover,
+.story-link:hover,
+.offer-footnote a:hover {
+  text-decoration: underline;
+}
+.studio-home .audience-strip {
+  background: var(--studio-band);
+}
+.market-story {
+  padding-block: clamp(45px, 6.5vw, 100px);
+  border-bottom: 1px solid var(--line);
+}
+.market-story-inner {
+  display: grid;
+  grid-template-columns: 0.85fr 1fr;
+  align-items: center;
+  gap: clamp(35px, 8vw, 130px);
+}
+.marketing .market-story h2 {
+  margin: 16px 0;
+  font-size: clamp(34px, 3.65vw, 62px);
+  font-weight: 540;
+  line-height: 1.04;
+  letter-spacing: -0.065em;
+}
+.market-story-inner > div > p {
+  max-width: 42ch;
+}
+.story-link {
+  margin-top: 22px;
+  font-size: 14px;
+}
+.studio-home .band {
+  background: var(--studio-paper);
+}
+.offer-list {
+  margin: 30px auto 0;
+  max-width: 980px;
+}
+.offer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.offer-card {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(22px, 3vw, 44px);
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--pale);
+  color: var(--ink);
+}
+.offer-card[data-active="true"] {
+  background: #203f30;
+  border-color: #203f30;
+  color: #fffdf5;
+}
+.offer-top {
+  margin-bottom: 22px;
+}
+.offer-top span {
+  font: 550 11px var(--mono);
+}
+.offer-card[data-active="true"] .offer-top {
+  color: #d1ecc7;
+}
+.offer-card h3 {
+  font-size: 22px;
+  font-weight: 550;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.offer-price {
+  font-size: clamp(46px, 4vw, 65px);
+  font-weight: 540;
+  line-height: 1.2;
+  letter-spacing: -0.075em;
+  margin: 6px 0;
+}
+.offer-price small {
+  display: inline-block;
+  margin-left: 9px;
+  font: 500 12px var(--mono);
+  letter-spacing: 0;
+}
+.marketing .offer-card p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+  color: var(--muted);
+}
+.marketing .offer-card[data-active="true"] p {
+  color: #d9e4d9;
+}
+.offer-card ul {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+  list-style: none;
+  margin: 21px 0 auto;
+}
+.offer-card[data-active="true"] ul {
+  border-color: #647b67;
+}
+.offer-card li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 7px 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.offer-card li svg {
+  flex-shrink: 0;
+}
+.offer-card .pa-btn {
+  width: 100%;
+  background: #e1efd2;
+  color: #1d3c2b;
+}
+.offer-card .pa-btn:disabled {
+  cursor: default;
+  opacity: 1;
+  background: var(--line);
+  color: var(--muted);
+  transform: none;
+}
+.marketing .offer-footnote {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 19px 0 0;
+  line-height: 1.65;
+}
+.offer-footnote a {
+  color: var(--green);
+  font-weight: 570;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .studio-hero-inner {
+    gap: 24px;
+  }
+  .studio-intro h1 {
+    font-size: clamp(42px, 5.6vw, 54px);
+  }
+  .studio-intro .pa-btn {
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .studio-hero-inner,
+  .market-story-inner {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .studio-hero-inner {
+    padding-block: 38px 32px;
+  }
+  .studio-intro h1 {
+    font-size: clamp(45px, 9.8vw, 64px);
+    max-width: 15ch;
+    margin-block: 15px 17px;
+  }
+  .studio-intro > p {
+    max-width: 50ch;
+  }
+  .studio-intro .hero-actions {
+    margin-top: 19px;
+  }
+  .concept-stage {
+    padding: 13px 15px 0;
+  }
+  .roof-headline strong {
+    font-size: clamp(39px, 9vw, 60px);
+  }
+  .offer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sample-browser {
+    margin-top: 12px;
+  }
+  .roof-concept,
+  .roof-before {
+    min-height: 195px;
+  }
+  .market-story-inner {
+    gap: 21px;
+  }
+  .offer-top {
+    margin-bottom: 13px;
+  }
+}

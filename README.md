@@ -13,7 +13,7 @@ Use Node 22.12 or newer and npm. Hosted Supabase supplies Auth, PostgreSQL and S
 5. Start the web app with `npm run dev`. Open [the default local application](http://localhost:3000). For hosted audit execution, prepare the Vercel Sandbox snapshot and configure the variables described in the worker guide. A native Node runner is also available for local development.
 6. Register using the configured Supabase email flow, finish onboarding, and submit a public website at **Dashboard → Audits → New audit**. Allow the local development origin in the hosted project’s redirect settings.
 
-The homepage, sample reports, pricing selector and ROI calculator run without service credentials. [Worker and Vercel Sandbox setup](worker/README.md)
+The homepage, interactive Design Studio, sample reports, pricing cards and ROI calculator run without service credentials. [Worker and Vercel Sandbox setup](worker/README.md)
 
 ## Guides
 

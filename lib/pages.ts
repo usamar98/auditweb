@@ -3,9 +3,9 @@ export const publicPages: Record<
   { title: string; description: string }
 > = {
   pricing: {
-    title: "Pricing for your pipeline",
+    title: "One workspace. Two ways in",
     description:
-      "Choose a plan by monthly sales-package volume. Each package covers a prospect audit, redesign concept and proposal.",
+      "Get the complete agency workspace for $199 once through December 16, 2026, or $99 per month from December 17. Both include 60 prospect sales packages each month.",
   },
   features: {
     title: "Evidence for every pitch",
@@ -85,7 +85,7 @@ export const policies: Record<string, string[][]> = {
     ],
     [
       "Plans and billing",
-      "The selected term, price and included credits appear before checkout. Manage your subscription through the billing portal.",
+      "Lifetime access costs $199 once and stays active after the offer closes. Monthly access costs $99 per month and renews until canceled through the billing portal. Your checkout shows the term and price before payment.",
     ],
   ],
   "refund-policy": [

@@ -19,9 +19,9 @@ The public example gallery uses fictional records in `lib/marketing.ts`. Applica
 
 ## Verified in this workspace
 
-The Next.js 16 production build completed with 41 generated pages. TypeScript and ESLint passed. The non-Docker unit and integration run passed 31 tests, including migrated PostgreSQL isolation and transactions, signed webhook replay, proposal link revocation, bounded public collection, hosted-sandbox adapter behavior and a real Chromium screenshot fixture. The production dependency audit reported zero known advisories. All 20 public page, tool, metadata and account URLs in the HTTP smoke check returned 200.
+Unit and integration tests cover migrated PostgreSQL isolation and transactions, signed webhook replay, proposal link revocation, bounded public collection, the hosted-sandbox adapter and Chromium screenshot capture. Billing tests exercise the December 2026 cutoff, abandoned checkout sessions, legacy subscriptions and lifetime refunds.
 
 Live Google OAuth, external email delivery, provider-billed measurements, Vercel Sandbox snapshot creation and Stripe-hosted checkout require dedicated staging credentials. A passing signature or adapter test does not verify a provider account.
 
-The production preview passed 12 desktop and mobile Playwright checks. These covered public navigation, sample reports, filters, pricing, ROI, account forms, private API guards and consent/revocation UI backed by a test fixture. Two live registration-to-sharing checks were skipped because the workspace had no dedicated Supabase staging credentials.
+Desktop and mobile Playwright tests cover the before-and-after Design Studio, sample reports, filters, the pricing switch in an open tab, ROI, account forms, private API guards and consent controls. The registration-to-sharing journey requires a dedicated Supabase staging project.
 

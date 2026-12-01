@@ -3,9 +3,9 @@ import { useState } from "react";
 import { Button } from "./ui/button";
 import Link from "next/link";
 import {
-  Radar,
+  Crosshair,
   FileText,
-  Check,
+  ArrowRight,
   ScanLine,
   PenTool,
   Search,
@@ -26,6 +26,10 @@ import {
 } from "./opportunity-demo";
 import { cases, examples, type Sample } from "@/lib/marketing";
 
+import { Pricing } from "./offer-cards";
+import { ConceptPreview } from "./concept-preview";
+import type { OfferId } from "@/lib/pricing";
+
 export function Workflow() {
   return (
     <div className="flow-grid">
@@ -36,100 +40,6 @@ export function Workflow() {
           <p>{copy}</p>
         </div>
       ))}
-    </div>
-  );
-}
-export function Pricing() {
-  const [annual, setAnnual] = useState(true);
-  return (
-    <div className="pricing-block">
-      <div className="cycle-control" aria-label="Billing period">
-        {["Annually", "Monthly"].map((t, i) => (
-          <button
-            key={t}
-            aria-pressed={annual === (i === 0)}
-            onClick={() => setAnnual(i === 0)}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-      <div className="plan-grid">
-        {[
-          {
-            name: "Free",
-            price: 0,
-            copy: "Try the workflow on a real prospect.",
-            features: [
-              "3 prospect opportunities",
-              "1 limited website audit",
-              "Limited redesign preview",
-            ],
-          },
-          {
-            name: "Professional",
-            price: annual ? 399 : 49,
-            copy: "Build a repeatable pitching workflow.",
-            features: [
-              "20 sales packages each month",
-              "Full website analysis and redesigns",
-              "Branded proposals and PDF export",
-            ],
-          },
-          {
-            name: "Agency",
-            price: annual ? 799 : 99,
-            copy: "Run a higher-volume agency pipeline.",
-            features: [
-              "60 sales packages each month",
-              "Bulk analysis and monitoring",
-              "Proposal engagement analytics",
-            ],
-          },
-        ].map((p) => (
-          <article
-            className={
-              "plan-card " + (p.name === "Professional" ? "plan-featured" : "")
-            }
-            key={p.name}
-          >
-            <h3>{p.name}</h3>
-            <p>{p.copy}</p>
-            <div className="plan-price">
-              ${p.price}
-              <small>{p.price ? (annual ? "/ year" : "/ month") : ""}</small>
-            </div>
-            <ul>
-              {p.features.map((f) => (
-                <li key={f}>
-                  <Check size={15} />
-                  {f}
-                </li>
-              ))}
-            </ul>
-            <Link
-              href={
-                "/register?plan=" +
-                p.name.toLowerCase() +
-                "&cycle=" +
-                (annual ? "year" : "month")
-              }
-              className={
-                "pa-btn " +
-                (p.name === "Professional"
-                  ? "pa-btn-primary"
-                  : "pa-btn-outline")
-              }
-            >
-              {p.price ? "Choose " + p.name : "Start free"}
-            </Link>
-          </article>
-        ))}
-      </div>
-      <p className="price-note">
-        One sales package covers an audit, redesign concept and proposal for one
-        prospect. Add 5 package credits for $49.
-      </p>
     </div>
   );
 }
@@ -147,7 +57,7 @@ export const questions = [
     "A detected tag is recorded as a technology signal. Confirmed advertising requires separate evidence.",
   ],
   [
-    "Can I try PitchAudit before subscribing?",
+    "Can I try PitchAudit before buying?",
     "The free plan includes three prospects, one limited website audit and a redesign preview. You can also explore the illustrated reports or use a free tool.",
   ],
 ];
@@ -182,50 +92,37 @@ export function FinalCta() {
     </section>
   );
 }
-export function HomeContent() {
+export function HomeContent({ initial }: { initial: OfferId }) {
   const [sample, setSample] = useState<Sample | null>(null);
   return (
     <>
-      <section className="hero">
-        <div className="hero-grid" aria-hidden="true" />
-        <div className="frame hero-inner">
-          <div className="hero-copy">
-            <div className="hero-label">
-              <span className="label-pulse" />
-              Opportunity intelligence for agencies
+      <section className="studio-hero">
+        <div className="frame studio-hero-inner">
+          <div className="studio-intro">
+            <div className="studio-label">
+              <span /> Website prospecting for agencies
             </div>
             <h1>
-              <span>Find your next client</span> <span>before your</span>{" "}
-              <span className="hero-accent">competitors do.</span>
+              Find your next client before your <em>competitors do.</em>
             </h1>
             <p>
-              Discover businesses with website gaps, qualify them with real
-              evidence, and turn opportunities into personalized sales
-              proposals.
+              Spot a business losing inquiries to its website. Show the owner
+              what you’d change with an audit, a redesign and a proposal built
+              for their business.
             </p>
             <div className="hero-actions">
-              <Link className="pa-btn pa-btn-primary" href="/register">
-                <Radar size={17} />
-                Find Your First Opportunity
+              <Link href="/register" className="pa-btn pa-btn-primary">
+                Find your first opportunity <ArrowRight size={17} />
               </Link>
               <Button variant="outline" onClick={() => setSample(examples[0])}>
-                <FileText size={16} />
-                Explore a Sample Report
+                View sample report
               </Button>
             </div>
-            <div className="hero-notes">
-              <span>
-                <Check />
-                Free to start
-              </span>
-              <i />
-              <span>
-                <Check />
-                No credit card required
-              </span>
-            </div>
+            <small className="studio-trial">
+              Your first limited audit is free. No card needed.
+            </small>
           </div>
-          <RadarPanel onReport={setSample} />
+          <ConceptPreview />
         </div>
       </section>
       <aside className="audience-strip">
@@ -244,6 +141,28 @@ export function HomeContent() {
           ))}
         </div>
       </aside>
+      <section className="market-story">
+        <div className="frame market-story-inner">
+          <div>
+            <div className="studio-label">
+              <Crosshair size={16} /> Opportunity radar
+            </div>
+            <h2>
+              Pick a neighborhood.
+              <br />
+              <em>Find your opening.</em>
+            </h2>
+            <p>
+              Explore our sample map of Austin. Select a business to see the
+              website issue, the opportunity score and the pitch behind it.
+            </p>
+            <a className="story-link" href="#opportunities">
+              Browse the sample prospects <ArrowRight size={16} />
+            </a>
+          </div>
+          <RadarPanel onReport={setSample} />
+        </div>
+      </section>
       <Explorer onReport={setSample} />
       <section className="home-section band" id="workflow">
         <div className="frame">
@@ -337,8 +256,8 @@ export function HomeContent() {
             <span />
             Pricing
           </div>
-          <h2>A plan for your pipeline.</h2>
-          <Pricing />
+          <h2>One workspace. Two ways in.</h2>
+          <Pricing initial={initial} />
         </div>
       </section>
       <section className="home-section band">

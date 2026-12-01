@@ -33,7 +33,8 @@ import {
   X,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { authClient, label } from "./client";
+import { authClient } from "./client";
+import { accessLabel } from "./offer-selection";
 import { useResource, useTask, Loading } from "./ui";
 import type { Workspace, State } from "./types";
 
@@ -157,7 +158,9 @@ export function WorkspaceShell({
         </nav>
         <Link href="/dashboard/billing" className="wk-plan-link">
           <Sprout size={16} />
-          {label(workspace.plan)} plan
+          {view.data
+            ? accessLabel(view.data.workspace.plan, view.data.billing)
+            : "Billing"}
           <ArrowUpRight size={14} />
         </Link>
       </aside>

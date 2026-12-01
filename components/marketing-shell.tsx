@@ -53,6 +53,7 @@ export function Header() {
             {open === "product" && (
               <div className="nav-menu">
                 <Link href="/how-it-works">How it works</Link>
+                <Link href="/features">Features</Link>
                 <Link href="/examples">Sample reports</Link>
                 <Link
                   href="/#opportunities"
@@ -66,7 +67,7 @@ export function Header() {
               </div>
             )}
           </div>
-          <Link href="/features">Features</Link>
+          <Link href="/design">Design studio</Link>
           <Link href="/pricing">Pricing</Link>
           <div className="nav-pop">
             <button
@@ -118,6 +119,7 @@ export function Footer({ privacy }: { privacy?: React.ReactNode }) {
         </div>
         <div>
           <b>Product</b>
+          <Link href="/design">Design studio</Link>
           <Link href="/features">Features</Link>
           <Link href="/how-it-works">How it works</Link>
           <Link href="/pricing">Pricing</Link>

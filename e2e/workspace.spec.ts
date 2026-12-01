@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { getActiveOffer } from "../lib/pricing";
 
 test("private workspace requires sign-in and recovery is accessible", async ({
   page,
@@ -35,6 +36,26 @@ test("registration and account controls fit the viewport", async ({ page }) => {
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     ),
   ).toBeTruthy();
+});
+test("signup preserves the paid offer through sign-in and supports legacy links", async ({
+  page,
+}) => {
+  await page.goto("/dashboard/billing?plan=agency&cycle=month");
+  await expect(page).toHaveURL(/\/login\?offer=available$/);
+  await page.goto("/register?offer=lifetime");
+  await page.getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/login\?offer=lifetime$/);
+  await expect(
+    page.getByRole("link", { name: "Create an account", exact: true }),
+  ).toHaveAttribute("href", "/register?offer=lifetime");
+  await page.goto("/register?plan=professional&cycle=year");
+  await expect(
+    page.getByRole("link", { name: "Sign in", exact: true }),
+  ).toHaveAttribute("href", "/login?offer=available");
+  await page.goto("/register?plan=free");
+  await expect(
+    page.getByRole("link", { name: "Sign in", exact: true }),
+  ).toHaveAttribute("href", "/login");
 });
 test("a new agency audits a website, edits a concept, publishes and revokes a proposal", async ({
   page,
@@ -160,9 +181,25 @@ test("a new agency audits a website, edits a concept, publishes and revokes a pr
       await visitor.close();
     }
     await page.goto("/dashboard/billing");
+    const lifetime = page
+      .locator("article")
+      .filter({
+        has: page.getByRole("heading", { name: "Lifetime", exact: true }),
+      });
+    const monthly = page
+      .locator("article")
+      .filter({
+        has: page.getByRole("heading", { name: "Monthly", exact: true }),
+      });
+    await expect(lifetime).toContainText("$199");
+    await expect(monthly).toContainText("$99");
+    const open = getActiveOffer().id;
     await expect(
-      page.getByRole("button", { name: "Choose Professional" }),
-    ).toBeVisible();
+      (open === "lifetime" ? lifetime : monthly).getByRole("button"),
+    ).toBeEnabled();
+    await expect(
+      (open === "lifetime" ? monthly : lifetime).getByRole("button"),
+    ).toBeDisabled();
     // A disposable local plan fixture tests PDF entitlements independently of Stripe.
     if (["localhost", "127.0.0.1"].includes(new URL(url).hostname)) {
       const w = await db
@@ -174,7 +211,7 @@ test("a new agency audits a website, edits a concept, publishes and revokes a pr
       const paid = await db
         .from("subscriptions")
         .update({
-          plan_id: "professional",
+          plan_id: "agency",
           status: "active",
           expires_at: new Date(Date.now() + 86400000).toISOString(),
         })
@@ -192,4 +229,3 @@ test("a new agency audits a website, edits a concept, publishes and revokes a pr
     }
   }
 });
-

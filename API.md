@@ -37,7 +37,7 @@ POST to `/api/workspace/{action}`. The verified session determines the workspace
 | onboarding / settings | name and optional website, services, industries, countries, cities, averageProjectValue, customerType, notifyEngagement |
 | branding | name, color, contact_email, website, booking_url and three-letter currency |
 | logo | multipart field logo, PNG, JPEG or WebP up to one MiB |
-| checkout | plan (professional, agency or credits), interval (month or year) |
+| checkout | offer, either lifetime or monthly. Only the active offer can create a Checkout Session |
 | portal | empty JSON object. Returns the hosted portal URL |
 | account-delete | confirmation equal to DELETE |
 
@@ -57,7 +57,7 @@ Vercel calls GET `/api/cron/audits` with the cron bearer secret to process one q
 
 Schedule GET `/api/cron/email` with the cron bearer secret to retry opted-in owner engagement notifications. Configure Resend credentials and a verified sending address. The delivery queue deduplicates each proposal and engagement event per day.
 
-Create recurring USD prices of $49 monthly and $399 yearly for Professional, and $99 monthly and $799 yearly for Agency. Create a one-time $49 price for five additional sales-package credits. Set the server price IDs in the environment and enable a customer billing portal configuration in Stripe. Register the HTTPS endpoint `/api/billing/webhook` with the Stripe account used for checkout. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed and charge.refunded. Configure the endpoint signing secret. Development accepts Stripe test keys. Live keys require the explicit STRIPE_LIVE_ENABLED switch following account validation. Checkout verifies the configured price's currency, amount and recurrence. The return URL has no entitlement authority.
+Configure STRIPE_PRICE_LIFETIME with a USD $199 one-time price and STRIPE_PRICE_MONTHLY with a USD $99 monthly recurring price. Lifetime checkout closes at 2026-12-16 19:00 UTC, when monthly checkout opens. Preserve historical price IDs for existing subscriptions and event reconciliation. Set the server price IDs in the environment and enable a customer billing portal configuration in Stripe. Register the HTTPS endpoint `/api/billing/webhook` with the Stripe account used for checkout. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed and charge.refunded. Configure the endpoint signing secret. Development accepts Stripe test keys. Live keys require the explicit STRIPE_LIVE_ENABLED switch following account validation. Checkout verifies the configured price's currency, amount and recurrence. The return URL has no entitlement authority.
 
 Licensed discovery uses DataForSEO Business Listings Search. Verify the provider agreement covers the intended end-user display and storage before enabling DATAFORSEO_LICENSE_CONFIRMED. The app paginates operational data, caps provider searches and returns up to 20 listings per search. Discovery records are excluded from CSV export. User-provided domains and CSVs work without provider credentials.
 

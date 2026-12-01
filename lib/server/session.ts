@@ -42,14 +42,24 @@ type DbError = { message: string; code?: string };
 export function checked<T>(result: { data: T; error: DbError | null }): T {
   if (result.error) {
     const message = result.error.message;
-    if (message === "Use the billing portal to change an existing subscription")
+    if (message === "Monitoring requires Agency")
+      throw new HttpError(
+        402,
+        "Monitoring requires Lifetime or Monthly access.",
+      );
+    if (
+      [
+        "Use the billing portal to change an existing subscription",
+        "This price is no longer available",
+        "Lifetime access is already active",
+      ].includes(message)
+    )
       throw new HttpError(409, message);
     if (
       [
         "Prospect limit reached",
         "No sales package credits remain",
         "Monitoring limit reached",
-        "Monitoring requires Agency",
       ].includes(message)
     )
       throw new HttpError(402, message);
@@ -90,10 +100,14 @@ export const getWorkspace = cache(async () => {
   const plan = checked(
     await service().rpc("active_plan", { wid: workspace.id }),
   );
+  const intent = user.user_metadata?.purchase_intent;
   return {
     ...workspace,
     userId: user.id,
     email: user.email || "",
+    purchaseIntent: ["lifetime", "monthly", "available"].includes(intent)
+      ? intent
+      : undefined,
     plan: (Array.isArray(plan) ? plan[0] : plan).id as string,
   } as {
     id: string;
@@ -102,6 +116,7 @@ export const getWorkspace = cache(async () => {
     preferences: Record<string, unknown>;
     userId: string;
     email: string;
+    purchaseIntent?: "lifetime" | "monthly" | "available";
     plan: string;
   };
 });

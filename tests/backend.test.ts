@@ -7,6 +7,7 @@ import Stripe from "stripe";
 import { verifyWebhook } from "../lib/server/billing";
 import { hashToken, newToken, sameOrigin, urlField } from "../lib/server/http";
 import { GET as authCallback } from "../app/auth/callback/route";
+import { getActiveOffer, LIFETIME_ENDS_AT_MS } from "../lib/pricing";
 
 test("an invalid authentication callback cannot open an external redirect", async () => {
   const response = await authCallback(
@@ -373,19 +374,169 @@ test("database workspace provisioning, policies, queue, publishing and payments"
       },
     );
     await t.test(
-      "concurrent plan selections keep a single subscription checkout reservation",
+      "simultaneous checkouts share a reservation and abandoned previous offers release immediately",
       async () => {
         const reserve = (price: string) =>
           field<{ nonce: string; price: string }>(
-            "select reserve_subscription_checkout($1,$2)",
-            [wid, price],
+            "select reserve_offer_checkout($1,$2,$3)",
+            [wid, getActiveOffer().id, price],
           );
         const [first, second] = await Promise.all([
-          reserve("price_month"),
-          reserve("price_year"),
+          reserve("price_active"),
+          reserve("price_active"),
         ]);
         assert.equal(second.nonce, first.nonce);
         assert.equal(second.price, first.price);
+        await db.query(
+          "update subscriptions set checkout_offer=$1,checkout_price='obsolete',checkout_session=null where workspace_id=$2",
+          [getActiveOffer().id === "monthly" ? "lifetime" : "monthly", wid],
+        );
+        const current = await reserve("price_active");
+        assert.notEqual(current.nonce, first.nonce);
+        assert.equal(current.price, "price_active");
+      },
+    );
+    await t.test(
+      "Lifetime persists independently, refreshes monthly, and revokes only on a full refund",
+      async () => {
+        const cutoff = LIFETIME_ENDS_AT_MS / 1000;
+        await db.exec("set role service_role");
+        assert.equal(
+          await field("select private.offer_at(to_timestamp($1))", [
+            cutoff - 0.001,
+          ]),
+          "lifetime",
+        );
+        assert.equal(
+          await field("select private.offer_at(to_timestamp($1))", [cutoff]),
+          "monthly",
+        );
+        await assert.rejects(
+          db.query("select reserve_subscription_checkout($1,'obsolete')", [
+            wid,
+          ]),
+          /permission denied/,
+        );
+        await db.exec("reset role");
+        const grant = (eid: string, payment: string, at = cutoff - 1) =>
+          field("select fulfill_lifetime($1,$2,$3,$4,0)", [
+            wid,
+            eid,
+            payment,
+            at,
+          ]);
+        const plan = () => field("select (active_plan($1)).id", [wid]);
+        const balance = () =>
+          field<number>("select (sync_credits($1)).allowance", [wid]);
+        await assert.rejects(
+          db.query("select reserve_offer_checkout($1,$2,'price_invalid')", [
+            wid,
+            getActiveOffer().id === "monthly" ? "lifetime" : "monthly",
+          ]),
+          /no longer available/,
+        );
+        assert.equal(await grant("late", "pi_late", cutoff), "rejected");
+        assert.equal(await plan(), "free");
+        assert.equal(await grant("timely", "pi_life"), "granted");
+        assert.equal(await plan(), "agency");
+        assert.equal(await balance(), 60);
+        await db.query(
+          "update credit_balances set allowance=42 where workspace_id=$1",
+          [wid],
+        );
+        assert.equal(await grant("timely", "pi_life"), "granted");
+        assert.equal(await balance(), 42);
+        assert.equal(await grant("alternative_event", "pi_life"), "granted");
+        assert.equal(await grant("duplicate_sale", "pi_another"), "rejected");
+        await assert.rejects(
+          db.query("select reserve_offer_checkout($1,$2,'price')", [
+            wid,
+            getActiveOffer().id,
+          ]),
+          /Lifetime access/,
+        );
+        await db.query(
+          "update credit_balances set period='2000-01' where workspace_id=$1",
+          [wid],
+        );
+        assert.equal(await balance(), 60);
+        await db.query(
+          "select process_payment('partial','charge.refunded',15,$1,$2)",
+          [wid, JSON.stringify({ refund: "pi_life", amount: 1500 })],
+        );
+        assert.equal(await plan(), "agency");
+        await db.query(
+          "select process_payment('full','charge.refunded',17,$1,$2)",
+          [wid, JSON.stringify({ refund: "pi_life", amount: 19900 })],
+        );
+        assert.equal(await plan(), "free");
+        assert.equal(await balance(), 0);
+        assert.equal(await grant("redelivery", "pi_life"), "refunded");
+        assert.equal(
+          await field<number>(
+            "select extra from credit_balances where workspace_id=$1",
+            [wid],
+          ),
+          4,
+        );
+      },
+    );
+    await t.test(
+      "a legacy subscriber can purchase Lifetime while preserving usage and prior prepaid access on refund",
+      async () => {
+        const pay = (eid: string, doc: object) =>
+          field("select process_payment($1,'test',25,$2,$3)", [
+            eid,
+            otherWid,
+            JSON.stringify(doc),
+          ]);
+        const contract = {
+          subscription_id: "sub_legacy",
+          plan_id: "professional",
+          status: "active",
+          expires: Math.floor(Date.now() / 1000) + 86400,
+        };
+        await pay("legacy_active", contract);
+        await db.query(
+          "update credit_balances set allowance=8 where workspace_id=$1",
+          [otherWid],
+        );
+        const grant = () =>
+          field(
+            "select fulfill_lifetime($1,'legacy_conversion','pi_conversion',$2,0)",
+            [otherWid, LIFETIME_ENDS_AT_MS / 1000 - 1],
+          );
+        await grant();
+        assert.equal(
+          await field("select (active_plan($1)).id", [otherWid]),
+          "agency",
+        );
+        assert.equal(
+          await field<number>("select (sync_credits($1)).allowance", [
+            otherWid,
+          ]),
+          48,
+        );
+        await pay("legacy_updated", { ...contract, plan_id: "agency" });
+        await pay("legacy_updated_again", contract);
+        assert.equal(
+          await field<number>("select (sync_credits($1)).allowance", [
+            otherWid,
+          ]),
+          48,
+        );
+        await pay("legacy_refund", { refund: "pi_conversion", amount: 19900 });
+        assert.equal(
+          await field("select (active_plan($1)).id", [otherWid]),
+          "professional",
+        );
+        assert.equal(
+          await field<number>("select (sync_credits($1)).allowance", [
+            otherWid,
+          ]),
+          8,
+        );
+        assert.equal(await grant(), "refunded");
       },
     );
     await t.test("atomic window caps requests", async () => {

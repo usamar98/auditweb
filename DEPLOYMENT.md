@@ -12,11 +12,13 @@
 
 ## Payments and verification
 
-Set up Stripe in test mode first. Configure Professional prices of $49 monthly and $399 annually, Agency prices of $99 monthly and $799 annually, and one $49 one-time price for five additional packages. Put the five price IDs in the matching environment variables. Activate the billing portal with cancellation and payment-method controls. [Stripe customer portal](https://docs.stripe.com/customer-management)
+Set up Stripe in test mode first. Configure a $199 USD one-time price in STRIPE_PRICE_LIFETIME and a $99 USD monthly recurring price in STRIPE_PRICE_MONTHLY. Apply the lifetime entitlement migration before enabling checkout. The server switches offers at midnight on December 17, 2026 in Asia/Karachi (December 16 at 19:00 UTC). Keep historical price IDs configured for existing customers. Activate the billing portal with cancellation and payment-method controls. [Stripe customer portal](https://docs.stripe.com/customer-management)
 
 Register `/api/billing/webhook` in Stripe. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed and charge.refunded. Set the endpoint’s signing secret in the web environment. Replay a test event and check the payment and credit ledgers. Verify purchase, cancellation, refund, failed invoice and delayed delivery before switching keys. [Stripe webhook setup](https://docs.stripe.com/webhooks)
 
 After the business has a verified eligible payment account, connect its dedicated Stripe revenue source through **Add startup** in TrustMRR. Use the scoped read-only verification credential requested there. PitchAudit does not store that credential. [TrustMRR verification](https://trustmrr.com/faq)
+
+Disable plan switching to retired products in the Stripe portal. Archive any old standalone Payment Links for retired prices. Keep the portal available to existing subscribers for cancellations and payment-method updates.
 
 ## Ship or Die tracker
 

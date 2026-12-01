@@ -1,7 +1,9 @@
 import { TrackerConfig } from "@/components/tracker-config";
 import Link from "next/link";
 import { Header, Footer } from "./marketing-shell";
-import { Faq, FinalCta, Pricing, Workflow } from "./marketing-content";
+import { Faq, FinalCta, Workflow } from "./marketing-content";
+import { Pricing } from "./offer-cards";
+import type { OfferId } from "@/lib/pricing";
 import { ExampleGallery } from "./opportunity-demo";
 import { ContactForm } from "./free-tools";
 import { policies, publicPages } from "@/lib/pages";
@@ -63,7 +65,15 @@ export function ToolCards() {
     </div>
   );
 }
-export function PublicPage({ slug, view }: { slug: string; view?: string }) {
+export function PublicPage({
+  slug,
+  view,
+  initialOffer,
+}: {
+  slug: string;
+  view?: string;
+  initialOffer?: OfferId;
+}) {
   const page = publicPages[slug];
   return (
     <PublicFrame
@@ -72,18 +82,18 @@ export function PublicPage({ slug, view }: { slug: string; view?: string }) {
     >
       {slug === "pricing" && (
         <>
-          <Pricing />
+          <Pricing initial={initialOffer} />
           <div className="subsection">
             <h2>Plan questions</h2>
             <Faq
               items={[
                 [
-                  "When do package allowances renew?",
-                  "Professional and Agency include a monthly package allowance on both annual and monthly billing.",
+                  "Will my lifetime purchase turn into a subscription?",
+                  "Your $199 payment keeps lifetime access after the offer closes. The $99 monthly subscription is a separate purchase for new customers from December 17, 2026.",
                 ],
                 [
-                  "What does a credit pack include?",
-                  "The one-time $49 pack adds five sales-package credits. Your workspace shows the available balance.",
+                  "What counts as a sales package?",
+                  "One package covers an audit, redesign concept and proposal for one prospect. Both offers include 60 packages per month. Your billing page shows your remaining allowance.",
                 ],
                 [
                   "What happens after payment?",
