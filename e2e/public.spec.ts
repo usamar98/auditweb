@@ -6,6 +6,13 @@ test("opportunity map, sample proposal and filtered market", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Find your next client before your competitors do.",
   );
+  await page
+    .getByRole("link", { name: "See how it works", exact: true })
+    .click();
+  await page
+    .getByRole("group", { name: "Walkthrough steps" })
+    .getByRole("button", { name: /Compare the redesign/ })
+    .click();
   const preview = page.getByRole("group", { name: "Compare sample designs" });
   await preview.getByRole("button", { name: "Before" }).click();
   await expect(
@@ -16,12 +23,14 @@ test("opportunity map, sample proposal and filtered market", async ({
     page.getByAltText("Standing-seam metal roof on a cedar-clad home"),
   ).toBeVisible();
   await expect(
-    page
-      .locator(".roof-study")
-      .getByRole("link", { name: "Design studio" }),
+    page.locator(".roof-study").getByRole("link", { name: "Design studio" }),
   ).toHaveAttribute("href", "/design");
-  await page.getByRole("button", { name: "Select ClearFlow Plumbing" }).click();
-  await page
+  const market = page.locator("#opportunities");
+  await market.getByRole("button", { name: "Map", exact: true }).click();
+  await market
+    .getByRole("button", { name: "Select ClearFlow Plumbing" })
+    .click();
+  await market
     .getByRole("button", { name: "View sample report for ClearFlow Plumbing" })
     .click();
   const dialog = page.getByRole("dialog");
@@ -33,16 +42,49 @@ test("opportunity map, sample proposal and filtered market", async ({
     dialog.getByRole("heading", { name: "Suggested project scope" }),
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Close sample report" }).click();
-  await page.getByLabel("Industry", { exact: true }).selectOption("HVAC");
-  await expect(page.locator(".prospect-table tbody tr")).toHaveCount(1);
-  await expect(page.locator(".prospect-table tbody")).toContainText(
-    "Hill Country HVAC",
-  );
+  await market.getByRole("button", { name: "Cards", exact: true }).click();
+  await market.getByLabel("Industry", { exact: true }).selectOption("HVAC");
+  const list = market.getByRole("list", { name: "Sample opportunities" });
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list).toContainText("Hill Country HVAC");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+test("homepage navigation, motion, FAQ and theme controls work", async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const header = page.locator(".launch-header");
+  await expect(
+    page.getByRole("button", { name: "Play hero motion" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Play hero motion" }).click();
+  await page.getByRole("button", { name: "Pause hero motion" }).click();
+  await header.getByRole("button", { name: "Switch color theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  if (isMobile) {
+    await header.getByRole("button", { name: "Open navigation" }).click();
+  }
+  await header.getByRole("link", { name: "Pricing", exact: true }).click();
+  await expect(page).toHaveURL(/#pricing$/);
+  await expect(page.locator("#pricing")).toBeInViewport();
+  if (isMobile)
+    await expect(
+      header.getByRole("button", { name: "Open navigation" }),
+    ).toHaveAttribute("aria-expanded", "false");
+  const faq = page.locator("#faq details").first();
+  await faq.locator("summary").click();
+  await expect(faq.locator("p")).toBeVisible();
+  await page
+    .locator("footer")
+    .getByRole("button", { name: "Analytics preferences" })
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
 test("pricing switches at midnight in Pakistan with the page open", async ({
   page,
@@ -73,6 +115,30 @@ test("pricing switches at midnight in Pakistan with the page open", async ({
     "href",
     "/register?offer=monthly",
   );
+});
+test("the homepage countdown and purchase card switch together", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-16T18:59:40Z") });
+  await page.clock.pauseAt(new Date("2026-12-16T18:59:55Z"));
+  await page.goto("/#pricing");
+  const pricing = page.locator("#pricing");
+  await expect(
+    pricing.getByText("Lifetime offer closes", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    pricing.getByRole("link", { name: "Get lifetime access" }),
+  ).toHaveAttribute("href", "/register?offer=lifetime");
+  await page.clock.fastForward(5000);
+  await expect(
+    pricing.getByText("Lifetime offer closes", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    pricing.getByRole("button", { name: "Lifetime offer closed" }),
+  ).toBeDisabled();
+  await expect(
+    pricing.getByRole("link", { name: "Choose monthly access" }),
+  ).toHaveAttribute("href", "/register?offer=monthly");
 });
 test("ROI and protected workspace", async ({ page }) => {
   await page.goto("/tools/website-roi-calculator");

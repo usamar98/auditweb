@@ -1,95 +1,4 @@
-/* Marketing surfaces and the interactive roofing study */
-.offer-banner {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 32px;
-  gap: 7px;
-  padding: 5px 12px;
-  background: #203f30;
-  color: #f1f4e8;
-  font-size: 12px;
-}
-.offer-banner:hover strong { text-decoration: underline; }
-.studio-home {
-  --studio-paper: #faf9f5;
-  --studio-band: #eeefe8;
-  --studio-forest: #254d36;
-}
-html[data-theme="dark"] .studio-home {
-  --studio-paper: #151e18;
-  --studio-band: #1b2820;
-  --studio-forest: #a2d4ae;
-}
-.studio-home .site-header,
-.studio-hero {
-  background: var(--studio-paper);
-}
-.studio-home .site-header {
-  border-bottom-color: color-mix(in srgb, var(--line) 68%, transparent);
-}
-.studio-hero-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
-  align-items: center;
-  gap: clamp(32px, 5vw, 88px);
-  padding-block: clamp(42px, 5.2vw, 84px);
-}
-.studio-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--studio-forest, var(--green));
-  font: 600 10px/1.4 var(--mono);
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-}
-.studio-label > span {
-  width: 19px;
-  height: 2px;
-  background: currentColor;
-}
-.studio-intro h1 {
-  font-weight: 540;
-  font-size: clamp(48px, 4.9vw, 81px);
-  line-height: 0.995;
-  letter-spacing: -0.077em;
-  margin: 20px 0 23px;
-  text-wrap: balance;
-}
-.studio-intro h1 em,
-.market-story h2 em {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
-  color: var(--studio-forest);
-  letter-spacing: -0.063em;
-}
-.studio-intro > p,
-.market-story-inner > div > p {
-  color: var(--muted);
-  font-size: clamp(16px, 1.25vw, 19px);
-  line-height: 1.6;
-  max-width: 49ch;
-  margin: 0;
-  text-wrap: pretty;
-}
-.studio-intro .hero-actions {
-  gap: 10px;
-  margin-top: 25px;
-}
-.studio-home .pa-btn-primary {
-  background: #254d36;
-  border-color: #254d36;
-}
-.studio-home .pa-btn-primary:hover {
-  background: #193d28;
-}
-.studio-trial {
-  display: block;
-  margin-top: 12px;
-  font-size: 12px;
-  color: var(--muted);
-}
+/* Shared pricing cards and interactive roofing study. */
 .roof-study {
   min-width: 0;
   margin: 0;
@@ -124,8 +33,7 @@ html[data-theme="dark"] .studio-home {
 .sample-toolbar > span,
 .roof-study figcaption a,
 .concept-subtitle,
-.roof-identity,
-.story-link {
+.roof-identity {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -312,45 +220,13 @@ html[data-theme="dark"] .studio-home {
   margin-inline: 4px;
   color: #8b9686;
 }
-.roof-study figcaption a,
-.story-link {
-  color: var(--studio-forest);
+.roof-study figcaption a {
+  color: var(--green);
   font-weight: 620;
 }
 .roof-study figcaption a:hover,
-.story-link:hover,
 .offer-footnote a:hover {
   text-decoration: underline;
-}
-.studio-home .audience-strip {
-  background: var(--studio-band);
-}
-.market-story {
-  padding-block: clamp(45px, 6.5vw, 100px);
-  border-bottom: 1px solid var(--line);
-}
-.market-story-inner {
-  display: grid;
-  grid-template-columns: 0.85fr 1fr;
-  align-items: center;
-  gap: clamp(35px, 8vw, 130px);
-}
-.marketing .market-story h2 {
-  margin: 16px 0;
-  font-size: clamp(34px, 3.65vw, 62px);
-  font-weight: 540;
-  line-height: 1.04;
-  letter-spacing: -0.065em;
-}
-.market-story-inner > div > p {
-  max-width: 42ch;
-}
-.story-link {
-  margin-top: 22px;
-  font-size: 14px;
-}
-.studio-home .band {
-  background: var(--studio-paper);
 }
 .offer-list {
   margin: 30px auto 0;
@@ -457,38 +333,7 @@ html[data-theme="dark"] .studio-home {
   font-weight: 570;
   white-space: nowrap;
 }
-@media (max-width: 900px) {
-  .studio-hero-inner {
-    gap: 24px;
-  }
-  .studio-intro h1 {
-    font-size: clamp(42px, 5.6vw, 54px);
-  }
-  .studio-intro .pa-btn {
-    padding-inline: 11px;
-    font-size: 13px;
-  }
-}
 @media (max-width: 760px) {
-  .studio-hero-inner,
-  .market-story-inner {
-    grid-template-columns: 1fr;
-    gap: 30px;
-  }
-  .studio-hero-inner {
-    padding-block: 38px 32px;
-  }
-  .studio-intro h1 {
-    font-size: clamp(45px, 9.8vw, 64px);
-    max-width: 15ch;
-    margin-block: 15px 17px;
-  }
-  .studio-intro > p {
-    max-width: 50ch;
-  }
-  .studio-intro .hero-actions {
-    margin-top: 19px;
-  }
   .concept-stage {
     padding: 13px 15px 0;
   }
@@ -504,9 +349,6 @@ html[data-theme="dark"] .studio-home {
   .roof-concept,
   .roof-before {
     min-height: 195px;
-  }
-  .market-story-inner {
-    gap: 21px;
   }
   .offer-top {
     margin-bottom: 13px;

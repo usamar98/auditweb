@@ -1,12 +1,15 @@
 import { TrackerConfig } from "@/components/tracker-config";
-import { Header, Footer } from "@/components/marketing-shell";
-import { HomeContent } from "@/components/marketing-content";
-import { OfferBanner } from "@/components/offer-cards";
+import { HomeHeader, HomeFooter } from "@/components/home/home-shell";
+import { HomeContent } from "@/components/home/home-content";
+import "./home.css";
+import { connection } from "next/server";
 import { getActiveOffer, LIFETIME_ENDS_AT } from "@/lib/pricing";
-export const dynamic = "force-dynamic";
 export const metadata = { alternates: { canonical: "/" } };
-export default function Home() {
-  const offer = getActiveOffer();
+export default async function Home() {
+  await connection();
+  // eslint-disable-next-line react-hooks/purity -- This request timestamp is serialized so the countdown hydrates with the same value.
+  const startedAt = Date.now();
+  const offer = getActiveOffer(startedAt);
   const schema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -39,17 +42,16 @@ export default function Home() {
     ],
   };
   return (
-    <div className="marketing studio-home">
+    <div className="marketing launch-home">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
       />
-      <OfferBanner initial={offer.id} />
-      <Header />
-      <main>
-        <HomeContent initial={offer.id} />
+      <HomeHeader />
+      <main id="main-home">
+        <HomeContent initial={offer.id} startedAt={startedAt} />
       </main>
-      <Footer privacy={<TrackerConfig />} />
+      <HomeFooter privacy={<TrackerConfig />} />
     </div>
   );
 }

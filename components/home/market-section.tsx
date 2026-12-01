@@ -1,0 +1,498 @@
+"use client";
+
+import { useRef, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Globe2,
+  LayoutGrid,
+  Map,
+  MapPin,
+  ScanLine,
+  SlidersHorizontal,
+  Smartphone,
+} from "lucide-react";
+import { ConceptPreview } from "@/components/concept-preview";
+import { BusinessIcon, RadarPanel } from "@/components/opportunity-demo";
+import { examples, type Sample } from "@/lib/marketing";
+import "./market-section.css";
+
+type ReportAction = { onReport: (item: Sample) => void };
+const industries = [...new Set(examples.map((item) => item.industry))];
+const featured = examples[0];
+const steps = [
+  "Find a prospect",
+  "Check the evidence",
+  "Compare the redesign",
+  "Build the proposal",
+] as const;
+
+export function HomeMarket({ onReport }: ReportAction) {
+  const [view, setView] = useState<"cards" | "map">("cards");
+  const [industry, setIndustry] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [highPriority, setHighPriority] = useState(false);
+  const [sort, setSort] = useState("score");
+  const [position, setPosition] = useState(0);
+  const rail = useRef<HTMLUListElement>(null);
+  const records = examples
+    .filter(
+      (item) =>
+        (!industry || item.industry === industry) &&
+        (!highPriority || item.score >= 85),
+    )
+    .sort((a, b) =>
+      sort === "name" ? a.name.localeCompare(b.name) : b.score - a.score,
+    );
+
+  function changeView(next: "cards" | "map") {
+    if (view === next) return;
+    setView(next);
+    setPosition(0);
+  }
+
+  function goTo(index: number) {
+    const node = rail.current;
+    const card = node?.children[index];
+    if (!node || !card) return;
+    node.scrollTo({
+      left:
+        card.getBoundingClientRect().left -
+        node.getBoundingClientRect().left +
+        node.scrollLeft,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
+
+  function updatePosition() {
+    const node = rail.current;
+    if (!node || records.length < 2) return;
+    const stride =
+      node.children[1].getBoundingClientRect().left -
+      node.children[0].getBoundingClientRect().left;
+    if (stride > 0)
+      setPosition(
+        Math.min(
+          records.length - 1,
+          Math.max(0, Math.round(node.scrollLeft / stride)),
+        ),
+      );
+  }
+
+  return (
+    <section
+      className="hm-directory"
+      id="opportunities"
+      aria-labelledby="hm-market-title"
+    >
+      <div className="launch-frame">
+        <div className="hm-market-heading">
+          <div>
+            <h2 id="hm-market-title">Explore opportunities.</h2>
+            <p>
+              Browse sample businesses in Austin. Open a report to see the
+              website issue and the service you could pitch.
+            </p>
+          </div>
+          <div
+            className="hm-view-switch"
+            role="group"
+            aria-label="Opportunity view"
+          >
+            <button
+              type="button"
+              aria-pressed={view === "cards"}
+              onClick={() => changeView("cards")}
+            >
+              <LayoutGrid size={15} />
+              Cards
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "map"}
+              onClick={() => changeView("map")}
+            >
+              <Map size={16} />
+              Map
+            </button>
+          </div>
+        </div>
+        {view === "cards" ? (
+          <>
+            <div className="hm-filter-bar">
+              <div className="hm-select">
+                <select
+                  aria-label="Industry"
+                  value={industry}
+                  onChange={(event) => {
+                    setIndustry(event.target.value);
+                    setPosition(0);
+                  }}
+                >
+                  <option value="">All industries</option>
+                  {industries.map((trade) => (
+                    <option key={trade}>{trade}</option>
+                  ))}
+                </select>
+                <ChevronDown size={13} />
+              </div>
+              <button
+                type="button"
+                className="hm-filter-toggle"
+                aria-expanded={filtersOpen}
+                onClick={() => setFiltersOpen(!filtersOpen)}
+              >
+                <SlidersHorizontal size={14} />
+                Filters
+                {highPriority && <i aria-label="High priority filter active" />}
+              </button>
+              <span aria-live="polite">
+                {records.length} sample{" "}
+                {records.length === 1 ? "opportunity" : "opportunities"}
+              </span>
+            </div>
+            {filtersOpen && (
+              <div className="hm-filter-options">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={highPriority}
+                    onChange={(event) => {
+                      setHighPriority(event.target.checked);
+                      setPosition(0);
+                    }}
+                  />
+                  High priority only (85+)
+                </label>
+                <label>
+                  Sort by{" "}
+                  <select
+                    value={sort}
+                    onChange={(event) => {
+                      setSort(event.target.value);
+                      setPosition(0);
+                    }}
+                  >
+                    <option value="score">Highest score</option>
+                    <option value="name">Business name</option>
+                  </select>
+                </label>
+              </div>
+            )}
+            <ul
+              key={`${industry}-${highPriority}-${sort}`}
+              ref={rail}
+              className="hm-cards"
+              onScroll={updatePosition}
+              aria-label="Sample opportunities"
+            >
+              {records.map((item) => (
+                <li key={item.name}>
+                  <article className="hm-opportunity">
+                    <div className="hm-card-top">
+                      <span className="hm-trade">
+                        <BusinessIcon item={item} />
+                        {item.industry}
+                      </span>
+                      <span
+                        className="hm-score"
+                        title="Sample opportunity score"
+                        aria-label={
+                          "Opportunity score " + item.score + " out of 100"
+                        }
+                      >
+                        <i />
+                        {item.score}
+                        <small>/100</small>
+                      </span>
+                    </div>
+                    <h3>{item.name}</h3>
+                    <p className="hm-locality">
+                      <MapPin size={13} />
+                      {item.city}
+                    </p>
+                    <div className="hm-signal">
+                      <span>{item.type}</span>
+                      <strong>{item.issue}</strong>
+                    </div>
+                    <button
+                      className="hm-report-link"
+                      type="button"
+                      onClick={() => onReport(item)}
+                      aria-label={"View sample report for " + item.name}
+                    >
+                      View sample report
+                      <ArrowUpRight size={15} />
+                    </button>
+                  </article>
+                </li>
+              ))}
+              {records.length === examples.length && (
+                <li className="hm-direct-audit">
+                  <Globe2
+                    className="hm-direct-globe"
+                    aria-hidden="true"
+                    size={117}
+                    strokeWidth={0.7}
+                  />
+                  <h3>Have a website in mind?</h3>
+                  <p>
+                    Run a free audit on a public page and see what you could
+                    improve.
+                  </p>
+                  <Link href="/tools/website-audit">
+                    Audit a website <ArrowUpRight size={15} />
+                  </Link>
+                </li>
+              )}
+            </ul>
+            {records.length === 0 && (
+              <div className="hm-empty">
+                No sample opportunities match these filters.{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIndustry("");
+                    setHighPriority(false);
+                    setPosition(0);
+                  }}
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
+            {records.length > 1 && (
+              <div className="hm-rail-nav" aria-label="Browse sample cards">
+                <span aria-live="polite">
+                  {position + 1} of {records.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Previous opportunity"
+                  disabled={position === 0}
+                  onClick={() => goTo(position - 1)}
+                >
+                  <ChevronLeft size={17} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next opportunity"
+                  disabled={position === records.length - 1}
+                  onClick={() => goTo(position + 1)}
+                >
+                  <ChevronRight size={17} />
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="hm-map-layout">
+            <RadarPanel onReport={onReport} />
+            <div className="hm-map-list">
+              <h3>Reports on this map</h3>
+              {examples.map((item) => (
+                <button
+                  type="button"
+                  key={item.name}
+                  onClick={() => onReport(item)}
+                >
+                  <BusinessIcon item={item} />
+                  <span>
+                    <strong>{item.name}</strong>
+                    <small>{item.issue}</small>
+                  </span>
+                  <ArrowUpRight size={15} />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function DiscoveryScene() {
+  return (
+    <div className="hm-discovery-scene">
+      <div className="hm-scene-location">
+        <MapPin size={14} />
+        {featured.city}
+      </div>
+      <div className="hm-preview-pins" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="hm-found-card">
+        <div className="hm-found-header">
+          <BusinessIcon item={featured} />
+          <span>Prospect match</span>
+          <strong>
+            {featured.score}
+            <small>/100</small>
+          </strong>
+        </div>
+        <h3>{featured.name}</h3>
+        <p>
+          {featured.industry} <span>·</span> {featured.city}
+        </p>
+        <div className="hm-found-issue">
+          <ScanLine size={15} />
+          {featured.issue}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AuditScene() {
+  return (
+    <div className="hm-paper-scene">
+      <div className="hm-evidence-sheet">
+        <header>
+          <span>
+            <Smartphone size={16} /> Mobile audit
+          </span>
+          <span>{featured.name}</span>
+        </header>
+        <h3>{featured.issue}</h3>
+        <p>{featured.evidence}</p>
+        <div className="hm-evidence-action">
+          <Check size={17} />
+          <div>
+            <strong>Recommended service</strong>
+            <p>{featured.service}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProposalScene() {
+  return (
+    <div className="hm-paper-scene">
+      <div className="hm-proposal-sheet">
+        <header>
+          <span>
+            <FileText size={16} /> Sample proposal
+          </span>
+          <span>Austin, TX</span>
+        </header>
+        <h3>Website redesign for {featured.name}</h3>
+        <div className="hm-scope">
+          <strong>Project scope</strong>
+          <p>
+            {featured.service} Check the updated inquiry path on a phone before
+            launch.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PitchWalkthrough({ onReport }: ReportAction) {
+  const [step, setStep] = useState(0);
+  return (
+    <section
+      className="hm-walkthrough"
+      id="workflow"
+      aria-labelledby="hm-walk-title"
+    >
+      <div className="launch-frame hm-walk-layout">
+        <div className="hm-walk-copy">
+          <h2 id="hm-walk-title">How a pitch comes together.</h2>
+          <p>
+            Follow Lone Star Roofing from a website finding to a proposal.
+            Choose a step to explore the sample.
+          </p>
+          <div className="hm-steps" role="group" aria-label="Walkthrough steps">
+            {steps.map((name, i) => (
+              <button
+                type="button"
+                key={name}
+                aria-pressed={step === i}
+                onClick={() => setStep(i)}
+              >
+                <span>{i + 1}</span>
+                {name}
+                <ChevronRight size={16} />
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="hm-demo">
+          <header className="hm-demo-header">
+            <span>
+              <i />
+              <i />
+              <i />
+            </span>
+            <strong>PitchAudit workspace</strong>
+            <small>Sample</small>
+          </header>
+          <div
+            className={"hm-screen hm-screen-" + step}
+            aria-label={steps[step]}
+          >
+            {step === 0 ? (
+              <DiscoveryScene />
+            ) : step === 1 ? (
+              <AuditScene />
+            ) : step === 2 ? (
+              <ConceptPreview />
+            ) : (
+              <ProposalScene />
+            )}
+          </div>
+          <footer className="hm-player">
+            <div className="hm-player-caption" aria-live="polite">
+              <small>
+                Step {step + 1} of {steps.length}
+              </small>
+              <strong>{steps[step]}</strong>
+            </div>
+            <div className="hm-player-actions">
+              {step === 3 && (
+                <button
+                  type="button"
+                  onClick={() => onReport(featured)}
+                  className="hm-full-report"
+                >
+                  Open report <ArrowUpRight size={14} />
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label="Previous walkthrough step"
+                disabled={step === 0}
+                onClick={() => setStep((i) => i - 1)}
+              >
+                <ArrowLeft size={16} />
+              </button>
+              <button
+                type="button"
+                aria-label="Next walkthrough step"
+                disabled={step === 3}
+                onClick={() => setStep((i) => i + 1)}
+              >
+                <ArrowRight size={16} />
+              </button>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </section>
+  );
+}

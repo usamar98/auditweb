@@ -10,21 +10,6 @@ import {
 import { MONTHLY_PACKAGE_ALLOWANCE, OFFERS, type OfferId } from "@/lib/pricing";
 import { useActiveOffer } from "./use-active-offer";
 
-export function OfferBanner({ initial }: { initial: OfferId }) {
-  const offer = OFFERS[useActiveOffer(initial) ?? initial];
-  return (
-    <Link href="/pricing" className="offer-banner">
-      <strong>{offer.name} access</strong>
-      <span aria-hidden="true">·</span>
-      <span>
-        ${offer.amountCents / 100}
-        {offer.id === "lifetime" ? " once through Dec 16" : " per month"}
-      </span>
-      <ArrowRight size={13} aria-hidden="true" />
-    </Link>
-  );
-}
-
 export function Pricing({ initial }: { initial?: OfferId }) {
   const active = useActiveOffer(initial);
   return (
