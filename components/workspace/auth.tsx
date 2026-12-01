@@ -1,0 +1,237 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { Brand } from "@/components/brand";
+import { readAttribution } from "@/lib/attribution";
+import { authClient } from "./client";
+import { Field, Submit, useTask } from "./ui";
+
+const pages = {
+  login: ["Welcome back", "Sign in to your PitchAudit workspace.", "Sign in"],
+  register: [
+    "Create your workspace",
+    "Start with a free website audit and find your first opportunity.",
+    "Create free account",
+  ],
+  forgot: [
+    "Reset your password",
+    "Enter your email and we’ll send a password reset link.",
+    "Send reset link",
+  ],
+  reset: [
+    "Choose a new password",
+    "Use a strong password for your PitchAudit account.",
+    "Save new password",
+  ],
+} as const;
+
+export function AuthPage({
+  mode,
+  callbackError = false,
+}: {
+  mode: keyof typeof pages;
+  callbackError?: boolean;
+}) {
+  const [visible, setVisible] = useState(false);
+  const router = useRouter();
+  const { register, handleSubmit } = useForm<{
+    email?: string;
+    password?: string;
+    confirm?: string;
+  }>();
+  const task = useTask();
+  const [title, description, cta] = pages[mode];
+  const isAuth = mode === "login" || mode === "register";
+  function rememberPlan() {
+    if (mode !== "register") return;
+    const search = new URLSearchParams(location.search),
+      plan = search.get("plan");
+    if (plan === "professional" || plan === "agency")
+      localStorage.setItem(
+        "pitchaudit-onboard-plan",
+        plan + ":" + (search.get("cycle") === "month" ? "month" : "year"),
+      );
+    else localStorage.removeItem("pitchaudit-onboard-plan");
+  }
+  function returnUrl(next: string) {
+    return location.origin + "/auth/callback?next=" + encodeURIComponent(next);
+  }
+  return (
+    <main className="wk-auth">
+      <header>
+        <Link href="/" aria-label="PitchAudit homepage">
+          <Brand />
+        </Link>
+        <Link className="wk-back" href="/">
+          <ArrowLeft size={15} />
+          Back to site
+        </Link>
+      </header>
+      <section className="wk-auth-card">
+        <h1>{title}</h1>
+        <p>{description}</p>
+        {callbackError && (
+          <p className="wk-alert error" role="alert">
+            The sign-in link has expired or could not be verified. Request a new
+            link.
+          </p>
+        )}
+        {isAuth && (
+          <>
+            <button
+              className="wk-google"
+              disabled={task.busy}
+              onClick={() =>
+                task.run(async () => {
+                  rememberPlan();
+                  const { error } = await authClient().auth.signInWithOAuth({
+                    provider: "google",
+                    options: { redirectTo: returnUrl("/dashboard") },
+                  });
+                  if (error) throw error;
+                })
+              }
+            >
+              <span className="wk-google-g" aria-hidden>
+                G
+              </span>
+              Continue with Google
+            </button>
+            <div className="wk-divider">or use email</div>
+          </>
+        )}
+        <form
+          className="wk-form"
+          onSubmit={handleSubmit((fields) => {
+            return task.run(async () => {
+              const email = fields.email?.trim() || "",
+                password = fields.password || "";
+              if (mode !== "reset" && !z.email().safeParse(email).success)
+                throw new Error("Enter a valid email address.");
+              const client = authClient();
+              if (mode === "register") {
+                rememberPlan();
+                const { data, error } = await client.auth.signUp({
+                  email,
+                  password,
+                  options: {
+                    emailRedirectTo: returnUrl("/onboarding"),
+                    data: { attribution: readAttribution() },
+                  },
+                });
+                if (error) throw error;
+                if (data.session) router.replace("/onboarding");
+                else
+                  return "Check your inbox to confirm your email and open your workspace.";
+              }
+              if (mode === "login") {
+                const { error } = await client.auth.signInWithPassword({
+                  email,
+                  password,
+                });
+                if (error) throw error;
+                router.replace("/dashboard");
+                router.refresh();
+              }
+              if (mode === "forgot") {
+                const { error } = await client.auth.resetPasswordForEmail(
+                  email,
+                  { redirectTo: returnUrl("/reset-password") },
+                );
+                if (error) throw error;
+                return "If an account exists for this email, a reset link is on its way.";
+              }
+              if (mode === "reset") {
+                if (password !== fields.confirm)
+                  throw new Error("Your passwords must match.");
+                const { error } = await client.auth.updateUser({ password });
+                if (error) throw error;
+                router.replace("/dashboard");
+                router.refresh();
+              }
+            });
+          })}
+        >
+          {mode !== "reset" && (
+            <Field label="Email address">
+              <input
+                required
+                type="email"
+                autoComplete="email"
+                {...register("email")}
+                placeholder="you@agency.com"
+              />
+            </Field>
+          )}
+          {mode !== "forgot" && (
+            <Field label={mode === "reset" ? "New password" : "Password"}>
+              <span className="wk-password">
+                <input
+                  required
+                  minLength={mode === "login" ? 1 : 8}
+                  {...register("password")}
+                  aria-label={mode === "reset" ? "New password" : "Password"}
+                  type={visible ? "text" : "password"}
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() => setVisible((v) => !v)}
+                  aria-label={visible ? "Hide password" : "Show password"}
+                >
+                  {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </span>
+            </Field>
+          )}
+          {mode === "reset" && (
+            <Field label="Confirm password">
+              <input
+                required
+                type="password"
+                {...register("confirm")}
+                autoComplete="new-password"
+              />
+            </Field>
+          )}
+          {mode === "login" && (
+            <Link href="/forgot-password" className="wk-auth-link">
+              Forgot password?
+            </Link>
+          )}
+          {mode === "register" && (
+            <label className="wk-check">
+              <input type="checkbox" required />{" "}
+              <span>
+                I agree to the <Link href="/terms">terms</Link> and{" "}
+                <Link href="/privacy">privacy policy</Link>.
+              </span>
+            </label>
+          )}
+          {task.feedback}
+          <Submit busy={task.busy}>
+            {cta}
+            <ArrowRight size={16} />
+          </Submit>
+        </form>
+        <div className="wk-auth-footer">
+          {mode === "login" ? (
+            <>
+              New to PitchAudit? <Link href="/register">Create an account</Link>
+            </>
+          ) : (
+            <>
+              Already have an account? <Link href="/login">Sign in</Link>
+            </>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}

@@ -1,0 +1,384 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Check, LayoutTemplate, Plus } from "lucide-react";
+import { useWorkspace } from "./shell";
+import { action, dateLabel } from "./client";
+import {
+  Heading,
+  Panel,
+  Empty,
+  Table,
+  Field,
+  Submit,
+  useTask,
+  useResource,
+  Loading,
+  Badge,
+} from "./ui";
+import type { Concept, Redesign } from "./types";
+
+export function StudioList({ proposals = false }: { proposals?: boolean }) {
+  const { data, reload } = useWorkspace(),
+    router = useRouter(),
+    task = useTask();
+  const audits = data.audits.filter((a) => a.status === "completed");
+  return (
+    <>
+      <Heading
+        title={proposals ? "Proposals" : "Redesign studio"}
+        description={
+          proposals
+            ? "Build, edit, and share your client proposals."
+            : "Turn an audited website into an editable homepage concept."
+        }
+      />
+      <Panel title={proposals ? "Create a proposal" : "Generate a redesign"}>
+        {audits.length ? (
+          <form
+            className="wk-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              void task.run(async () => {
+                const auditId = String(f.get("auditId"));
+                const result = await action<{ id: string }>(
+                  proposals ? "proposal" : "redesign",
+                  {
+                    auditId,
+                    ...(proposals
+                      ? {
+                          redesignId: data.redesigns.find(
+                            (r) => r.audit_id === auditId,
+                          )?.id,
+                        }
+                      : {}),
+                  },
+                );
+                reload();
+                router.push(
+                  "/dashboard/" +
+                    (proposals ? "proposals/" : "redesigns/") +
+                    result.id,
+                );
+              });
+            }}
+          >
+            <Field label="Completed audit">
+              <select required name="auditId">
+                {audits.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.url} · {dateLabel(a.created_at)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {task.feedback}
+            <div>
+              <Submit busy={task.busy}>
+                <Plus size={15} />
+                {proposals ? "Create proposal" : "Generate concept"}
+              </Submit>
+            </div>
+          </form>
+        ) : (
+          <Empty
+            title="Start with an audit"
+            cta="Analyze a website"
+            href="/dashboard/audits/new"
+          >
+            Complete a website audit to generate your first{" "}
+            {proposals ? "proposal" : "redesign concept"}.
+          </Empty>
+        )}
+      </Panel>
+      <Panel title={proposals ? "Your proposals" : "Your concepts"}>
+        {(proposals ? data.proposals.length : data.redesigns.length) > 0 ? (
+          <Table head={["Name", "Status", "Created", ""]}>
+            {(proposals ? data.proposals : data.redesigns).map((r) => (
+              <tr key={r.id}>
+                <td>
+                  <Link
+                    href={
+                      "/dashboard/" +
+                      (proposals ? "proposals/" : "redesigns/") +
+                      r.id
+                    }
+                  >
+                    {r.title}
+                  </Link>
+                </td>
+                <td>
+                  <Badge>{"status" in r ? r.status : "Proposed concept"}</Badge>
+                </td>
+                <td>{dateLabel(r.created_at)}</td>
+                <td>
+                  <Link
+                    href={
+                      "/dashboard/" +
+                      (proposals ? "proposals/" : "redesigns/") +
+                      r.id
+                    }
+                    aria-label={"Open " + r.title}
+                  >
+                    <ArrowRight size={16} />
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </Table>
+        ) : (
+          <p className="wk-note">
+            No saved {proposals ? "proposals" : "concepts"} yet.
+          </p>
+        )}
+      </Panel>
+    </>
+  );
+}
+export function ConceptPreview({
+  content,
+  name,
+}: {
+  content: Concept;
+  name?: string;
+}) {
+  const c = content,
+    color = /^#[\da-f]{6}$/i.test(c.color || "") ? c.color : "#08775e";
+  return (
+    <div
+      className={
+        "wk-concept " +
+        (c.layout === "contact-first" ? "contact-first" : "service-first")
+      }
+      style={
+        {
+          "--concept-color": color,
+          fontFamily:
+            c.font?.includes("serif") && !c.font?.includes("sans")
+              ? "Georgia, serif"
+              : undefined,
+        } as React.CSSProperties
+      }
+    >
+      <header>
+        <div>
+          <LayoutTemplate size={14} />
+          <b>{name || c.industry || "Homepage concept"}</b>
+        </div>
+        <span>Proposed concept</span>
+      </header>
+      <div className="wk-concept-hero">
+        <h2>{c.headline}</h2>
+        <p>{c.description}</p>
+        {c.cta && (
+          <span className="wk-concept-cta">
+            {c.cta}
+            <ArrowRight size={13} />
+          </span>
+        )}
+      </div>
+      {!!c.services?.length && (
+        <div className="wk-concept-cards">
+          {c.services.map((s, i) => (
+            <div key={i}>
+              <span />
+              <strong>{typeof s === "string" ? s : s.title}</strong>
+              {typeof s === "object" && <small>{s.description}</small>}
+            </div>
+          ))}
+        </div>
+      )}
+      {!!c.benefits?.length && (
+        <ul>
+          {c.benefits.map((b) => (
+            <li key={b}>
+              <Check size={13} />
+              {b}
+            </li>
+          ))}
+        </ul>
+      )}
+      {c.contact && <footer>{c.contact}</footer>}
+    </div>
+  );
+}
+export function RedesignEditor({ id }: { id: string }) {
+  const view = useResource<{ redesign: Redesign; screenshot?: string }>(
+    "/api/workspace/redesigns/" + id,
+  );
+  return view.data ? (
+    <RedesignForm
+      key={view.data.redesign.id}
+      redesign={view.data.redesign}
+      screenshot={view.data.screenshot}
+    />
+  ) : (
+    <Loading error={view.error} retry={view.reload} />
+  );
+}
+function RedesignForm({
+  redesign,
+  screenshot,
+}: {
+  redesign: Redesign;
+  screenshot?: string;
+}) {
+  const { reload, data } = useWorkspace(),
+    [c, setC] = useState<Concept>(redesign.content || {}),
+    task = useTask(),
+    router = useRouter();
+  const audit = data.audits.find((a) => a.id === redesign.audit_id);
+  const name = data.prospects.find((p) => p.id === audit?.prospect_id)?.name;
+  const change = (key: keyof Concept, v: unknown) =>
+    setC((x) => ({ ...x, [key]: v }));
+  return (
+    <>
+      <Heading
+        title={redesign.title || "Redesign concept"}
+        description="Illustrative homepage concept. Edit the content before including it in a proposal."
+      />
+      <div className="wk-two">
+        <Panel title="Current website">
+          {screenshot ? (
+            <Image
+              unoptimized
+              width={1024}
+              height={720}
+              className="wk-capture"
+              src={screenshot}
+              alt="Current homepage capture"
+            />
+          ) : (
+            <Empty title="No screenshot available">
+              This audit has no browser capture.
+            </Empty>
+          )}
+        </Panel>
+        <Panel title="Proposed concept">
+          <ConceptPreview content={c} name={name} />
+        </Panel>
+      </div>
+      <Panel title="Customize concept">
+        <form
+          className="wk-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void task.run(async () => {
+              await action("redesign", {
+                auditId: redesign.audit_id,
+                content: c,
+              });
+              reload();
+              return "Concept saved.";
+            });
+          }}
+        >
+          <Field label="Hero headline">
+            <input
+              required
+              value={c.headline || ""}
+              onChange={(e) => change("headline", e.target.value)}
+            />
+          </Field>
+          <Field label="Description">
+            <textarea
+              value={c.description || ""}
+              onChange={(e) => change("description", e.target.value)}
+            />
+          </Field>
+          <div className="wk-two">
+            <Field label="Call to action">
+              <input
+                value={c.cta || ""}
+                onChange={(e) => change("cta", e.target.value)}
+              />
+            </Field>
+            <Field label="Accent color">
+              <input
+                type="color"
+                value={c.color || "#08775e"}
+                onChange={(e) => change("color", e.target.value)}
+              />
+            </Field>
+            <Field label="Typography">
+              <select
+                value={c.font || "sans"}
+                onChange={(e) => change("font", e.target.value)}
+              >
+                {[...new Set([c.font || "sans", "sans", "serif"])].map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Layout">
+              <select
+                value={c.layout || "service-first"}
+                onChange={(e) => change("layout", e.target.value)}
+              >
+                {[
+                  ...new Set([
+                    c.layout || "service-first",
+                    "contact-first",
+                    "service-first",
+                  ]),
+                ].map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <Field label="Services" hint="One service per line">
+            <textarea
+              value={
+                c.services
+                  ?.map((s) => (typeof s === "string" ? s : s.title))
+                  .join("\n") || ""
+              }
+              onChange={(e) => change("services", e.target.value.split("\n"))}
+            />
+          </Field>
+          <Field label="Benefits" hint="One benefit per line">
+            <textarea
+              value={c.benefits?.join("\n") || ""}
+              onChange={(e) => change("benefits", e.target.value.split("\n"))}
+            />
+          </Field>
+          <Field label="Contact section">
+            <input
+              value={c.contact || ""}
+              onChange={(e) => change("contact", e.target.value)}
+            />
+          </Field>
+          {task.feedback}
+          <div className="wk-inline">
+            <Submit busy={task.busy}>Save concept</Submit>
+            <button
+              className="wk-secondary"
+              type="button"
+              disabled={task.busy}
+              onClick={() =>
+                task.run(async () => {
+                  await action("redesign", {
+                    auditId: redesign.audit_id,
+                    content: c,
+                  });
+                  const q = await action<{ id: string }>("proposal", {
+                    auditId: redesign.audit_id,
+                    redesignId: redesign.id,
+                  });
+                  reload();
+                  router.push("/dashboard/proposals/" + q.id);
+                })
+              }
+            >
+              Save and create proposal <ArrowRight size={14} />
+            </button>
+          </div>
+        </form>
+      </Panel>
+    </>
+  );
+}

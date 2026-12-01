@@ -1,0 +1,4 @@
+{
+  "framework":"nextjs",
+  "crons":[{"path":"/api/cron/audits","schedule":"* * * * *"},{"path":"/api/cron/monitoring","schedule":"0 8 * * *"},{"path":"/api/cron/email","schedule":"10 8 * * *"}]
+}

@@ -1,0 +1,69 @@
+# HTTP API
+
+JSON endpoints return `{ "data": ... }` on success and `{ "error": "message" }` on failure. Worker endpoints return their documented machine envelopes. Authenticated browser requests use Supabase session cookies. Mutating browser requests use same-origin POST and JSON, except the logo upload which accepts multipart form data. Domain input must use HTTP or HTTPS. The worker applies DNS, IP, redirect and response restrictions before accessing a website.
+
+## Workspace reads
+
+| Method and route | Result |
+| --- | --- |
+| GET /api/workspace?page=1 | Workspace profile, usage, measured dashboard totals and lists of up to 100 records |
+| GET /api/workspace/audits/{id} | Raw and normalized findings, score, associated prospect and signed screenshot |
+| GET /api/workspace/redesigns/{id} | Saved concept, prospect, signed original screenshot |
+| GET /api/workspace/proposals/{id} | Proposal, ordered sections, branding, evidence and eligible engagement events |
+| GET /api/workspace/proposals/{id}/pdf | Authenticated paid-plan PDF download |
+| GET /api/workspace/export | CSV of user-imported prospects, with spreadsheet formula escaping |
+
+## Workspace mutations
+
+POST to `/api/workspace/{action}`. The verified session determines the workspace. The client supplies record IDs only for records it owns.
+
+| Action | JSON request fields |
+| --- | --- |
+| prospect | url, optional name, industry, location, contact and source |
+| import | rows, an array of up to 500 prospects |
+| prospect-update | id, optional status, tags and notes |
+| audit | prospectId or url. Returns audit id and jobId |
+| bulk-audit | ids, up to 60 prospect IDs for Agency |
+| discover | industry category ID, city, two-letter country, optional minRating. Returns results |
+| ad-evidence | prospectId, sourceUrl, evidence, confirmed. Records the dated observation and updates the current report for confirmed activity |
+| advertising-review | prospectId and adCopy. Compares supplied terms with the latest completed audit’s title, description and headings and saves the observation. |
+| redesign | auditId and optional structured content overrides |
+| proposal | auditId and optional redesignId |
+| proposal-update | id and optional title, sections, price, timeline and ROI assumptions |
+| duplicate / publish / revoke | id. Publication rotates the token and returns the full share URL |
+| outreach | auditId, format and tone. Returns editable draft body |
+| monitoring | prospectId, intervalDays from 1–90 and optional active |
+| notifications | id to mark a notification read |
+| onboarding / settings | name and optional website, services, industries, countries, cities, averageProjectValue, customerType, notifyEngagement |
+| branding | name, color, contact_email, website, booking_url and three-letter currency |
+| logo | multipart field logo, PNG, JPEG or WebP up to one MiB |
+| checkout | plan (professional, agency or credits), interval (month or year) |
+| portal | empty JSON object. Returns the hosted portal URL |
+| account-delete | confirmation equal to DELETE |
+
+## Public tools and sharing
+
+POST `/api/public/audits` with url and tool kind to enqueue a limited report. Poll GET `/api/public/audits/{token}` until status is completed or failed. Public report access expires after one day. Quotas apply per anonymous network key and across the deployment. The operator must configure RATE_LIMIT_SECRET. On self-hosted deployments without Vercel's trusted forwarding header, anonymous visitors share a bucket.
+
+GET `/api/p/{token}` resolves a published proposal. POST to the same endpoint with event (opened, viewed, section, meeting or contact) and optional section. Clients should respect the visitor's privacy preference when recording events. The engagement endpoint accepts no identity or fingerprint. Use `/p/{token}` for the user-facing page.
+
+## Background services
+
+POST `/api/worker/claim` with worker bearer authentication to retrieve one job. A successful claim returns job with id, lease, url, services and entitlement flags. An empty queue returns job equal to null. POST `/api/worker/complete` with id, lease, result and optional JPEG screenshot as base64. POST `/api/worker/fail` with id, lease and error. A superseded lease returns 409. Schedule GET `/api/cron/monitoring` with `Authorization: Bearer CRON_SECRET` daily or more frequently for large workspaces.
+
+## Billing and discovery configuration
+
+Vercel calls GET `/api/cron/audits` with the cron bearer secret to process one queued job. Successful enqueue requests also schedule work immediately after the response. The database lease controls concurrency across both entry points.
+
+Schedule GET `/api/cron/email` with the cron bearer secret to retry opted-in owner engagement notifications. Configure Resend credentials and a verified sending address. The delivery queue deduplicates each proposal and engagement event per day.
+
+Create recurring USD prices of $49 monthly and $399 yearly for Professional, and $99 monthly and $799 yearly for Agency. Create a one-time $49 price for five additional sales-package credits. Set the server price IDs in the environment and enable a customer billing portal configuration in Stripe. Register the HTTPS endpoint `/api/billing/webhook` with the Stripe account used for checkout. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed and charge.refunded. Configure the endpoint signing secret. Development accepts Stripe test keys. Live keys require the explicit STRIPE_LIVE_ENABLED switch following account validation. Checkout verifies the configured price's currency, amount and recurrence. The return URL has no entitlement authority.
+
+Licensed discovery uses DataForSEO Business Listings Search. Verify the provider agreement covers the intended end-user display and storage before enabling DATAFORSEO_LICENSE_CONFIRMED. The app paginates operational data, caps provider searches and returns up to 20 listings per search. Discovery records are excluded from CSV export. User-provided domains and CSVs work without provider credentials.
+
+References include [Stripe subscription webhooks](https://docs.stripe.com/billing/subscriptions/webhooks) and [DataForSEO Business Listings Search](https://docs.dataforseo.com/v3/business_data/business_listings/search/live/).
+
+## Administration
+
+GET `/api/admin?page=1` returns operational metrics, redacted job data, plans and usage. POST actions support suspend, credits, retry, plan and announcement. Only authenticated, unsuspended IDs in the server-side ADMIN_USER_IDS allowlist have access. Credit adjustments require a unique requestId and reason. Administrative changes write an audit record. Revenue amounts use integer USD cents.
+

@@ -1,0 +1,59 @@
+{
+  "name": "pitchaudit",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "worker": "tsx worker/main.ts",
+    "capture": "tsx worker/capture-server.ts",
+    "sandbox:prepare": "node --import tsx worker/prepare-sandbox.ts"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "7.0.10",
+    "@radix-ui/react-slot": "1.5.0",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0",
+    "@vercel/sandbox": "3.9.1",
+    "cheerio": "1.2.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "geist": "1.9.2",
+    "ipaddr.js": "2.5.0",
+    "lucide-react": "1.85.0",
+    "next": "16.4.6",
+    "pdf-lib": "1.17.1",
+    "playwright": "1.65.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.92.0",
+    "recharts": "3.11.3",
+    "robots-parser": "3.1.2",
+    "stripe": "23.2.0",
+    "tailwind-merge": "3.7.2",
+    "tsx": "4.23.15",
+    "zod": "4.6.7"
+  },
+  "overrides": {
+    "@vercel/sandbox": { "@vercel/oidc": "4.0.6" }
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
+    "postcss": "8.5.34",
+    "prettier": "3.10.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  }
+}
