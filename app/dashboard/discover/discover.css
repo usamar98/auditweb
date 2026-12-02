@@ -59,18 +59,16 @@
   min-width: 0;
 }
 .dc-input {
+  --wk-input-padding-start: 36px;
   position: relative;
   display: flex;
   align-items: center;
 }
 .dc-input > svg {
   position: absolute;
-  left: 11px;
+  inset-inline-start: 11px;
   color: var(--wk-muted);
   pointer-events: none;
-}
-.dc-input input {
-  padding-inline-start: 35px;
 }
 .dc-search .wk-form > .wk-field {
   max-width: 420px;

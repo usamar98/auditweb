@@ -176,6 +176,22 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
   await expect(page.getByLabel("City", { exact: true })).toHaveValue("Dallas");
   await expect(page.getByLabel("Country code")).toHaveValue("US");
   await expect(page.getByLabel("Website", { exact: true })).toHaveCount(0);
+  for (const label of ["Business niche", "City"]) {
+    const input = page.getByLabel(label, { exact: true });
+    const iconGap = () => input.evaluate((field) => {
+      const icon = field.closest("label")?.querySelector("svg");
+      if (!icon) throw new Error("Expected a leading field icon");
+      const style = getComputedStyle(field);
+      const textStart = field.getBoundingClientRect().left
+        + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+      return textStart - icon.getBoundingClientRect().right;
+    });
+    expect(await iconGap(), `${label} value must clear its icon`).toBeGreaterThanOrEqual(6);
+    await input.clear();
+    await expect(input).toHaveAttribute("placeholder", /\S/);
+    await expect(input).toHaveValue("");
+    expect(await iconGap(), `${label} placeholder must clear its icon`).toBeGreaterThanOrEqual(6);
+  }
   await page.getByLabel("Business niche").fill("Plumbing");
   await page.getByLabel("City", { exact: true }).fill("Aus");
   await expect(page.locator('#discovery-cities option[value="Austin, TX"]')).toHaveCount(1);
