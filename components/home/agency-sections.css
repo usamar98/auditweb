@@ -91,32 +91,7 @@ html[data-theme="dark"] .pa-agency {
   color: #26302a;
 }
 .pa-agency-map {
-  background: #edf4e8;
-}
-.pa-agency-map-streets {
-  position: absolute;
-  inset: 0;
-  background: url("/austin-grid.svg") 47% 51% / 125% auto;
-  filter: invert(1) grayscale(1);
-  mix-blend-mode: multiply;
-  opacity: 0.45;
-}
-.pa-agency-map-point {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #6e9382;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px #b2c8b6;
-}
-.pa-agency-map-point-north {
-  top: 24%;
-  right: 21%;
-}
-.pa-agency-map-point-east {
-  bottom: 15%;
-  left: 19%;
+  background: #f1efe9;
 }
 .pa-agency-map-query,
 .pa-agency-audit-note,
@@ -134,32 +109,13 @@ html[data-theme="dark"] .pa-agency {
     0 1px 3px #16261d0d;
 }
 .pa-agency-map-query {
-  top: 24%;
-  left: 50%;
-  transform: translateX(-64%) rotate(-3deg);
+  top: 12px;
+  left: 12px;
   background: #fff;
   border: 1px solid #cedbd0;
 }
 .pa-agency-map-query svg {
   color: #527962;
-}
-.pa-agency-map-pin {
-  display: grid;
-  place-items: center;
-  height: 41px;
-  width: 41px;
-  position: absolute;
-  left: 55%;
-  top: 49%;
-  transform: rotate(8deg);
-  border-radius: 50%;
-  border: 1px dashed #89ad95;
-  background: #d7eadac9;
-}
-.pa-agency-map-pin svg {
-  color: #fff;
-  fill: #128160;
-  stroke-width: 1.8;
 }
 .pa-agency-audit {
   background-color: #eaf0f4;

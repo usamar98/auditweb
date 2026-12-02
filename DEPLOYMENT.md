@@ -30,3 +30,7 @@ Disable plan switching to retired products in the Stripe portal. Archive any old
 ## Other integrations
 
 Use the Resend key, a verified sender and a monitored contact inbox for contact delivery. Set Google Search Console verification through its provided verification string. Enable licensed discovery after confirming the provider contract covers display, storage and export for the intended fields. Review the terms, privacy and refund pages for the legal entity and jurisdictions before launch. `ERROR_MONITOR_URL` accepts a trusted HTTPS JSON event collector with an optional bearer token.
+
+### Homepage street map
+
+The opportunity directory includes an interactive, self-hosted Austin street map. Its five business locations are illustrative. To use native Google Maps, enable billing and **Maps JavaScript API** in Google Cloud, create a browser API key restricted to the site's HTTP referrers and that API, then set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` on Vercel and redeploy. Configure preview domains separately if needed. The app automatically uses the self-hosted map when the key is absent or Google is unavailable. [Google Maps API key setup](https://developers.google.com/maps/documentation/javascript/get-api-key)

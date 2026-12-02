@@ -26,10 +26,34 @@ test("opportunity map, sample proposal and filtered market", async ({
     page.locator(".roof-study").getByRole("link", { name: "Design studio" }),
   ).toHaveAttribute("href", "/design");
   const market = page.locator("#opportunities");
-  await market.getByRole("button", { name: "Map", exact: true }).click();
+  await expect(
+    market.getByRole("button", { name: "Map", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const controls = market.getByRole("group", { name: "Map controls" });
+  if (await controls.count()) {
+    const zoomOut = controls.getByRole("button", { name: "Zoom out" });
+    await expect(zoomOut).toBeDisabled();
+    await controls.getByRole("button", { name: "Zoom in" }).click();
+    await expect(zoomOut).toBeEnabled();
+    await controls.getByRole("button", { name: "Fit all locations" }).click();
+    await expect(zoomOut).toBeDisabled();
+    await market
+      .getByRole("button", { name: "Select Oakline Landscaping on map" })
+      .click();
+    await expect(
+      market.getByRole("button", {
+        name: "View sample report for Oakline Landscaping",
+      }),
+    ).toBeVisible();
+  }
   await market
-    .getByRole("button", { name: "Select ClearFlow Plumbing" })
+    .getByRole("button", { name: "Show ClearFlow Plumbing on map" })
     .click();
+  await expect(
+    market.getByRole("link", {
+      name: "Open illustrative location for ClearFlow Plumbing in Google Maps",
+    }),
+  ).toHaveAttribute("href", /query=30\.2806%2C-97\.7591/);
   await market
     .getByRole("button", { name: "View sample report for ClearFlow Plumbing" })
     .click();

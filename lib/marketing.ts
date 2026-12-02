@@ -98,6 +98,7 @@ export const cases = [
     outcome: "A scoped WordPress improvement plan tied to measured findings.",
   },
 ];
+// Map pins illustrate the fictional reports in different parts of central Austin.
 export const examples = [
   {
     name: "Lone Star Roofing",
@@ -112,8 +113,8 @@ export const examples = [
       "The sample service page has no estimate link in its first screen on a phone.",
     service:
       "Place a prominent estimate action alongside the service headline.",
-    x: 53,
-    y: 40,
+    latitude: 30.2716,
+    longitude: -97.7434,
   },
   {
     name: "ClearFlow Plumbing",
@@ -127,8 +128,8 @@ export const examples = [
     evidence:
       "The sample contact form requires eight inputs before a visitor can request service.",
     service: "Reduce the first step to contact details and the service needed.",
-    x: 27,
-    y: 32,
+    latitude: 30.2806,
+    longitude: -97.7591,
   },
   {
     name: "Hill Country HVAC",
@@ -143,8 +144,8 @@ export const examples = [
       "The sample cooling service page has no meta description for its local service offering.",
     service:
       "Write distinct titles and descriptions for heating and cooling service pages.",
-    x: 73,
-    y: 26,
+    latitude: 30.2848,
+    longitude: -97.7247,
   },
   {
     name: "Oakline Landscaping",
@@ -158,8 +159,8 @@ export const examples = [
     evidence:
       "The sample gallery ends without a route to request a landscaping consultation.",
     service: "Connect gallery projects to a consultation request.",
-    x: 82,
-    y: 58,
+    latitude: 30.26,
+    longitude: -97.7635,
   },
   {
     name: "Capital City Cleaners",
@@ -172,8 +173,8 @@ export const examples = [
     issue: "Booking link visibility",
     evidence: "The sample booking link appears only in the footer.",
     service: "Add a booking action to the navigation and service pages.",
-    x: 35,
-    y: 65,
+    latitude: 30.2503,
+    longitude: -97.7464,
   },
 ];
 export type Sample = (typeof examples)[number];

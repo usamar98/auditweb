@@ -101,8 +101,6 @@ button:disabled {
 .hero-actions,
 .hero-notes,
 .hero-notes span,
-.radar-header > span,
-.radar-bottom span,
 .section-label,
 .market-tag,
 .table-title,
@@ -248,9 +246,6 @@ button:disabled {
 .eyebrow,
 .audience-strip small,
 .table-caption,
-.map-coordinate,
-.radar-sample,
-.radar-bottom,
 .pill-sample {
   font-family: var(--mono);
 }
@@ -328,193 +323,6 @@ button:disabled {
   background: #9aa69c;
   border-radius: 50%;
 }
-.radar-frame {
-  width: 100%;
-  color: #f4f8f4;
-  background: #19251f;
-  border: 1px solid #293d32;
-  border-radius: 11px;
-  overflow: hidden;
-  box-shadow:
-    0 16px 31px -15px #10251e4a,
-    0 3px 8px #122b1b15;
-  position: relative;
-}
-.radar-header,
-.radar-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: relative;
-  z-index: 1;
-}
-.radar-header {
-  height: 50px;
-  padding: 0 18px;
-  background: #1b2822;
-  border-bottom: 1px solid #3a493f;
-}
-.radar-header > span:first-child {
-  gap: 9px;
-  font-size: 14px;
-  font-weight: 570;
-  letter-spacing: -0.15px;
-}
-.radar-header > span:first-child svg {
-  color: #8ce5a6;
-}
-.radar-sample {
-  gap: 6px;
-  color: #cfdbd0;
-  font-size: 10px;
-  letter-spacing: 0.25px;
-  border: 1px solid #506054;
-  padding: 4px 7px;
-  border-radius: 4px;
-}
-.radar-sample i,
-.radar-bottom i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #9bd4a9;
-  display: inline-block;
-}
-.radar-map {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  aspect-ratio: 1.81;
-  background: #28382f url("/austin-grid.svg") center/cover;
-}
-.radar-location,
-.map-coordinate,
-.radar-card,
-.recenter {
-  position: absolute;
-  z-index: 3;
-}
-.radar-location {
-  left: 16px;
-  top: 15px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font: 11px var(--mono);
-  border: 1px solid #556458;
-  background: #1b2b22ee;
-  color: #d6e2d9;
-  border-radius: 4px;
-  padding: 5px 7px;
-}
-.map-coordinate {
-  right: 15px;
-  top: 20px;
-  font-size: 8px;
-  letter-spacing: 0.5px;
-  color: #afc2b2;
-}
-.radar-field {
-  position: absolute;
-  width: 62%;
-  aspect-ratio: 1;
-  left: 53%;
-  top: 40%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  z-index: 1;
-  pointer-events: none;
-}
-.radar-field i,
-.radar-sweep,
-.radar-axis {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-.radar-field i {
-  border: 1px solid #98df8c5c;
-  border-radius: 50%;
-  box-shadow: inset 0 0 2px #8ed99623;
-}
-.radar-sweep {
-  width: 96%;
-  height: 96%;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 213deg,
-    transparent 0deg,
-    transparent 259deg,
-    #79c7810d 279deg,
-    #94ea8863 359deg,
-    transparent 360deg
-  );
-}
-.radar-axis {
-  background: #a3dd9a3d;
-}
-.radar-axis.horizontal {
-  width: 99%;
-  height: 1px;
-}
-.radar-axis.vertical {
-  width: 1px;
-  height: 99%;
-}
-.map-pin {
-  position: absolute;
-  width: 28px;
-  height: 28px;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  z-index: 2;
-  border-radius: 50%;
-  background: #84fa911a;
-}
-.map-pin span {
-  border: 2px solid #a5e795;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #7bc778;
-  box-shadow:
-    0 0 0 4px #9fef9e22,
-    0 0 13px #76df8466;
-}
-.map-pin.pin-3 span,
-.map-pin.pin-4 span {
-  border-color: #e7c97b;
-  background: #c8b571;
-  box-shadow: 0 0 0 4px #efd68c20;
-}
-.map-pin.selected span {
-  height: 13px;
-  width: 13px;
-  background: #ccf5b1;
-  border: 2px solid #d7ffb8;
-  box-shadow:
-    0 0 0 5px #c5ffa23a,
-    0 0 0 11px #a2f68a15,
-    0 0 13px #a2f68a;
-}
-.radar-card {
-  bottom: 17px;
-  left: 16px;
-  min-width: 230px;
-  max-width: calc(100% - 80px);
-  background: #fcfdf8;
-  color: #16231b;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 12px;
-  border: 1px solid #dce8d9;
-  border-radius: 7px;
-  box-shadow: 0 4px 15px #10241c4d;
-  text-align: left;
-}
 .business-icon {
   width: 35px;
   height: 35px;
@@ -543,57 +351,6 @@ button:disabled {
 .rose {
   background: #f4e3e6;
   color: #a05a72;
-}
-.map-card-ico .business-icon {
-  background: #e4eddf;
-  color: #456842;
-}
-.radar-card-copy strong,
-.radar-card-copy small {
-  display: block;
-}
-.radar-card-copy strong {
-  font-size: 13px;
-}
-.radar-card-copy small {
-  font-size: 11px;
-  margin-top: 2px;
-  color: #617067;
-}
-.map-score {
-  margin-left: 8px;
-  padding: 4px 6px;
-  background: #e7f4df;
-  color: #336039;
-  font: 600 16px var(--mono);
-  border-radius: 4px;
-}
-.map-score small {
-  font-size: 9px;
-  font-weight: 400;
-}
-.recenter {
-  right: 14px;
-  bottom: 17px;
-  background: #203027d9;
-  border: 1px solid #506653;
-  border-radius: 5px;
-  color: #d2e5d0;
-  padding: 7px;
-}
-.radar-bottom {
-  padding: 10px 15px;
-  border-top: 1px solid #445044;
-  color: #b8c8bb;
-  font-size: 9px;
-  letter-spacing: 0.15px;
-  background: #1c2921;
-}
-.radar-bottom span {
-  gap: 6px;
-}
-.radar-bottom i {
-  background: #9ae99f;
 }
 .audience-strip {
   border-bottom: 1px solid var(--line);
@@ -1390,12 +1147,6 @@ button:disabled {
   white-space: nowrap;
   border-width: 0;
 }
-
-@media (min-width: 1500px) {
-  .radar-map {
-    aspect-ratio: 1.7;
-  }
-}
 @media (max-width: 1050px) {
   .hero-inner {
     gap: 25px;
@@ -1407,9 +1158,6 @@ button:disabled {
     font-size: 12px;
     padding-inline: 10px;
     min-height: 41px;
-  }
-  .radar-map {
-    aspect-ratio: 1.45;
   }
   .main-nav {
     gap: 21px;
@@ -1428,9 +1176,6 @@ button:disabled {
   }
   .audience-strip span {
     font-size: 13px;
-  }
-  .radar-card {
-    min-width: 210px;
   }
 }
 @media (max-width: 760px) {
@@ -1523,16 +1268,6 @@ button:disabled {
   }
   .hero-notes {
     margin-top: 12px;
-  }
-  .radar-map {
-    aspect-ratio: 2.05;
-    min-height: 215px;
-  }
-  .radar-header {
-    height: 42px;
-  }
-  .radar-bottom {
-    padding-block: 8px;
   }
   .audience-strip .frame {
     display: grid;
@@ -1665,17 +1400,6 @@ button:disabled {
   .section-heading .market-tag {
     display: none;
   }
-  .radar-card {
-    padding: 8px;
-    left: 10px;
-    bottom: 10px;
-  }
-  .map-coordinate {
-    font-size: 6.5px;
-  }
-  .radar-bottom {
-    font-size: 8px;
-  }
   .field-grid {
     grid-template-columns: 1fr;
   }
@@ -1694,9 +1418,6 @@ button:disabled {
     transition: none !important;
     animation: none !important;
   }
-}
-.radar-map {
-  width: 100%;
 }
 .before-concept {
   border: 1px solid var(--line);

@@ -19,8 +19,18 @@ import {
   SlidersHorizontal,
   Smartphone,
 } from "lucide-react";
+import { AustinOpportunityMap } from "@/components/austin-opportunity-map";
+import { focusGoogleOpportunity } from "@/components/google-austin-map";
 import { ConceptPreview } from "@/components/concept-preview";
-import { BusinessIcon, RadarPanel } from "@/components/opportunity-demo";
+import { BusinessIcon } from "@/components/opportunity-demo";
+import {
+  AUSTIN_MAP_HEIGHT,
+  AUSTIN_MAP_PARKS_SOURCE_URL,
+  AUSTIN_MAP_SOURCE_URL,
+  AUSTIN_MAP_SRC,
+  AUSTIN_MAP_WIDTH,
+  projectAustinPoint,
+} from "@/lib/austin-map";
 import { examples, type Sample } from "@/lib/marketing";
 import "./market-section.css";
 
@@ -35,13 +45,15 @@ const steps = [
 ] as const;
 
 export function HomeMarket({ onReport }: ReportAction) {
-  const [view, setView] = useState<"cards" | "map">("cards");
+  const [view, setView] = useState<"cards" | "map">("map");
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const [industry, setIndustry] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [highPriority, setHighPriority] = useState(false);
   const [sort, setSort] = useState("score");
   const [position, setPosition] = useState(0);
   const rail = useRef<HTMLUListElement>(null);
+  const mapRegion = useRef<HTMLDivElement>(null);
   const records = examples
     .filter(
       (item) =>
@@ -56,6 +68,23 @@ export function HomeMarket({ onReport }: ReportAction) {
     if (view === next) return;
     setView(next);
     setPosition(0);
+  }
+
+  function showOnMap(index: number) {
+    setSelectedIndex(index);
+    const region = mapRegion.current;
+    if (!region) return;
+    const marker = region.querySelector<HTMLButtonElement>(
+      `[data-austin-marker="${index}"]`,
+    );
+    if (marker) marker.focus({ preventScroll: true });
+    else focusGoogleOpportunity(region, index);
+    region.scrollIntoView({
+      block: "nearest",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
   }
 
   function goTo(index: number) {
@@ -99,8 +128,8 @@ export function HomeMarket({ onReport }: ReportAction) {
           <div>
             <h2 id="hm-market-title">Explore opportunities.</h2>
             <p>
-              Browse sample businesses in Austin. Open a report to see the
-              website issue and the service you could pitch.
+              Explore sample business locations in Austin. Open a report to see
+              the website issue and the service you could pitch.
             </p>
           </div>
           <div
@@ -110,19 +139,19 @@ export function HomeMarket({ onReport }: ReportAction) {
           >
             <button
               type="button"
-              aria-pressed={view === "cards"}
-              onClick={() => changeView("cards")}
-            >
-              <LayoutGrid size={15} />
-              Cards
-            </button>
-            <button
-              type="button"
               aria-pressed={view === "map"}
               onClick={() => changeView("map")}
             >
               <Map size={16} />
               Map
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "cards"}
+              onClick={() => changeView("cards")}
+            >
+              <LayoutGrid size={15} />
+              Cards
             </button>
           </div>
         </div>
@@ -296,23 +325,45 @@ export function HomeMarket({ onReport }: ReportAction) {
           </>
         ) : (
           <div className="hm-map-layout">
-            <RadarPanel onReport={onReport} />
+            <div ref={mapRegion} className="hm-map-region">
+              <AustinOpportunityMap
+                selectedIndex={selectedIndex}
+                onSelect={setSelectedIndex}
+                onReport={onReport}
+              />
+            </div>
             <div className="hm-map-list">
               <h3>Reports on this map</h3>
-              {examples.map((item) => (
-                <button
-                  type="button"
-                  key={item.name}
-                  onClick={() => onReport(item)}
-                >
-                  <BusinessIcon item={item} />
-                  <span>
-                    <strong>{item.name}</strong>
-                    <small>{item.issue}</small>
-                  </span>
-                  <ArrowUpRight size={15} />
-                </button>
-              ))}
+              <ul aria-label="Mapped sample businesses">
+                {examples.map((item, index) => (
+                  <li key={item.name} data-selected={index === selectedIndex}>
+                    <button
+                      type="button"
+                      className="hm-map-locate"
+                      aria-label={"Show " + item.name + " on map"}
+                      aria-pressed={index === selectedIndex}
+                      onClick={() => showOnMap(index)}
+                    >
+                      <BusinessIcon item={item} />
+                      <span>
+                        <strong>{item.name}</strong>
+                        <small>{item.issue}</small>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="hm-map-open"
+                      aria-label={"Open " + item.name + " sample report"}
+                      onClick={() => {
+                        setSelectedIndex(index);
+                        onReport(item);
+                      }}
+                    >
+                      Report <ArrowUpRight size={13} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         )}
@@ -321,17 +372,77 @@ export function HomeMarket({ onReport }: ReportAction) {
   );
 }
 
+export function AustinSampleMap({
+  featuredOnly = false,
+}: {
+  featuredOnly?: boolean;
+}) {
+  const focus = projectAustinPoint(featured.latitude, featured.longitude);
+  const width = featuredOnly ? 560 : 1120;
+  const height = featuredOnly ? 320 : 670;
+  const left = Math.min(
+    AUSTIN_MAP_WIDTH - width,
+    Math.max(0, focus.x - width * 0.6),
+  );
+  const top = Math.min(
+    AUSTIN_MAP_HEIGHT - height,
+    Math.max(0, focus.y - height * (featuredOnly ? 0.55 : 0.36)),
+  );
+  const records = featuredOnly ? [featured] : examples;
+  return (
+    <>
+      <svg
+        className="hm-static-map"
+        aria-hidden="true"
+        focusable="false"
+        viewBox={`${left} ${top} ${width} ${height}`}
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <image
+          href={AUSTIN_MAP_SRC}
+          width={AUSTIN_MAP_WIDTH}
+          height={AUSTIN_MAP_HEIGHT}
+        />
+        {records.map((item) => {
+          const point = projectAustinPoint(item.latitude, item.longitude);
+          const size = featuredOnly ? 40 : item === featured ? 59 : 42;
+          return (
+            <MapPin
+              key={item.name}
+              className={
+                item === featured
+                  ? "hm-static-pin hm-static-feature"
+                  : "hm-static-pin"
+              }
+              x={point.x - size / 2}
+              y={point.y - size}
+              size={size}
+              strokeWidth={1.45}
+            />
+          );
+        })}
+      </svg>
+      <small className="hm-static-credit">
+        {featuredOnly ? "Sample location" : "Sample locations"} ·{" "}
+        <a href={AUSTIN_MAP_SOURCE_URL} title="TIGER/Line 2025 streets">
+          U.S. Census Bureau
+        </a>{" "}
+        ·{" "}
+        <a href={AUSTIN_MAP_PARKS_SOURCE_URL} title="PAD-US 4.1 parks">
+          USGS
+        </a>
+      </small>
+    </>
+  );
+}
+
 function DiscoveryScene() {
   return (
     <div className="hm-discovery-scene">
+      <AustinSampleMap />
       <div className="hm-scene-location">
         <MapPin size={14} />
         {featured.city}
-      </div>
-      <div className="hm-preview-pins" aria-hidden="true">
-        <i />
-        <i />
-        <i />
       </div>
       <div className="hm-found-card">
         <div className="hm-found-header">

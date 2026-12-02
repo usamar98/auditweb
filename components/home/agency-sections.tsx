@@ -15,7 +15,6 @@ import {
   Globe2,
   Layers2,
   Link2,
-  MapPin,
   Monitor,
   MousePointer2,
   PanelTop,
@@ -23,20 +22,16 @@ import {
   Search,
 } from "lucide-react";
 import { examples, type Sample } from "@/lib/marketing";
+import { AustinSampleMap } from "./market-section";
 import "./agency-sections.css";
 
 function DiscoveryIllustration() {
   return (
-    <div className="pa-agency-art pa-agency-map" aria-hidden="true">
-      <div className="pa-agency-map-streets" />
-      <div className="pa-agency-map-point pa-agency-map-point-north" />
-      <div className="pa-agency-map-point pa-agency-map-point-east" />
-      <div className="pa-agency-map-query">
+    <div className="pa-agency-art pa-agency-map">
+      <AustinSampleMap featuredOnly />
+      <div className="pa-agency-map-query" aria-hidden="true">
         <Search size={13} />
         Roofers in Austin
-      </div>
-      <div className="pa-agency-map-pin">
-        <MapPin size={27} />
       </div>
     </div>
   );

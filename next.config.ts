@@ -15,11 +15,17 @@ const config: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "X-Frame-Options", value: "DENY" },
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
           },
+        ],
+      },
+      {
+        // The same-origin map document supplies its own per-request nonce and frame policy.
+        source: "/((?!maps/google/?$).*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
           {
             key: "Content-Security-Policy",
             value: `default-src 'self'; script-src 'self' 'unsafe-inline' ${dev ? "'unsafe-eval'" : ""} ${origin}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: ${supabase}; font-src 'self'; connect-src 'self' ${supabase} ${origin} ${dev ? "ws:" : ""}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`,

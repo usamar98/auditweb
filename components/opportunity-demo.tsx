@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   Radar,
   MapPin,
-  LocateFixed,
   House,
   Droplets,
   Fan,
@@ -18,7 +17,6 @@ import {
   Target,
   PanelTop,
   FileText,
-  Crosshair,
   ArrowUpRight,
 } from "lucide-react";
 import { examples, type Sample } from "@/lib/marketing";
@@ -36,85 +34,6 @@ export function BusinessIcon({ item }: { item: Sample }) {
     <span aria-hidden="true" className={"business-icon " + item.color}>
       <Icon size={19} strokeWidth={1.8} />
     </span>
-  );
-}
-
-export function RadarPanel({ onReport }: { onReport: (s: Sample) => void }) {
-  const [selected, select] = useState(0);
-  const item = examples[selected];
-  return (
-    <div
-      className="radar-frame"
-      aria-label="Interactive sample opportunity radar"
-    >
-      <div className="radar-header">
-        <span>
-          <Radar size={19} />
-          Opportunity radar
-        </span>
-        <span className="radar-sample">
-          <i /> Sample data
-        </span>
-      </div>
-      <div className="radar-map">
-        <div className="radar-location">
-          <MapPin size={12} /> Austin, TX
-        </div>
-        <div className="map-coordinate">30.2672° N &nbsp; 97.7431° W</div>
-        <div className="radar-field" aria-hidden="true">
-          <div className="radar-sweep" />
-          <div className="radar-axis horizontal" />
-          <div className="radar-axis vertical" />
-          {[1, 2, 3, 4].map((i) => (
-            <i key={i} style={{ width: i * 24 + "%", height: i * 24 + "%" }} />
-          ))}
-        </div>
-        {examples.map((p, i) => (
-          <button
-            key={p.name}
-            aria-label={"Select " + p.name}
-            aria-pressed={i === selected}
-            className={"map-pin pin-" + i + (i === selected ? " selected" : "")}
-            style={{ left: p.x + "%", top: p.y + "%" }}
-            onClick={() => select(i)}
-          >
-            <span />
-          </button>
-        ))}
-        <button
-          className="radar-card"
-          onClick={() => onReport(item)}
-          aria-label={"View sample report for " + item.name}
-        >
-          <span className="map-card-ico">
-            <BusinessIcon item={item} />
-          </span>
-          <span className="radar-card-copy">
-            <strong>{item.name}</strong>
-            <small>{item.type}</small>
-          </span>
-          <span className="map-score">
-            {item.score}
-            <small>/100</small>
-          </span>
-        </button>
-        <button
-          className="recenter"
-          onClick={() => select((selected + 1) % examples.length)}
-          aria-label="Locate next sample prospect"
-        >
-          <LocateFixed size={17} />
-        </button>
-      </div>
-      <div className="radar-bottom">
-        <span>
-          <i /> {examples.length} opportunities detected
-        </span>
-        <span>
-          <Crosshair size={12} /> Discovery preview
-        </span>
-      </div>
-    </div>
   );
 }
 
