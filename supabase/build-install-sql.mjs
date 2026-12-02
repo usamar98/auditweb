@@ -63,6 +63,7 @@ const sql = [
 const discoveryMigrations = [
   "20261202112710_discovery_review_intake.sql",
   "20261202112754_discovery_markets.sql",
+  "20261202123849_discovery_radius.sql",
 ];
 const discoverySql = [
   "-- SiteToPitch Discover upgrade for an existing SiteToPitch database.",

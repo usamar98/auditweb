@@ -63,6 +63,7 @@ function PreferencesForm({
         void task.run(async () => {
           await action(onboarding ? "onboarding" : "settings", {
             name: f.get("name"),
+            workspaceType: f.get("workspaceType"),
             website: String(f.get("website") || "") || undefined,
             services: list(f, "services"),
             industries: list(f, "industries"),
@@ -88,22 +89,28 @@ function PreferencesForm({
         });
       }}
     >
+      <Field label="Workspace type">
+        <select name="workspaceType" defaultValue={p.workspaceType ?? "agency"}>
+          <option value="agency">Agency</option>
+          <option value="solo">Solo</option>
+        </select>
+      </Field>
       <div className="wk-two">
-        <Field label="Agency name">
+        <Field label="Workspace name">
           <input
             required
             maxLength={120}
             name="name"
             defaultValue={workspace.name === "My agency" ? "" : workspace.name}
-            placeholder="Your agency"
+            placeholder="Your name or business name"
           />
         </Field>
-        <Field label="Agency website">
+        <Field label="Website or portfolio">
           <input
             type="url"
             name="website"
             defaultValue={p.website}
-            placeholder="https://agency.com"
+            placeholder="https://example.com"
           />
         </Field>
       </div>
@@ -200,12 +207,17 @@ export function Onboarding({
         </Link>
       </header>
       <section className="wk-auth-card wide">
-        <h1>Set up your agency</h1>
+        <h1>Set up your workspace</h1>
         <p>
           Tell us about your services so we can tailor opportunities to your
           business.
         </p>
-        <PreferencesForm workspace={workspace} onboarding intent={intent} />
+        <PreferencesForm
+          workspace={workspace}
+          preferences={workspace.preferences}
+          onboarding
+          intent={intent}
+        />
       </section>
     </main>
   );
@@ -218,9 +230,9 @@ export function Settings() {
     <>
       <Heading
         title="Workspace settings"
-        description="Manage your agency profile, target market, and account."
+        description="Manage your profile, target market, and account."
       />
-      <Panel title="Agency preferences">
+      <Panel title="Workspace preferences">
         <PreferencesForm
           workspace={data.workspace}
           preferences={data.preferences}
@@ -281,7 +293,7 @@ export function BrandingPage() {
   return (
     <>
       <Heading
-        title="Agency branding"
+        title="Branding"
         description="Set the identity and contact details used on your client proposals."
       />
       <Panel title="Brand identity">
@@ -309,7 +321,7 @@ export function BrandingPage() {
               }
               await action("branding", Object.fromEntries(f));
               reload();
-              return "Agency branding saved.";
+              return "Branding saved.";
             });
           }}
         >
@@ -321,7 +333,7 @@ export function BrandingPage() {
             />
           </Field>
           <div className="wk-two">
-            <Field label="Agency logo" hint="PNG, JPEG, or WebP up to 1 MB.">
+            <Field label="Logo" hint="PNG, JPEG, or WebP up to 1 MB.">
               <input
                 type="file"
                 name="logo"

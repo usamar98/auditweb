@@ -19,6 +19,12 @@ import {
 } from "./discovery-open-map";
 import { searchOverture } from "./discovery-overture";
 import { issueOpportunity } from "./discovery-market-proof";
+import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
+import {
+  collectBusinesses,
+  distanceKm,
+  type Coordinates,
+} from "./discovery-geo";
 
 const listing = z.object({
   title: z.string().trim().min(1),
@@ -27,6 +33,8 @@ const listing = z.object({
   address: z.string().nullish(),
   place_id: z.string().nullish(),
   cid: z.string().nullish(),
+  latitude: z.number().min(-90).max(90).nullish(),
+  longitude: z.number().min(-180).max(180).nullish(),
   rating: z
     .object({
       value: z.number().min(0).max(5).nullish(),
@@ -39,11 +47,21 @@ export function directoryListing(
   item: unknown,
   input: DiscoveryQuery,
   checkedAt: string,
+  center?: Coordinates,
 ) {
   const parsed = listing.safeParse(item);
   if (!parsed.success) return null;
   const v = parsed.data;
   if (!v.place_id && !v.cid) return null;
+  let distance: number | undefined;
+  if (center) {
+    if (v.latitude == null || v.longitude == null) return null;
+    distance = distanceKm(center, {
+      latitude: v.latitude,
+      longitude: v.longitude,
+    });
+    if (distance > input.radiusKm) return null;
+  }
   const sourceUrl = v.place_id
     ? "https://www.google.com/maps/search/?" +
       new URLSearchParams({
@@ -52,7 +70,7 @@ export function directoryListing(
         query_place_id: v.place_id,
       })
     : "https://maps.google.com/?cid=" + encodeURIComponent(v.cid!);
-  return listingOpportunity({
+  const row = listingOpportunity({
     id: "dataforseo:" + (v.place_id || v.cid),
     name: v.title.slice(0, 300),
     links: [v.url],
@@ -67,22 +85,18 @@ export function directoryListing(
     rating: v.rating?.value,
     reviewCount: v.rating?.votes_count,
   });
+  if (row && distance !== undefined) row.distanceKm = distance;
+  return row;
 }
 
-async function searchDirectory(input: DiscoveryQuery, checkedAt: string) {
-  const [city, region] = input.city.split(",").map((s) => s.trim());
-  const cityName =
-    input.country === "US" && city.toLowerCase() === "new york city"
-      ? "New York"
-      : city;
+export async function searchDirectory(
+  input: DiscoveryQuery,
+  center: Coordinates,
+  checkedAt: string,
+) {
   const filters: unknown[] = [
-    ["address_info.city", "=", cityName],
-    "and",
     ["address_info.country_code", "=", input.country],
   ];
-  // A DataForSEO region is not a US postal state code. Resolve the city's coordinates
-  // when a user specifies a state so similarly named cities cannot be mixed.
-  const center = region ? await resolveCity(input) : null;
   if (input.minRating)
     filters.push("and", ["rating.value", ">=", input.minRating]);
   const credentials =
@@ -99,12 +113,12 @@ async function searchDirectory(input: DiscoveryQuery, checkedAt: string) {
         {
           categories: [lookupCategory(input.industry).directory],
           filters,
-          limit: 20,
-          ...(center && {
-            location_coordinate: [center.latitude, center.longitude, 12].join(
-              ",",
-            ),
-          }),
+          limit: DISCOVERY_RESULT_LIMIT,
+          location_coordinate: [
+            center.latitude,
+            center.longitude,
+            input.radiusKm,
+          ].join(","),
         },
       ]),
       signal: AbortSignal.timeout(20000),
@@ -141,30 +155,48 @@ async function searchDirectory(input: DiscoveryQuery, checkedAt: string) {
     );
   return (reply.data.tasks[0].result?.[0]?.items ?? []).flatMap(
     (v): Opportunity[] => {
-      const row = directoryListing(v, input, checkedAt);
+      const row = directoryListing(v, input, checkedAt, center);
       return row ? [row] : [];
     },
   );
 }
 
-export async function searchOpenSources(
+type SearchBatch = { provider: Opportunity["source"]; rows: Opportunity[] };
+async function fullestSource(
+  primary: () => Promise<SearchBatch>,
+  secondary: () => Promise<SearchBatch>,
+): Promise<SearchBatch> {
+  let first: SearchBatch | undefined;
+  try {
+    first = await primary();
+    first = {
+      ...first,
+      rows: collectBusinesses(first.rows, DISCOVERY_RESULT_LIMIT),
+    };
+  } catch {
+    /* An independent source can still serve this search. */
+  }
+  if (first?.rows.length === DISCOVERY_RESULT_LIMIT) return first;
+  try {
+    const next = await secondary();
+    const rows = collectBusinesses(next.rows, DISCOVERY_RESULT_LIMIT);
+    return first && first.rows.length >= rows.length
+      ? first
+      : { ...next, rows };
+  } catch (error) {
+    if (first) return first;
+    throw error;
+  }
+}
+
+export function searchOpenSources(
   primary: () => Promise<Opportunity[]>,
   secondary: () => Promise<Opportunity[]>,
 ) {
-  let first: Opportunity[] | null = null;
-  try {
-    first = await primary();
-  } catch {
-    /* The independent map directory can still serve this search. */
-  }
-  if (first?.length) return { provider: "overture" as const, rows: first };
-  try {
-    const rows = await secondary();
-    return { provider: "openstreetmap" as const, rows };
-  } catch (error) {
-    if (first) return { provider: "overture" as const, rows: first };
-    throw error;
-  }
+  return fullestSource(
+    async () => ({ provider: "overture", rows: await primary() }),
+    async () => ({ provider: "openstreetmap", rows: await secondary() }),
+  );
 }
 
 export async function discover(
@@ -191,8 +223,7 @@ export async function discover(
       "The open map directory has no customer ratings. Clear the rating filter to search this source.",
     );
   lookupCategory(input.industry);
-  const city = licensed ? null : await resolveCity(input);
-  let provider: Opportunity["source"] = licensed ? "dataforseo" : "overture";
+  const city = await resolveCity(input);
   const checkedAt = new Date().toISOString();
   // Bound unsuccessful attempts without consuming a trial search during a map outage.
   await limit("discovery-burst:" + workspace.id, 5, 60);
@@ -203,27 +234,34 @@ export async function discover(
       32 * 86400,
     );
   if (licensed) await monthlyBudget();
-  let fetched: Opportunity[];
-  if (!city) {
-    fetched = await searchDirectory(input, checkedAt);
-  } else {
-    const open = await searchOpenSources(
+  const searchPublic = () =>
+    searchOpenSources(
       () => searchOverture(input, city, checkedAt),
       () => searchOpenMap(input, city, checkedAt),
     );
-    fetched = open.rows;
-    provider = open.provider;
-  }
+  const searchLicensed = async (): Promise<SearchBatch> => ({
+    provider: "dataforseo",
+    rows: await searchDirectory(input, city, checkedAt),
+  });
+  // Rating filters require licensed records. Other sparse searches can use
+  // an independent source, preserving a single verifiable directory baseline.
+  const { provider, rows: fetched } = !licensed
+    ? await searchPublic()
+    : input.minRating
+      ? await searchLicensed()
+      : await fullestSource(searchLicensed, searchPublic);
   if (!licensed) await monthlyBudget();
   checked(
-    await service().from("api_usage").insert({
-      workspace_id: workspace.id,
-      provider,
-      operation: "listing search",
-      units: 1,
-    }),
+    await service()
+      .from("api_usage")
+      .insert({
+        workspace_id: workspace.id,
+        provider: licensed ? "dataforseo" : provider,
+        operation: "listing search",
+        units: 1,
+      }),
   );
-  const unique = [...new Map(fetched.map((row) => [row.id, row])).values()];
+  const unique = collectBusinesses(fetched, DISCOVERY_RESULT_LIMIT);
   const results = options.scheduled
     ? rankOpportunities(unique)
     : await checkLinkedSites(unique);
@@ -231,17 +269,19 @@ export async function discover(
     industry: input.industry,
     city: input.city,
     country: input.country,
+    radiusKm: input.radiusKm,
   };
   const coverage =
-    provider === "overture"
-      ? "Up to 20 matching public listings from sampled neighbourhoods near the city centre."
+    `Up to ${DISCOVERY_RESULT_LIMIT} matches within ${input.radiusKm} km of the city centre. ` +
+    (provider === "overture"
+      ? "Public listings are sampled across the area."
       : provider === "openstreetmap"
-        ? "Up to 20 mapped businesses within 12 km of the city centre."
-        : "Up to 20 matching listings from the licensed business directory.";
+        ? "Coverage follows mapped businesses."
+        : "Coverage follows the licensed business directory.");
   return {
     provider,
     checkedAt,
-    marketLabel: city?.label || [input.city, input.country].join(", "),
+    marketLabel: city.label,
     coverage,
     results: results.map((row) =>
       issueOpportunity(workspace.id, { ...row, market }),

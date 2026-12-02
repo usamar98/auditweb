@@ -80,6 +80,9 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
       };
     },
   );
+  const fullMarket = [...rows, ...Array.from({length: 27}, (_, i) => ({
+    ...rows[2], id: "fixture:extra:" + i, name: "Market fixture " + (i + 1),
+  }))];
   const saved = new Map<string, Opportunity & { prospectId: string | null }>();
   const posts: string[] = [];
   const errors: string[] = [];
@@ -116,7 +119,11 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
       return ok({
         saved: [...saved.values()],
         storageReady: true,
-        markets: [],
+        markets: [{
+          id: "existing-watch", industry: "Plumbing", city: "Austin, TX",
+          country: "US", radiusKm: 5, lastCheckedAt: checkedAt, nextCheckAt: checkedAt,
+          lastError: null, newCount: 0,
+        }],
         savedPage: 1,
         savedTotal: saved.size,
         wins: [],
@@ -132,9 +139,10 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
           industry: "Plumbing",
           city: "Austin, TX",
           country: "US",
+          radiusKm: 25,
         });
         return ok({
-          results: rows,
+          results: fullMarket,
           provider: "openstreetmap",
           checkedAt,
           marketLabel: "Austin, Texas",
@@ -175,6 +183,8 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
   await expect(page.getByLabel("Business niche")).toHaveValue("Roofing");
   await expect(page.getByLabel("City", { exact: true })).toHaveValue("Dallas");
   await expect(page.getByLabel("Country code")).toHaveValue("US");
+  const radius = page.getByLabel("Search radius");
+  await expect(radius).toHaveValue("15");
   await expect(page.getByLabel("Website", { exact: true })).toHaveCount(0);
   for (const label of ["Business niche", "City"]) {
     const input = page.getByLabel(label, { exact: true });
@@ -192,12 +202,18 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
     await expect(input).toHaveValue("");
     expect(await iconGap(), `${label} placeholder must clear its icon`).toBeGreaterThanOrEqual(6);
   }
+  await button("Market watches").click();
+  await button("Use this market").click();
+  await expect(radius).toHaveValue("5");
   await page.getByLabel("Business niche").fill("Plumbing");
   await page.getByLabel("City", { exact: true }).fill("Aus");
   await expect(page.locator('#discovery-cities option[value="Austin, TX"]')).toHaveCount(1);
   await page.getByLabel("City", { exact: true }).fill("Austin, TX");
+  await radius.selectOption("25");
   await button("Find businesses").click();
-  await expect(page.getByRole("article")).toHaveCount(3);
+  await expect(page.getByRole("article")).toHaveCount(30);
+  await expect(page.getByText(/30 businesses found within 25 km/)).toBeVisible();
+  await expect(button("Watch this market")).toBeEnabled();
   await fits();
   for (const row of rows) {
     const card = page
@@ -215,7 +231,7 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
     "Website listed",
   ].entries()) {
     await button(label).click();
-    await expect(page.getByRole("article")).toHaveCount(1);
+    await expect(page.getByRole("article")).toHaveCount(index === 2 ? 28 : 1);
     await expect(
       page.getByRole("heading", { name: rows[index].name }),
     ).toBeVisible();

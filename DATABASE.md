@@ -37,6 +37,7 @@ npx supabase@3.5.0 migration list --remote
 | [20261201193117_lifetime_offer.sql](supabase/migrations/20261201193117_lifetime_offer.sql) | Offer windows, lifetime purchase/refund handling, current checkout reservations and effective paid entitlements |
 | [20261202112710_discovery_review_intake.sql](supabase/migrations/20261202112710_discovery_review_intake.sql) | Agency review links, consent records and the inbound requests inbox |
 | [20261202112754_discovery_markets.sql](supabase/migrations/20261202112754_discovery_markets.sql) | Discovery shortlist, saved markets, weekly checks and deduplicated matches |
+| [20261202123849_discovery_radius.sql](supabase/migrations/20261202123849_discovery_radius.sql) | Search radii for weekly watches and radius-specific market comparisons |
 
 The timestamped files are the migration source of truth. The project configuration disables seeding. The base migration installs the plan catalog, and public demo businesses stay in application code. [CLI configuration](supabase/config.toml) · [Seed file](supabase/seed.sql)
 
@@ -45,10 +46,10 @@ The timestamped files are the migration source of truth. The project configurati
 1. In a **fresh, dedicated** hosted project, open **SQL Editor → New query**. Open the [SQL installer](supabase/install-fresh.sql) as raw text and paste the entire file, including its outer `begin;` and `commit;`.
 2. Run the complete file once. The installer checks for managed Supabase prerequisites, existing application relations, a preexisting `private` schema, Auth users, the PitchAudit bucket and existing CLI migration history. All migration bodies run in one transaction. If it fails, inspect the first error and use the existing-project process if the target already contains application objects.
 3. Run the [verification query](#verify-the-installation). Record the project reference and the exact repository revision used to install it.
-4. Before **any subsequent CLI migration push**, align the CLI history. SQL Editor executes the SQL directly and leaves the versions unrecorded. After a successful full install from this revision, log in and link as above. Run `migration list --remote` and mark only the installed versions missing from the remote column. For this specific bundle with all seven absent, run the following commands. [Supabase migration history and repair](https://supabase.com/docs/reference/cli/supabase-migration-repair)
+4. Before **any subsequent CLI migration push**, align the CLI history. SQL Editor executes the SQL directly and leaves the versions unrecorded. After a successful full install from this revision, log in and link as above. Run `migration list --remote` and mark only the installed versions missing from the remote column. If all eight are absent, run the following commands. [Supabase migration history and repair](https://supabase.com/docs/reference/cli/supabase-migration-repair)
 
 ```sh
-npx supabase@3.5.0 migration repair 20261201150035 20261201151852 20261201153141 20261201153944 20261201193117 20261202112710 20261202112754 --status applied --remote
+npx supabase@3.5.0 migration repair 20261201150035 20261201151852 20261201153141 20261201153944 20261201193117 20261202112710 20261202112754 20261202123849 --status applied --remote
 npx supabase@3.5.0 migration list --remote
 npx supabase@3.5.0 db push --remote --dry-run
 ```
@@ -57,7 +58,9 @@ The repair records version numbers only. The dry run should have nothing pending
 
 ## Existing projects
 
-**Upgrading an existing SiteToPitch installation for Discover.** If the database already has the five migrations through `20261201193117_lifetime_offer.sql`, open [upgrade-discover.sql](supabase/upgrade-discover.sql), paste the complete file into the project's SQL Editor and run it once. It applies both discovery migrations in one transaction. Alternatively, use the CLI pending-migrations procedure below. If you apply the SQL Editor upgrade, record the two installed versions as applied before your next CLI push.
+**If Discover is already installed**, apply [the radius migration](supabase/migrations/20261202123849_discovery_radius.sql) once in the project's SQL Editor. Existing market watches use a 15 km radius.
+
+**If your installation predates Discover** and has the five migrations through `20261201193117_lifetime_offer.sql`, run [upgrade-discover.sql](supabase/upgrade-discover.sql) once in SQL Editor. This bundle includes the radius migration. When you use SQL Editor, record the installed versions as applied before your next CLI push.
 
 1. Back up the target and confirm its project reference. Compare the deployed repository revision and `npx supabase@3.5.0 migration list --remote` with the migrations above.
 2. When history matches the installed prefix, inspect `npx supabase@3.5.0 db push --remote --dry-run`. If it lists only the expected pending migrations, apply them with `npx supabase@3.5.0 db push --remote` and recheck the list.

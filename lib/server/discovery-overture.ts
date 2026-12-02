@@ -6,6 +6,13 @@ import type { DiscoveryQuery, Opportunity } from "../discovery/types";
 import { listingOpportunity } from "./discovery-evidence";
 import { lookupCategory, type resolveCity } from "./discovery-open-map";
 import { HttpError } from "./http";
+import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
+import {
+  collectBusinesses,
+  distanceKm,
+  pointAtDistance,
+  type Coordinates,
+} from "./discovery-geo";
 
 type Properties = Record<string, string | number | boolean>;
 type City = Awaited<ReturnType<typeof resolveCity>>;
@@ -86,6 +93,8 @@ export function overtureListing(
   latitude: number,
   release: string,
 ) {
+  const distance = distanceKm(city, { longitude, latitude });
+  if (!Number.isFinite(distance) || distance > input.radiusKm) return null;
   const name = p["@name"] || json<{ primary?: string }>(p.names, {}).primary;
   if (
     typeof name !== "string" ||
@@ -130,35 +139,76 @@ export function overtureListing(
         .join(", ") || "Near " + city.label
     ).slice(0, 600),
   });
-  if (row)
+  if (row) {
+    row.distanceKm = distance;
     row.evidence.push({
       label: "Directory record",
       detail: `Overture’s ${release.slice(0, 10)} Places release lists ${row.name} under ${row.industry}.`,
       url: sourceUrl,
       checkedAt,
     });
+  }
   return row;
 }
 
 const zoom = 14,
   n = 2 ** zoom;
-const nearby = [
-  [0, 0],
-  [-1, 0],
-  [1, 0],
-  [0, -1],
-  [0, 1],
-  [-1, -1],
-  [1, 1],
-  [-1, 1],
-  [1, -1],
-];
+function tileAt({ longitude, latitude }: Coordinates) {
+  const lat =
+    (Math.min(85.0511287, Math.max(-85.0511287, latitude)) * Math.PI) / 180;
+  return [
+    (Math.floor(((longitude + 180) / 360) * n) + n) % n,
+    Math.floor(((1 - Math.asinh(Math.tan(lat)) / Math.PI) / 2) * n),
+  ] as const;
+}
+
+export function discoveryTiles(center: Coordinates, radiusKm: number) {
+  const [cx, cy] = tileAt(center);
+  const unique = new Map<string, readonly [number, number]>();
+  function add(x: number, y: number) {
+    if (y < 0 || y >= n) return;
+    const tx = (x + n) % n;
+    unique.set(tx + "/" + y, [tx, y]);
+  }
+  // The first batch includes both central and outlying neighbourhoods even
+  // when densely populated central tiles could fill the entire result set.
+  add(cx, cy);
+  for (const bearing of [60, 240]) {
+    const [x, y] = tileAt(pointAtDistance(center, radiusKm * 0.7, bearing));
+    add(x, y);
+  }
+  for (const [dx, dy] of [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, -1],
+    [1, 1],
+    [-1, 1],
+    [1, -1],
+  ])
+    add(cx + dx, cy + dy);
+  for (const [fraction, offset] of [
+    [0.3, 0],
+    [0.6, 15],
+    [0.9, 0],
+    [1, 15],
+  ]) {
+    for (let angle = 0; angle < 360; angle += 30) {
+      const [x, y] = tileAt(
+        pointAtDistance(center, radiusKm * fraction, angle + offset),
+      );
+      add(x, y);
+    }
+  }
+  return [...unique.values()];
+}
 export async function searchOverture(
   input: DiscoveryQuery,
   city: City,
   checkedAt: string,
 ) {
-  const signal = AbortSignal.timeout(11500);
+  const signal = AbortSignal.timeout(18000);
   const catalog = await fetch("https://stac.overturemaps.org/catalog.json", {
     signal,
     next: { revalidate: 86400 },
@@ -171,7 +221,7 @@ export async function searchOverture(
   const remote = new FetchSource(
     `https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/${release}/places.pmtiles`,
   );
-  let remaining = 12 * 1024 * 1024;
+  let remaining = 24 * 1024 * 1024;
   const source: Source = {
     getKey: () => remote.getKey(),
     getBytes: (offset, length, _signal, etag) => {
@@ -193,33 +243,27 @@ export async function searchOverture(
       out.byteOffset + out.byteLength,
     ) as ArrayBuffer;
   });
-  const x = Math.floor(((city.longitude + 180) / 360) * n);
-  const lat = (Math.max(-85, Math.min(85, city.latitude)) * Math.PI) / 180;
-  const y = Math.floor(((1 - Math.asinh(Math.tan(lat)) / Math.PI) / 2) * n);
   const category = lookupCategory(input.industry).directory;
   const keywords = new Set([
     toSlug(input.industry),
     category,
     ...(categories[category] || []),
   ]);
-  const rows = new Map<string, Opportunity>();
+  let rows: Opportunity[] = [];
   let complete = 0;
-  // Start at the city centre; expand into adjacent tiles while time and byte budgets allow.
-  for (const [dx, dy] of nearby) {
-    if (signal.aborted || rows.size >= 20) break;
-    const tx = (x + dx + n) % n,
-      ty = y + dy;
-    let tile;
-    try {
-      tile = await archive.getZxy(zoom, tx, ty, signal);
-    } catch (error) {
-      if (!complete) throw error;
-      break;
-    }
+  async function scan([tx, ty]: readonly [number, number]) {
+    const tile = await archive.getZxy(zoom, tx, ty, signal);
     complete++;
-    if (!tile) continue;
+    const candidates: Opportunity[] = [];
+    if (!tile) return candidates;
     const layer = new VectorTile(new PbfReader(tile.data)).layers.place;
-    for (let i = 0; layer && i < layer.length && rows.size < 20; i++) {
+    for (
+      let i = 0;
+      layer &&
+      i < layer.length &&
+      candidates.length < DISCOVERY_RESULT_LIMIT * 2;
+      i++
+    ) {
       const feature = layer.feature(i);
       if (!matchesOverture(feature.properties, keywords)) continue;
       const point = feature.toGeoJSON(tx, ty, zoom).geometry;
@@ -234,13 +278,34 @@ export async function searchOverture(
         latitude,
         release,
       );
-      if (row) rows.set(row.id, row);
+      if (row) candidates.push(row);
     }
+    return candidates;
   }
-  if (!complete || (!rows.size && complete < nearby.length))
+  const tiles = discoveryTiles(city, input.radiusKm);
+  // Interleave nearby neighbourhoods in planned order, independent of how
+  // quickly each tile responds.
+  for (
+    let i = 0;
+    i < tiles.length &&
+    !signal.aborted &&
+    remaining > 0 &&
+    rows.length < DISCOVERY_RESULT_LIMIT;
+    i += 3
+  ) {
+    const batch = await Promise.allSettled(tiles.slice(i, i + 3).map(scan));
+    const candidates = batch.flatMap((tile) =>
+      tile.status === "fulfilled" ? [tile.value] : [],
+    );
+    const depth = Math.max(0, ...candidates.map((tile) => tile.length));
+    for (let j = 0; j < depth; j++)
+      for (const tile of candidates) if (tile[j]) rows.push(tile[j]);
+    rows = collectBusinesses(rows, DISCOVERY_RESULT_LIMIT);
+  }
+  if (!complete || (!rows.length && complete < tiles.length))
     throw new HttpError(
       503,
       "The public places directory did not finish this search.",
     );
-  return [...rows.values()];
+  return rows;
 }

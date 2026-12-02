@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import type { Opportunity } from "../lib/discovery/types";
+import { DISCOVERY_RESULT_LIMIT } from "../lib/discovery/limits";
 import {
   issueOpportunity,
   verifiedOpportunity,
@@ -48,6 +49,27 @@ test("evidence signatures bind the observed content to its workspace", () => {
       verifiedOpportunity("one", signed, signed.saveToken!),
       item,
     );
+    const earlier = {
+      ...item,
+      market: { industry: "Plumbing", city: "Austin", country: "US" },
+    };
+    const oldProof = issueOpportunity("one", earlier).saveToken!;
+    assert.deepEqual(
+      verifiedOpportunity("one", earlier, oldProof).market,
+      earlier.market,
+    );
+    assert.throws(
+      () =>
+        verifiedOpportunity(
+          "one",
+          {
+            ...earlier,
+            market: { ...earlier.market, radiusKm: 50 },
+          },
+          oldProof,
+        ),
+      /Refresh/,
+    );
     assert.throws(
       () => verifiedOpportunity("two", signed, signed.saveToken!),
       /Refresh/,
@@ -79,8 +101,10 @@ test("shortlist limits, saved market baselines, lease retries and tenant access"
       create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       grant usage on schema auth to authenticated,service_role;
       create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);`);
+    const radiusMigration = "20261202123849_discovery_radius.sql";
     for (const name of readdirSync("supabase/migrations")
       .filter((n) => n.endsWith(".sql"))
+      .filter((n) => n < radiusMigration)
       .sort())
       await db.exec(readFileSync("supabase/migrations/" + name, "utf8"));
     const field = async <T = string>(sql: string, args: unknown[] = []) =>
@@ -154,13 +178,54 @@ test("shortlist limits, saved market baselines, lease retries and tenant access"
       [wid],
     );
     const market = await watch("Austin");
+    const oldLease = await field<{ ticket: string }>(
+      "select claim_discovery_market()",
+    );
+    const oldHit = JSON.stringify([listing("legacy")]);
+    await db.query(
+      "select finish_discovery_market($1,$2,$3,null,'openstreetmap')",
+      [market, oldLease.ticket, oldHit],
+    );
+    await db.query(
+      "update discovery_markets set next_check_at=now() where id=$1",
+      [market],
+    );
+    const inFlight = await field<{ ticket: string }>(
+      "select claim_discovery_market()",
+    );
+    await db.exec("reset role");
+    await db.exec(
+      readFileSync("supabase/migrations/" + radiusMigration, "utf8"),
+    );
+    await db.exec("set role service_role");
+    assert.equal(
+      await field("select radius_km from discovery_markets where id=$1", [
+        market,
+      ]),
+      15,
+    );
+    assert.equal(
+      await field(
+        "select count(*)::int from discovery_market_hits where market_id=$1",
+        [market],
+      ),
+      1,
+    );
+    assert.equal(
+      await field(
+        "select finish_discovery_market($1,$2,$3,null,'openstreetmap')",
+        [market, inFlight.ticket, oldHit],
+      ),
+      false,
+    );
     assert.equal(await watch("austin"), market);
     const getClaim = () =>
-      field<{ id: string; ticket: string } | null>(
-        "select claim_discovery_market()",
+      field<{ id: string; ticket: string; radiusKm: number } | null>(
+        "select claim_discovery_market_radius()",
       );
     const firstClaim = await getClaim();
     assert.equal(firstClaim?.id, market);
+    assert.equal(firstClaim?.radiusKm, 15);
     assert.equal(await getClaim(), null);
     const finish = (
       ticket: string,
@@ -263,11 +328,29 @@ test("shortlist limits, saved market baselines, lease retries and tenant access"
       ),
       1,
     );
-    const baseline = [{ ...listing("8"), checkedAt: new Date().toISOString() }];
-    const seeded = await field(
-      "select watch_discovery_market($1,'Plumbing','Dallas','US',$2)",
-      [wid, JSON.stringify(baseline)],
+    const baseline = Array.from(
+      { length: DISCOVERY_RESULT_LIMIT },
+      (_, index) => ({
+        ...listing(String(100 + index)),
+        market: {
+          industry: "Plumbing",
+          city: "Austin",
+          country: "US",
+          radiusKm: 25,
+        },
+        checkedAt: new Date().toISOString(),
+      }),
     );
+    const sizedWatch = (radius: number, items: unknown[]) =>
+      field(
+        "select watch_discovery_market($1,'Plumbing','Austin','US',$2,$3)",
+        [wid, radius, JSON.stringify(items)],
+      );
+    const seeded = await sizedWatch(25, baseline);
+    assert.notEqual(seeded, market);
+    assert.equal(await sizedWatch(25, []), seeded);
+    assert.equal(await sizedWatch(15, []), market);
+    await assert.rejects(sizedWatch(999, []), /Invalid discovery radius/);
     assert.equal(
       await field<boolean>(
         "select last_checked_at is not null and next_check_at>now() from discovery_markets where id=$1",
@@ -280,9 +363,20 @@ test("shortlist limits, saved market baselines, lease retries and tenant access"
         "select count(*)::int from discovery_market_hits where market_id=$1 and not is_new",
         [seeded],
       ),
-      1,
+      DISCOVERY_RESULT_LIMIT,
     );
-    for (const city of ["A", "B", "C"]) await watch(city);
+    const mismatched = await sizedWatch(50, baseline);
+    assert.equal(
+      await field(
+        "select count(*)::int from discovery_market_hits where market_id=$1",
+        [mismatched],
+      ),
+      0,
+    );
+    const radiusClaim = await getClaim();
+    assert.equal(radiusClaim?.id, mismatched);
+    assert.equal(radiusClaim?.radiusKm, 50);
+    for (const city of ["A", "B"]) await watch(city);
     await assert.rejects(watch("E"), /watch limit/);
     await db.exec("reset role; set role authenticated");
     await assert.rejects(
@@ -290,9 +384,10 @@ test("shortlist limits, saved market baselines, lease retries and tenant access"
       /permission denied/,
     );
     await assert.rejects(
-      db.query("select claim_discovery_market()"),
+      db.query("select claim_discovery_market_radius()"),
       /permission denied/,
     );
+    await assert.rejects(sizedWatch(5, []), /permission denied/);
     await db.exec("reset role");
     await db.query("delete from discovery_markets where id=$1", [market]);
     assert.equal(

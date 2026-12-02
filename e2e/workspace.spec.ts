@@ -134,14 +134,25 @@ test("a new agency audits a website, edits a concept, publishes and revokes a pr
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Set up your agency" }),
+      page.getByRole("heading", { name: "Set up your workspace" }),
     ).toBeVisible();
-    await page.getByLabel("Agency name").fill("SiteToPitch QA Agency");
+    await expect(page.getByLabel("Workspace type")).toHaveValue("agency");
+    await page.getByLabel("Workspace type").selectOption("solo");
+    await page.getByLabel("Workspace name").fill("SiteToPitch QA Studio");
     await page.getByLabel("Services offered").fill("Web design, SEO");
     await page.getByRole("button", { name: "Open my workspace" }).click();
     await expect(
       page.getByRole("heading", { name: "Workspace overview" }),
     ).toBeVisible();
+    await expect(page.locator(".wk-space-id small")).toHaveText("Solo workspace");
+    await page.goto("/dashboard/settings");
+    await expect(page.getByLabel("Workspace type")).toHaveValue("solo");
+    await page.getByLabel("Workspace type").selectOption("agency");
+    await page.getByRole("button", { name: "Save preferences" }).click();
+    await expect(page.locator(".wk-space-id small")).toHaveText("Agency workspace");
+    await page.reload();
+    await expect(page.getByLabel("Workspace type")).toHaveValue("agency");
+    await page.goto("/dashboard");
     await page.getByRole("link", { name: "New audit", exact: true }).click();
     await page.getByRole("textbox", { name: "Website URL" }).fill(target);
     await page.getByRole("button", { name: "Start audit" }).click();

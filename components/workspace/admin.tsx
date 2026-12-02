@@ -84,7 +84,7 @@ export function Admin({ section = "overview" }: { section?: string }) {
           <Brand />
         </Link>
         <Link className="wk-secondary" href="/dashboard">
-          Agency workspace
+          My workspace
         </Link>
       </header>
       <nav className="wk-tabs">

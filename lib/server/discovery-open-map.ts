@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { DiscoveryQuery, Opportunity } from "../discovery/types";
 import { HttpError } from "./http";
 import { listingOpportunity } from "./discovery-evidence";
+import { collectBusinesses, distanceKm } from "./discovery-geo";
+import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
 
 type Category = {
   aliases: string[];
@@ -133,7 +135,9 @@ export function lookupCategory(value: string) {
   };
 }
 
-export async function resolveCity(input: DiscoveryQuery) {
+export async function resolveCity(
+  input: Pick<DiscoveryQuery, "city" | "country"> & Partial<DiscoveryQuery>,
+) {
   const [requested, region] = input.city.split(",").map((s) => s.trim());
   const aliases: Record<string, string> = {
     "new york": "new york city",
@@ -171,6 +175,14 @@ const elementSchema = z.object({
   type: z.enum(["node", "way", "relation"]),
   id: z.number().int().positive(),
   tags: z.record(z.string(), z.string()),
+  lat: z.number().min(-90).max(90).optional(),
+  lon: z.number().min(-180).max(180).optional(),
+  center: z
+    .object({
+      lat: z.number().min(-90).max(90),
+      lon: z.number().min(-180).max(180),
+    })
+    .optional(),
 });
 const mapReply = z.object({
   elements: z.array(z.unknown()),
@@ -227,11 +239,11 @@ export async function searchOpenMap(
   city: Awaited<ReturnType<typeof resolveCity>>,
   checkedAt: string,
 ) {
-  const around = `(around:12000,${city.latitude},${city.longitude})`;
+  const around = `(around:${input.radiusKm * 1000},${city.latitude},${city.longitude})`;
   const sets = lookupCategory(input.industry).tags.map(
     ([key, value]) => `nwr["${key}"="${value}"]["name"]${around};`,
   );
-  const query = `[out:json][timeout:6][maxsize:33554432];(${sets.join("")});out tags 20;`;
+  const query = `[out:json][timeout:6][maxsize:33554432];(${sets.join("")});out body center ${DISCOVERY_RESULT_LIMIT * 2};`;
   const endpoint =
     process.env.DISCOVERY_OVERPASS_URL ||
     "https://overpass.private.coffee/api/interpreter";
@@ -259,8 +271,18 @@ export async function searchOpenMap(
       503,
       "The open map directory returned an incomplete search. Try again shortly.",
     );
-  return result.data.elements.flatMap((item): Opportunity[] => {
+  const rows = result.data.elements.flatMap((item): Opportunity[] => {
+    const parsed = elementSchema.safeParse(item);
+    if (!parsed.success) return [];
+    const point = parsed.data.center ?? parsed.data;
+    if (point.lat === undefined || point.lon === undefined) return [];
+    const distance = distanceKm(city, {
+      latitude: point.lat,
+      longitude: point.lon,
+    });
+    if (distance > input.radiusKm) return [];
     const row = osmListing(item, input, city.label, checkedAt);
-    return row ? [row] : [];
+    return row ? [{ ...row, distanceKm: distance }] : [];
   });
+  return collectBusinesses(rows, DISCOVERY_RESULT_LIMIT);
 }

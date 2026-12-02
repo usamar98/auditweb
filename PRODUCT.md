@@ -17,7 +17,7 @@ Both paid offers also include bulk audits, branded proposals, PDF export, detail
 | Feature | What an agency can do |
 | --- | --- |
 | Prospect intake | Enter a business or website, paste multiple URLs, or import up to 500 CSV rows at a time. Keep business names, websites, contacts, industries and locations. Repeated URLs are deduplicated. Export user-imported records to CSV. |
-| Directory search | Search licensed business listings by category, city, country and minimum rating. Review up to 20 matching listings with websites per search and choose which businesses to save. |
+| Directory search | Choose a niche, city, country and search radius (5–50 km) to see up to 30 matches. Each listing includes its source and observed web presence. Save businesses with a website, a social profile, or no website listed. |
 | Pipeline | Switch between a searchable table and a nine-stage board. Update stages, tags and notes, review prospect history, and filter by service opportunity, technology, advertising signals or measured mobile performance. |
 | Website audits | Queue an individual website or a paid batch of up to 60 prospects. Review SEO metadata, headings, crawl signals, contact and booking paths, calls to action, forms, accessibility indicators, page weight, sampled links, technology signals, HTTPS and mixed content. View available mobile captures and mobile/desktop performance measurements. |
 | Opportunity scoring | Inspect the factors behind a score out of 100, each finding’s evidence, severity and confidence, and its recommended service. Agency service preferences affect the ranking. Rules generate recommendations by default. An optional AI provider can prioritize observed findings. |

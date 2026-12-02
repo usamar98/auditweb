@@ -79,6 +79,8 @@ export function OpportunityCard({
           <p className="dc-place">
             <MapPin size={14} aria-hidden="true" />
             {item.location} · {item.industry}
+            {typeof item.distanceKm === "number" &&
+              ` · ${item.distanceKm.toLocaleString("en", { maximumFractionDigits: 1 })} km from city centre`}
           </p>
         </div>
         <span className="dc-priority" data-level={item.priority}>

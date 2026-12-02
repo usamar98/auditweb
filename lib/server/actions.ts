@@ -57,6 +57,7 @@ const section = z.object({
 const sections = z.array(section).min(1).max(30);
 const settings = z.object({
   name: textField.min(1),
+  workspaceType: z.enum(["agency", "solo"]).optional(),
   website: optionalUrl,
   services: list.optional(),
   industries: list.optional(),

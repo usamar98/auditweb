@@ -18,6 +18,11 @@ import type {
   Opportunity,
 } from "@/lib/discovery/types";
 import type { DiscoveryHub } from "@/lib/discovery/market-types";
+import {
+  DEFAULT_DISCOVERY_RADIUS_KM,
+  DISCOVERY_RADII_KM,
+  DISCOVERY_RESULT_LIMIT,
+} from "@/lib/discovery/limits";
 import { DiscoveryInbound } from "./discovery-inbound";
 import { action, api, dateLabel } from "./client";
 import { OpportunityCard, Attribution } from "./opportunity-card";
@@ -172,7 +177,8 @@ function MarketWatches({
             <div className="dc-market" key={market.id}>
               <div>
                 <h3>
-                  {market.industry} · {market.city}, {market.country}
+                  {market.industry} · {market.city}, {market.country} ·{" "}
+                  {market.radiusKm} km
                 </h3>
                 <p>
                   {market.lastCheckedAt
@@ -223,6 +229,9 @@ export function Discover() {
   const [country, setCountry] = useState(() =>
     countryCode(data.preferences.countries?.[0]),
   );
+  const [radiusKm, setRadiusKm] = useState<
+    NonNullable<DiscoveryQuery["radiusKm"]>
+  >(DEFAULT_DISCOVERY_RADIUS_KM);
   const [seed, setSeed] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [result, setResult] = useState<{
@@ -249,6 +258,7 @@ export function Discover() {
     stored?.markets.find(
       (m) =>
         m.country === result.search.country &&
+        m.radiusKm === result.search.radiusKm &&
         m.city.toLowerCase() === result.search.city.toLowerCase() &&
         m.industry.toLowerCase() === result.search.industry.toLowerCase(),
     );
@@ -256,6 +266,7 @@ export function Discover() {
     setIndustry(market.industry);
     setCity(market.city);
     setCountry(market.country ?? "US");
+    setRadiusKm(market.radiusKm ?? DEFAULT_DISCOVERY_RADIUS_KM);
     setSeed("");
     setResult(null);
     setSection("Find opportunities");
@@ -330,6 +341,7 @@ export function Discover() {
                   industry: industry.trim(),
                   city: city.trim(),
                   country: country.trim().toUpperCase(),
+                  radiusKm,
                 };
                 void searchTask.run(async () => {
                   setResult(null);
@@ -388,6 +400,23 @@ export function Discover() {
                     onChange={(e) => setCountry(e.target.value.toUpperCase())}
                   />
                 </Field>
+                <Field label="Search radius">
+                  <select
+                    value={radiusKm}
+                    onChange={(e) => {
+                      const radius = DISCOVERY_RADII_KM.find(
+                        (km) => km === Number(e.target.value),
+                      );
+                      if (radius !== undefined) setRadiusKm(radius);
+                    }}
+                  >
+                    {DISCOVERY_RADII_KM.map((km) => (
+                      <option key={km} value={km}>
+                        {km} km
+                      </option>
+                    ))}
+                  </select>
+                </Field>
               </fieldset>
               {Boolean(stored?.wins.length) && (
                 <Field label="Find more like a won client">
@@ -402,6 +431,7 @@ export function Discover() {
                       if (win?.industry) setIndustry(win.industry);
                       if (win?.city) setCity(win.city);
                       if (win?.country) setCountry(win.country);
+                      if (win?.radiusKm) setRadiusKm(win.radiusKm);
                     }}
                   >
                     <option value="">Choose a client (optional)</option>
@@ -419,9 +449,9 @@ export function Discover() {
                   Find businesses
                 </Submit>
                 <small>
-                  {data.workspace.plan === "free"
-                    ? "3 open-map searches per month. "
-                    : ""}
+                  Up to {DISCOVERY_RESULT_LIMIT} businesses per search.{" "}
+                  {data.workspace.plan === "free" &&
+                    "Free includes 3 searches per month. "}
                   Searches use no audit credits.
                 </small>
               </div>
@@ -436,7 +466,7 @@ export function Discover() {
                   {result.response.results.length === 1
                     ? "business"
                     : "businesses"}{" "}
-                  found
+                  found within {result.search.radiusKm} km
                   {result.response.marketLabel &&
                     " · " + result.response.marketLabel}{" "}
                   · Checked {dateLabel(result.response.checkedAt)}

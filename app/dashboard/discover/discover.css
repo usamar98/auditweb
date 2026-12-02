@@ -52,7 +52,10 @@
 .dc-fields {
   display: grid;
   gap: 14px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(85px, 0.32fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(
+      85px,
+      0.32fr
+    ) minmax(105px, 0.4fr);
   padding: 0;
   border: 0;
   margin: 0;
@@ -197,9 +200,9 @@
 }
 @media (max-width: 650px) {
   .dc-fields {
-    grid-template-columns: minmax(0, 1fr) 92px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .dc-fields > label:first-child {
+  .dc-fields > label:nth-of-type(-n + 2) {
     grid-column: 1 / -1;
   }
   .dc-nav.wk-tabs {

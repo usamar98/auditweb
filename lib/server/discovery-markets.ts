@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
 import type { DiscoveryHub, DiscoveryWin } from "../discovery/market-types";
 import { discoveryQuerySchema } from "../discovery/types";
 import { discover } from "./discovery";
@@ -14,6 +15,7 @@ const searchMarket = discoveryQuerySchema.pick({
   industry: true,
   city: true,
   country: true,
+  radiusKm: true,
 });
 const listingId = z.string().min(1).max(320);
 const byId = z.object({ id: uuid });
@@ -50,7 +52,7 @@ function checkMutation<T>(result: {
 }
 
 function winWithCity(
-  row: Omit<DiscoveryWin, "city" | "country">,
+  row: Omit<DiscoveryWin, "city" | "country" | "radiusKm">,
 ): DiscoveryWin {
   const location = row.location?.trim() || "";
   // The pipeline location is free text. Street addresses and multi-part
@@ -62,7 +64,7 @@ function winWithCity(
     )
       ? location
       : null;
-  return { ...row, city, country: null };
+  return { ...row, city, country: null, radiusKm: null };
 }
 
 export async function discoveryHub(
@@ -79,9 +81,8 @@ export async function discoveryHub(
   const [marketsQuery, savedQuery, winsQuery] = await Promise.all([
     db
       .from("discovery_markets")
-      .select(
-        "id,industry,city,country,last_checked_at,next_check_at,last_error,new_count",
-      )
+      // The preceding schema has the same rows without radius_km.
+      .select("*")
       .eq("workspace_id", w.id)
       .order("created_at", { ascending: false })
       .limit(5),
@@ -120,6 +121,7 @@ export async function discoveryHub(
     industry: String(r.industry),
     city: String(r.city),
     country: String(r.country),
+    radiusKm: searchMarket.shape.radiusKm.parse(r.radius_km),
     lastCheckedAt: r.last_checked_at,
     nextCheckAt: r.next_check_at,
     lastError: r.last_error,
@@ -204,6 +206,7 @@ export async function discoveryHub(
             city: market.city,
             country: market.country,
             industry: market.industry,
+            radiusKm: market.radiusKm,
           }
         : win;
     }),
@@ -222,7 +225,9 @@ function storageSnapshot(wid: string, opportunity: z.infer<typeof signedItem>) {
 
 export async function watchMarket(w: Workspace, raw: unknown) {
   const input = searchMarket
-    .extend({ baseline: z.array(signedItem).max(50).default([]) })
+    .extend({
+      baseline: z.array(signedItem).max(DISCOVERY_RESULT_LIMIT).default([]),
+    })
     .parse(raw);
   const baseline = input.baseline.map((row) => storageSnapshot(w.id, row));
   const matchesMarket = baseline.every(
@@ -230,6 +235,7 @@ export async function watchMarket(w: Workspace, raw: unknown) {
       item.market?.industry.toLowerCase() === input.industry.toLowerCase() &&
       item.market?.city.toLowerCase() === input.city.toLowerCase() &&
       item.market?.country === input.country &&
+      item.market.radiusKm === input.radiusKm &&
       Date.parse(item.checkedAt) > Date.now() - 86400_000,
   );
   const id = checkMutation(
@@ -238,6 +244,7 @@ export async function watchMarket(w: Workspace, raw: unknown) {
       niche: input.industry,
       locality: input.city,
       nation: input.country,
+      distance_km: input.radiusKm,
       baseline: matchesMarket ? baseline : [],
     }),
   );
@@ -304,7 +311,12 @@ export async function similarOpportunities(w: Workspace, raw: unknown) {
   const city = input.city || seed.city;
   if (!industry || !city)
     throw new HttpError(400, "Choose a niche and city for this client search.");
-  const result = await discover(w, { industry, city, country: input.country });
+  const result = await discover(w, {
+    industry,
+    city,
+    country: input.country,
+    radiusKm: input.radiusKm,
+  });
   const seedHost = businessHost(seed.url);
   const seedName = seed.name.trim().toLowerCase();
   return {
@@ -327,7 +339,7 @@ const claim = z.object({
 export async function refreshDiscoveryMarkets() {
   const db = service();
   async function refreshOne() {
-    const response = await db.rpc("claim_discovery_market");
+    const response = await db.rpc("claim_discovery_market_radius");
     if (isMissingMigration(response.error)) return false;
     const next = checked(response);
     if (!next) return false;

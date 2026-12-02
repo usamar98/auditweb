@@ -129,7 +129,7 @@ export function Overview() {
               href="/dashboard/audits/new"
               cta="Analyze a website"
             >
-              Run an audit to identify prospects that fit your agency’s
+              Run an audit to identify prospects that fit your
               services.
             </Empty>
           )}

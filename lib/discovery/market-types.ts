@@ -1,10 +1,11 @@
-import type { Opportunity } from "./types";
+import type { DiscoveryQuery, Opportunity } from "./types";
 
 export interface DiscoveryMarket {
   id: string;
   industry: string;
   city: string;
   country: string;
+  radiusKm: DiscoveryQuery["radiusKm"];
   lastCheckedAt: string | null;
   nextCheckAt: string;
   lastError: string | null;
@@ -19,6 +20,7 @@ export interface DiscoveryWin {
   location: string | null;
   city: string | null;
   country: string | null;
+  radiusKm: DiscoveryQuery["radiusKm"] | null;
 }
 
 export interface DiscoveryHub {

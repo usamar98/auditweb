@@ -23,8 +23,8 @@ POST to `/api/workspace/{action}`. The verified session determines the workspace
 | import | rows, an array of up to 500 prospects |
 | prospect-update | id, optional status, tags and notes |
 | audit | prospectId or url. Returns audit id and jobId |
-| bulk-audit | ids, up to 60 prospect IDs for Agency |
-| discover | industry category ID, city, two-letter country, optional minRating. Returns results |
+| bulk-audit | ids, up to 60 prospect IDs with eligible paid access |
+| discover | industry, city, two-letter country, optional radiusKm (5, 10, 15, 25 or 50; defaults to 15), optional minRating for licensed listings. Returns up to 30 matching businesses |
 | ad-evidence | prospectId, sourceUrl, evidence, confirmed. Records the dated observation and updates the current report for confirmed activity |
 | advertising-review | prospectId and adCopy. Compares supplied terms with the latest completed audit’s title, description and headings and saves the observation. |
 | redesign | auditId and optional structured content overrides |
@@ -34,7 +34,7 @@ POST to `/api/workspace/{action}`. The verified session determines the workspace
 | outreach | auditId, format and tone. Returns editable draft body |
 | monitoring | prospectId, intervalDays from 1–90 and optional active |
 | notifications | id to mark a notification read |
-| onboarding / settings | name and optional website, services, industries, countries, cities, averageProjectValue, customerType, notifyEngagement |
+| onboarding / settings | name and optional workspaceType (`agency` or `solo`), website, services, industries, countries, cities, averageProjectValue, customerType, notifyEngagement |
 | branding | name, color, contact_email, website, booking_url and three-letter currency |
 | logo | multipart field logo, PNG, JPEG or WebP up to one MiB |
 | checkout | offer, either lifetime or monthly. Only the active offer can create a Checkout Session |
@@ -59,7 +59,7 @@ Schedule GET `/api/cron/email` with the cron bearer secret to retry opted-in own
 
 Configure STRIPE_PRICE_LIFETIME with a USD $199 one-time price and STRIPE_PRICE_MONTHLY with a USD $199 monthly recurring price. Lifetime checkout closes at 2026-12-16 19:00 UTC, when monthly checkout opens. Preserve historical price IDs for existing subscriptions and event reconciliation. Set the server price IDs in the environment and enable a customer billing portal configuration in Stripe. Register the HTTPS endpoint `/api/billing/webhook` with the Stripe account used for checkout. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed and charge.refunded. Configure the endpoint signing secret. Development accepts Stripe test keys. Live keys require the explicit STRIPE_LIVE_ENABLED switch following account validation. Checkout verifies the configured price's currency, amount and recurrence. The return URL has no entitlement authority.
 
-Discover opens to a niche and city search. `POST /api/workspace/discover` returns sourced opportunities with the listing URL, date checked and observed web presence. Overture Places supplies public listings around the city centre, with OpenStreetMap as a fallback when that directory is unavailable. The free workspace includes three open-data searches a month. City suggestions use bundled GeoNames data. Paid workspaces can use DataForSEO Business Listings when the credentials and license flag are set. Directory coverage varies by market. Searches use the workspace's discovery allowance. A website audit requires its own explicit action.
+Discover opens to a niche and city search. `POST /api/workspace/discover` returns sourced opportunities within the selected radius of the city centre, with the listing URL, date checked and observed web presence. Open-data searches use Overture Places and OpenStreetMap. The free workspace includes three searches per month, each with up to 30 businesses depending on local coverage. City suggestions use bundled GeoNames data. Paid workspaces can use licensed DataForSEO Business Listings when configured. A website audit requires its own explicit action.
 
 `GET /api/workspace/discovery-hub` reads the shortlist, won clients and watched markets. Save or remove a result using `save-opportunity` or `unsave-opportunity`. `similar-opportunities` uses a won prospect as a search seed. `watch-market` and `unwatch-market` manage weekly checks. Review links and incoming owner submissions are managed under `/api/workspace/review-intake`. User-entered records remain accessible through manual entry and CSV import.
 

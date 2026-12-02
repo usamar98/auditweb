@@ -73,7 +73,7 @@ const groups = [
   {
     title: "Manage",
     items: [
-      ["Agency branding", "branding", Palette],
+      ["Branding", "branding", Palette],
       ["Settings", "settings", Settings2],
       ["Billing", "billing", CreditCard],
     ],
@@ -95,6 +95,7 @@ export function WorkspaceShell({
   const [pages, setPages] = useState<Record<string, number>>({});
   const page = pages[path] || 1;
   const view = useResource<State>("/api/workspace?page=" + page);
+  const preferences = view.data?.preferences ?? workspace.preferences;
   const listKey = (
     {
       "/dashboard/opportunities": "prospects",
@@ -129,15 +130,24 @@ export function WorkspaceShell({
             <X size={18} />
           </button>
         </div>
-        <div className="wk-space-id">
+        <Link
+          href="/dashboard/settings"
+          className="wk-space-id"
+          title="Workspace settings"
+          onClick={() => setOpen(false)}
+        >
           <span>
             <BriefcaseBusiness size={17} />
           </span>
           <div>
             <strong>{view.data?.workspace.name || workspace.name}</strong>
-            <small>Agency workspace</small>
+            <small>
+              {preferences?.workspaceType === "solo"
+                ? "Solo workspace"
+                : "Agency workspace"}
+            </small>
           </div>
-        </div>
+        </Link>
         <nav>
           {groups.map((group) => (
             <div key={group.title}>

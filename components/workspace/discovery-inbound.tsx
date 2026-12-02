@@ -40,7 +40,7 @@ export function DiscoveryInbound() {
     <div className="review-intake-panels">
       <Panel title="Your website review link">
         <p>
-          Share this page with business owners who want your agency to review
+          Share this page with business owners who want you to review
           their website. Each request arrives in the inbox below.
         </p>
         {link && (

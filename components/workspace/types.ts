@@ -15,6 +15,7 @@ export interface Workspace {
   onboarded: boolean;
   userId: string;
   purchaseIntent?: PurchaseIntent;
+  preferences?: Preferences;
 }
 export interface BillingAccess {
   lifetime: boolean;
@@ -141,6 +142,7 @@ export interface Activity {
   created_at: string;
 }
 export interface Preferences {
+  workspaceType?: "agency" | "solo";
   agencyName?: string;
   website?: string;
   services?: string[];

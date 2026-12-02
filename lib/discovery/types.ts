@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { DEFAULT_DISCOVERY_RADIUS_KM, DISCOVERY_RADII_KM } from "./limits";
+
+const radius = z.literal(DISCOVERY_RADII_KM);
 
 export const discoveryQuerySchema = z.object({
   industry: z.string().trim().min(1, "Choose a niche.").max(80),
@@ -10,6 +13,7 @@ export const discoveryQuerySchema = z.object({
     .regex(/^[A-Z]{2}$/, "Enter a two-letter country code.")
     .default("US"),
   minRating: z.number().min(0).max(5).optional(),
+  radiusKm: radius.default(DEFAULT_DISCOVERY_RADIUS_KM),
 });
 export type DiscoveryQuery = z.infer<typeof discoveryQuerySchema>;
 
@@ -29,7 +33,9 @@ export const opportunitySchema = z.object({
   source: z.enum(["openstreetmap", "dataforseo", "overture"]),
   market: discoveryQuerySchema
     .pick({ industry: true, city: true, country: true })
+    .extend({ radiusKm: radius.optional() })
     .optional(),
+  distanceKm: z.number().nonnegative().optional(),
   sourceUrl: webLink,
   checkedAt,
   websiteStatus: z.enum(["website", "social_only", "not_listed"]),
