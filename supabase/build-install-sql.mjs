@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 const source = new URL("./migrations/", import.meta.url);
 const output = new URL("./install-fresh.sql", import.meta.url);
 const discoveryOutput = new URL("./upgrade-discover.sql", import.meta.url);
+const deliveryOutput = new URL("./upgrade-proposal-delivery.sql", import.meta.url);
 const names = readdirSync(source)
   .filter((name) => name.endsWith(".sql"))
   .sort();
@@ -77,14 +78,27 @@ const discoverySql = [
 ].join("\n");
 
 const args = process.argv.slice(2);
+const deliveryMigrations = [
+  "20261202150000_proposal_share_recovery.sql",
+  "20261202150010_proposal_email.sql",
+  "20261202150020_proposal_telegram.sql",
+];
+const deliverySql = [
+  "-- SiteToPitch proposal delivery upgrade for an existing SiteToPitch database.",
+  "-- Run this complete file in the Supabase SQL Editor. Existing published links remain valid.",
+  "begin;",
+  ...deliveryMigrations.map((name) => `-- Migration ${name}\n${readSql(new URL(name, source))}`),
+  "commit;\n",
+].join("\n");
 if (!args.length) {
   writeFileSync(output, sql, "utf8");
   writeFileSync(discoveryOutput, discoverySql, "utf8");
+  writeFileSync(deliveryOutput, deliverySql, "utf8");
   console.log(
     `Built supabase/install-fresh.sql from ${names.length} migrations.`,
   );
 } else if (args.length === 1 && args[0] === "--check") {
-  if (readSql(output) !== sql || readSql(discoveryOutput) !== discoverySql) {
+  if (readSql(output) !== sql || readSql(discoveryOutput) !== discoverySql || readSql(deliveryOutput) !== deliverySql) {
     throw new Error(
       "Refresh the SQL bundle with node supabase/build-install-sql.mjs.",
     );

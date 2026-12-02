@@ -98,11 +98,27 @@ Register the public HTTPS destination `https://<your-app-host>/api/billing/webho
 
 | Variable | Requirement / visibility | Source, target and format |
 | --- | --- | --- |
-| `RESEND_API_KEY` | Contact form and opted-in engagement emails · **secret** | Resend → API Keys → create a sending key (`re_…`) for your verified sending domain. Set in the web environment. |
-| `EMAIL_FROM` | Both application email flows · public sender address, configured server-side | An address on that verified domain, e.g. `notifications@your-domain.example`. A bare mailbox works for the API and the optional Auth provisioning command. |
+| `RESEND_API_KEY` | Contact, engagement and requested proposal emails · **secret** | Resend → API Keys → create a sending key (`re_…`) for your verified sending domain. Set in the web environment. |
+| `EMAIL_FROM` | Application email sender, configured server-side | An address on that verified domain, e.g. `notifications@your-domain.example`. A bare mailbox works for the API and the optional Auth provisioning command. |
 | `CONTACT_INBOX` | Contact form only · server | Monitored recipient mailbox, e.g. `support@your-domain.example`. The contact form sets the visitor’s email as Reply-To. |
 
 The contact route also uses Supabase and `RATE_LIMIT_SECRET`. Engagement notifications go to the confirmed workspace owner when enabled in their preferences. The email cron retries pending delivery. Signup and recovery messages originate from Supabase Auth using its SMTP configuration above. Set a verified sender and distinct test recipients for Preview. [Resend domains](https://resend.com/docs/dashboard/domains/introduction) · [Resend sending keys](https://resend.com/docs/dashboard/api-keys/introduction)
+
+## Proposal delivery
+
+1. Run the [proposal delivery SQL upgrade](supabase/upgrade-proposal-delivery.sql) against your existing SiteToPitch database. New installations include it in the full installer.
+2. For direct **email**, set `RESEND_API_KEY` and `EMAIL_FROM` for the verified sender as described above. Each send requires the workspace user to confirm that the recipient requested the proposal or consented to receive it. A successful response means Resend accepted the email. [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction)
+3. **WhatsApp** and **SMS** open a draft containing the published proposal URL. The sender reviews it and presses Send in their own app. These channels require zero provider keys. SMS requires a device with a messaging app. Copy the message from the editor if the app does not support filling the draft.
+4. For **Telegram**, create a dedicated bot with `/newbot` in [BotFather](https://t.me/BotFather). Set all three server variables below in **Vercel → Project → Settings → Environment Variables → Production**. Redeploy for the changes to take effect.
+
+| Variable | Value |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | Secret token issued by BotFather for this bot |
+| `TELEGRAM_BOT_USERNAME` | Bot username without the leading @ |
+| `TELEGRAM_WEBHOOK_SECRET` | A separate random secret. Generate one locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"` |
+
+5. On a trusted machine with Node.js 22.9+ and this repository, set those same three variables and `NEXT_PUBLIC_APP_URL=https://sitetopitch.com` in the operator environment or an untracked `.env.local`. Run `npm run telegram:webhook`. It verifies the bot identity, registers the webhook at `https://sitetopitch.com/api/telegram/webhook` with Telegram and confirms the URL. Repeat after changing the bot or webhook secret. [Telegram webhook reference](https://core.telegram.org/bots/api#setwebhook)
+6. Open **Dashboard → Proposals**, select a proposal and publish it. On the Telegram tab, generate an invitation and give it privately to the intended client. It expires after 30 minutes. Once the client presses **Start** in the bot chat, refresh the connection, verify the recipient, and send. Clients can send `/stop` to disconnect. [Telegram bot links](https://core.telegram.org/bots/features#deep-linking)
 
 ## Discovery, maps and public-site integrations
 

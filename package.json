@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
+    "telegram:webhook": "node --env-file-if-exists=.env.local scripts/telegram-webhook.mjs",
     "worker": "tsx worker/main.ts",
     "capture": "tsx worker/capture-server.ts",
     "sandbox:prepare": "node --import tsx worker/prepare-sandbox.ts"

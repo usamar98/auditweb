@@ -32,6 +32,9 @@ POST to `/api/workspace/{action}`. The verified session determines the workspace
 | proposal-update | id and optional title, sections, price, timeline and ROI assumptions |
 | duplicate / publish / revoke | id. Publication rotates the token and returns the full share URL |
 | outreach | auditId, format and tone. Returns editable draft body |
+| restore-share | id and existing active share token. Returns the canonical URL and saves it for the workspace editor |
+| proposal-email | proposalId, shareToken, email, consent equal to true, requestId (UUID). Returns HTTP 202 after Resend acceptance |
+| proposal-telegram | proposalId, shareToken and action (`status`, `invite` or `send`). Returns connection or delivery status and a short-lived bot link when invited |
 | monitoring | prospectId, intervalDays from 1–90 and optional active |
 | notifications | id to mark a notification read |
 | onboarding / settings | name and optional workspaceType (`agency` or `solo`), website, services, industries, countries, cities, averageProjectValue, customerType, notifyEngagement |
@@ -42,6 +45,8 @@ POST to `/api/workspace/{action}`. The verified session determines the workspace
 | account-delete | confirmation equal to DELETE |
 
 ## Public tools and sharing
+
+Telegram posts updates to `/api/telegram/webhook` with the bot's registered secret header. A client can link a private chat by starting the bot from the one-time invitation and disconnect by sending `/stop` or blocking the bot. WhatsApp and SMS drafts are prepared locally in the proposal editor.
 
 POST `/api/public/audits` with url and tool kind to enqueue a limited report. Poll GET `/api/public/audits/{token}` until status is completed or failed. Public report access expires after one day. Quotas apply per anonymous network key and across the deployment. The operator must configure RATE_LIMIT_SECRET. On self-hosted deployments without Vercel's trusted forwarding header, anonymous visitors share a bucket.
 

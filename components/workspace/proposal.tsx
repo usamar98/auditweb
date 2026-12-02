@@ -33,6 +33,7 @@ import {
   Submit,
 } from "./ui";
 import { ConceptPreview } from "./studio";
+import { ProposalDelivery, RestoreProposalLink } from "./proposal-delivery";
 import { Findings } from "./audits";
 import type { ProposalDetail, Section } from "./types";
 type Scenario = {
@@ -102,22 +103,43 @@ function ScenarioView({ s, currency }: { s: Scenario; currency?: string }) {
 type Detail = ProposalDetail & {
   proposal: ProposalDetail["proposal"] & { roi?: Scenario | null };
 };
+type EditorDetail = Detail & { shareUrl?: string | null };
 export function ProposalEditor({ id }: { id: string }) {
-  const view = useResource<Detail>("/api/workspace/proposals/" + id);
+  const view = useResource<EditorDetail>("/api/workspace/proposals/" + id);
   return view.data ? (
     <Edit key={id} detail={view.data} refresh={view.reload} />
   ) : (
     <Loading error={view.error} retry={view.reload} />
   );
 }
-function Edit({ detail, refresh }: { detail: Detail; refresh: () => void }) {
+function Edit({
+  detail,
+  refresh,
+}: {
+  detail: EditorDetail;
+  refresh: () => void;
+}) {
   const p = detail.proposal,
     [sections, setSections] = useState<Section[]>(
       detail.sections.filter((s) => s.key !== "roi"),
     ),
     [scenario, setScenario] = useState<Scenario>(p.roi || defaults),
     [withRoi, setWithRoi] = useState(!!p.roi),
-    [share, setShare] = useState("");
+    [localShare, setLocalShare] = useState<{
+      detail: EditorDetail;
+      url: string;
+      recoverable?: boolean;
+    } | null>(null);
+  const currentChange = localShare?.detail === detail ? localShare : null;
+  const published = currentChange
+    ? !!currentChange.url
+    : p.status === "published";
+  const share = currentChange
+    ? currentChange.url
+    : published
+      ? detail.shareUrl ||
+        (localShare?.recoverable === false ? localShare.url : "")
+      : "";
   const task = useTask(),
     { reload, data } = useWorkspace(),
     router = useRouter();
@@ -167,16 +189,23 @@ function Edit({ detail, refresh }: { detail: Detail; refresh: () => void }) {
                 roi: withRoi ? scenario : null,
               });
               if (publish) {
-                const r = await action<{ url: string }>("publish", {
-                  id: p.id,
+                const r = await action<{ url: string; recoverable?: boolean }>(
+                  "publish",
+                  {
+                    id: p.id,
+                  },
+                );
+                setLocalShare({
+                  detail,
+                  url: r.url,
+                  recoverable: r.recoverable ?? false,
                 });
-                setShare(r.url);
               }
               refresh();
               reload();
               return publish
-                ? "Proposal published. Copy the link below to share it."
-                : "Draft changes saved.";
+                ? "Proposal published. Choose a delivery channel below."
+                : "Proposal changes saved.";
             });
           }}
         >
@@ -295,14 +324,42 @@ function Edit({ detail, refresh }: { detail: Detail; refresh: () => void }) {
               value="publish"
               disabled={task.busy}
             >
-              {p.status === "published"
-                ? "Generate new share link"
-                : "Publish and get link"}
+              {published ? "Generate new share link" : "Publish and get link"}
               <ExternalLink size={14} />
             </button>
           </div>
+          {published && (
+            <p className="wk-note">
+              Generating a new link deactivates the previous one.
+            </p>
+          )}
         </form>
       </Panel>
+      {share ? (
+        <ProposalDelivery
+          key={share}
+          proposalId={p.id}
+          shareUrl={share}
+          title={p.title}
+        />
+      ) : (
+        <Panel title="Send proposal">
+          {published ? (
+            <RestoreProposalLink
+              id={p.id}
+              restored={(url) => {
+                setLocalShare({ detail, url });
+                refresh();
+              }}
+            />
+          ) : (
+            <p>
+              Publish the proposal to share it by email, WhatsApp, SMS, or
+              Telegram.
+            </p>
+          )}
+        </Panel>
+      )}
       <Panel title="Sharing and export">
         {share && (
           <div className="wk-inline">
@@ -364,14 +421,14 @@ function Edit({ detail, refresh }: { detail: Detail; refresh: () => void }) {
             <Copy size={15} />
             Duplicate
           </button>
-          {p.status === "published" && (
+          {published && (
             <button
               className="wk-danger"
               disabled={task.busy}
               onClick={() =>
                 task.run(async () => {
                   await action("revoke", { id: p.id });
-                  setShare("");
+                  setLocalShare({ detail, url: "" });
                   reload();
                   refresh();
                   return "The share link has been revoked.";

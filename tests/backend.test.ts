@@ -312,7 +312,16 @@ test("database workspace provisioning, policies, queue, publishing and payments"
           ),
           h,
         );
-        await db.query("select share_proposal($1,$2,null)", [wid, prop]);
+        assert.equal(await field("select owner_token_ciphertext from proposal_share_links where proposal_id=$1", [prop]), null);
+        assert.equal(await field("select has_function_privilege('authenticated','public.set_proposal_delivery_link(uuid,uuid,text,text)','EXECUTE')"), false);
+        assert.equal(await field("select has_table_privilege('anon','public.proposal_share_links','SELECT')"), false);
+        await assert.rejects(db.query("select set_proposal_delivery_link($1,$2,$3,$4)", [otherWid, prop, h, "other"]), /not found/);
+        const rotated = hashToken(newToken());
+        await db.query("select set_proposal_delivery_link($1,$2,$3,$4)", [wid, prop, rotated, "ciphertext"]);
+        assert.deepEqual((await db.query("select token_hash, owner_token_ciphertext from proposal_share_links where proposal_id=$1 and revoked_at is null", [prop])).rows,
+          [{ token_hash: rotated, owner_token_ciphertext: "ciphertext" }]);
+        await db.query("select set_proposal_delivery_link($1,$2,null,null)", [wid, prop]);
+        assert.equal(await field("select owner_token_ciphertext from proposal_share_links where proposal_id=$1", [prop]), null);
         assert.equal(
           await field("select status from proposals where id=$1", [prop]),
           "draft",

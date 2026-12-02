@@ -5,10 +5,7 @@ import {
   makeRedesign,
 } from "@/lib/intelligence/generate";
 import {
-  appUrl,
-  hashToken,
   HttpError,
-  newToken,
   textField,
   urlField,
   uuid,
@@ -23,6 +20,7 @@ import {
 import { auditDetail, branding, owned, proposalDetail } from "./records";
 import { checkout, checkoutSchema, portal, stripeClient } from "./billing";
 import { discover } from "./discovery";
+import { changeProposalLink, restoreProposalLink } from "./proposal-delivery";
 import { watchMarket, unwatchMarket, saveOpportunity, unsaveOpportunity, similarOpportunities } from "./discovery-markets";
 
 const status = z.enum([
@@ -256,14 +254,12 @@ export async function act(w: Workspace, action: string, raw: unknown) {
     }
     case "publish":
     case "revoke": {
-      const { id } = z.object({ id: uuid }).parse(raw),
-        token = action === "publish" ? newToken() : null;
-      await rpc("share_proposal", {
-        wid,
-        pid: id,
-        token: token ? hashToken(token) : null,
-      });
-      return { id, token, url: token ? appUrl() + "/p/" + token : null };
+      const { id } = z.object({ id: uuid }).parse(raw);
+      return changeProposalLink(wid, id, action === "publish");
+    }
+    case "restore-share": {
+      const { id, token } = z.object({ id: uuid, token: z.string().regex(/^[\w-]{43}$/) }).parse(raw);
+      return restoreProposalLink(wid, id, token);
     }
     case "outreach": {
       const { auditId, format, tone } = z

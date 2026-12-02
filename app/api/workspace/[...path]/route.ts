@@ -11,6 +11,7 @@ import {
   uuid,
 } from "@/lib/server/http";
 import { auditDetail, owned, proposalDetail } from "@/lib/server/records";
+import { ownerProposalShareUrl } from "@/lib/server/proposal-delivery";
 import {
   required,
   checked,
@@ -137,7 +138,11 @@ export const GET = (req: Request, c: Context) =>
           throw new HttpError(402, "PDF export requires a paid plan.");
         return proposalPdf(w.id, id);
       }
-      if (!variant) return ok(await proposalDetail(w.id, id));
+      if (!variant) {
+        const detail = await proposalDetail(w.id, id);
+        const shareUrl = detail.proposal.status === "published" ? await ownerProposalShareUrl(w.id, id) : null;
+        return ok({ ...detail, shareUrl });
+      }
     }
     throw new HttpError(404, "Unknown resource.");
   });
