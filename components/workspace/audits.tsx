@@ -79,11 +79,11 @@ export function Audits() {
     </>
   );
 }
-export function NewAudit() {
+export function NewAudit({ initialProspect = "", initialName = "" }: { initialProspect?: string; initialName?: string }) {
   const { data, reload } = useWorkspace(),
     task = useTask(),
     router = useRouter(),
-    [prospect, setProspect] = useState("");
+    [prospect, setProspect] = useState(initialProspect);
   return (
     <>
       <Heading
@@ -107,13 +107,16 @@ export function NewAudit() {
               });
             }}
           >
-            {data.prospects.length > 0 && (
+            {(data.prospects.length > 0 || initialProspect) && (
               <Field label="Choose a prospect">
                 <select
                   value={prospect}
                   onChange={(e) => setProspect(e.target.value)}
                 >
                   <option value="">Enter a new website</option>
+                  {initialProspect && !data.prospects.some((p) => p.id === initialProspect) && (
+                    <option value={initialProspect}>{initialName || "Selected prospect"}</option>
+                  )}
                   {data.prospects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name} · {p.url}

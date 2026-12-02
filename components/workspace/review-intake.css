@@ -1,0 +1,52 @@
+.review-intake-panels {
+  display: grid;
+  gap: 18px;
+}
+.review-intake-controls {
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.review-intake-list {
+  list-style: none;
+  padding: 0;
+}
+.review-intake-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--wk-line);
+  padding: 16px 0;
+}
+.review-intake-list li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.review-intake-list p,
+.review-intake-list a:not([class]) {
+  font-size: 13px;
+}
+.review-intake-list a:not([class]) {
+  text-decoration: underline;
+}
+.review-intake-page {
+  min-height: 100svh;
+}
+.review-intake-brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.review-intake-brand img {
+  object-fit: contain;
+}
+.review-intake-consent {
+  align-items: start;
+}
+.review-intake-consent input {
+  flex: none;
+  margin-top: 3px;
+}

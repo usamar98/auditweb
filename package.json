@@ -16,10 +16,12 @@
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.10",
+    "@mapbox/vector-tile": "3.0.0",
     "@radix-ui/react-slot": "1.5.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
     "@vercel/sandbox": "3.9.1",
+    "all-the-cities": "3.1.0",
     "cheerio": "1.2.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
@@ -27,8 +29,10 @@
     "ipaddr.js": "2.5.0",
     "lucide-react": "1.85.0",
     "next": "16.4.6",
+    "pbf": "5.2.1",
     "pdf-lib": "1.17.1",
     "playwright": "1.65.1",
+    "pmtiles": "4.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "7.92.0",
@@ -40,7 +44,9 @@
     "zod": "4.6.7"
   },
   "overrides": {
-    "@vercel/sandbox": { "@vercel/oidc": "4.0.6" }
+    "@vercel/sandbox": {
+      "@vercel/oidc": "4.0.6"
+    }
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1",
@@ -49,6 +55,7 @@
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
     "postcss": "8.5.34",

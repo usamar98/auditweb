@@ -1,0 +1,62 @@
+import { z } from "zod";
+
+export const discoveryQuerySchema = z.object({
+  industry: z.string().trim().min(1, "Choose a niche.").max(80),
+  city: z.string().trim().min(1, "Enter a city.").max(120),
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, "Enter a two-letter country code.")
+    .default("US"),
+  minRating: z.number().min(0).max(5).optional(),
+});
+export type DiscoveryQuery = z.infer<typeof discoveryQuerySchema>;
+
+const webLink = z
+  .string()
+  .max(2048)
+  .url()
+  .regex(/^https?:\/\//i);
+const checkedAt = z.iso.datetime();
+export const opportunitySchema = z.object({
+  id: z.string().min(1).max(260),
+  name: z.string().min(1).max(300),
+  url: webLink.nullable(),
+  socialUrl: webLink.nullable(),
+  industry: z.string().min(1).max(300),
+  location: z.string().min(1).max(600),
+  source: z.enum(["openstreetmap", "dataforseo", "overture"]),
+  market: discoveryQuerySchema
+    .pick({ industry: true, city: true, country: true })
+    .optional(),
+  sourceUrl: webLink,
+  checkedAt,
+  websiteStatus: z.enum(["website", "social_only", "not_listed"]),
+  priority: z.enum(["high", "medium", "review"]),
+  pitchAngle: z.string().min(1).max(600),
+  evidence: z
+    .array(
+      z.object({
+        label: z.string().min(1).max(160),
+        detail: z.string().min(1).max(800),
+        url: webLink,
+        checkedAt,
+      }),
+    )
+    .min(1)
+    .max(10),
+  rating: z.number().min(0).max(5).nullable(),
+  reviewCount: z.number().int().nonnegative().nullable(),
+});
+
+export type Opportunity = z.infer<typeof opportunitySchema> & {
+  saveToken?: string;
+};
+export interface DiscoverySearchResult {
+  results: Opportunity[];
+  provider: Opportunity["source"];
+  checkedAt: string;
+  marketLabel?: string;
+  coverage?: string;
+}

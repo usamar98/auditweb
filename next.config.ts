@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { SITE_ORIGIN } from "./lib/site";
 const config: NextConfig = {
+  serverExternalPackages: ["all-the-cities"],
   experimental: { cpus: 2 },
   poweredByHeader: false,
   devIndicators: false,

@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const source = new URL("./migrations/", import.meta.url);
 const output = new URL("./install-fresh.sql", import.meta.url);
+const discoveryOutput = new URL("./upgrade-discover.sql", import.meta.url);
 const names = readdirSync(source)
   .filter((name) => name.endsWith(".sql"))
   .sort();
@@ -59,14 +60,30 @@ const sql = [
   "commit;\n",
 ].join("\n");
 
+const discoveryMigrations = [
+  "20261202112710_discovery_review_intake.sql",
+  "20261202112754_discovery_markets.sql",
+];
+const discoverySql = [
+  "-- SiteToPitch Discover upgrade for an existing SiteToPitch database.",
+  "-- Requires the migrations through 20261201193117_lifetime_offer.sql.",
+  "-- Run once in the existing project's SQL Editor. See DATABASE.md for CLI history.",
+  "begin;",
+  ...discoveryMigrations.map(
+    (name) => `-- Migration ${name}\n${readSql(new URL(name, source))}`,
+  ),
+  "commit;\n",
+].join("\n");
+
 const args = process.argv.slice(2);
 if (!args.length) {
   writeFileSync(output, sql, "utf8");
+  writeFileSync(discoveryOutput, discoverySql, "utf8");
   console.log(
     `Built supabase/install-fresh.sql from ${names.length} migrations.`,
   );
 } else if (args.length === 1 && args[0] === "--check") {
-  if (readSql(output) !== sql) {
+  if (readSql(output) !== sql || readSql(discoveryOutput) !== discoverySql) {
     throw new Error(
       "Refresh the SQL bundle with node supabase/build-install-sql.mjs.",
     );

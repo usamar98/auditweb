@@ -21,4 +21,4 @@ The Next.js App Router serves marketing pages, public tools, authenticated works
 
 ## Operations
 
-The enqueue handler schedules a bounded job after returning the queue identifier. A Vercel cron handles outstanding claims and expired leases. A separate daily schedule queues due monitoring targets. Logs and optional error notifications carry event names, route templates and error digests. Diagnostic messages omit scanned page bodies, payment secrets and proposal tokens.
+The enqueue handler schedules a bounded job after returning the queue identifier. A Vercel cron handles outstanding claims and expired leases. An hourly schedule queues due monitoring targets and processes due weekly discovery watches. Logs and optional error notifications carry event names, route templates and error digests. Diagnostic messages omit scanned page bodies, payment secrets and proposal tokens.

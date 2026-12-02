@@ -108,6 +108,7 @@ The contact route also uses Supabase and `RATE_LIMIT_SECRET`. Engagement notific
 
 | Variable | Requirement / visibility | Source, target and format |
 | --- | --- | --- |
+| `DISCOVERY_OVERPASS_URL` | Optional open-data discovery endpoint · server | Search uses Overture Places. Leave blank to use the default public Overpass interpreter for the OpenStreetMap fallback. For a dedicated service, supply its complete HTTPS interpreter URL. City coordinates are bundled. |
 | `DATAFORSEO_LOGIN` | Licensed directory discovery · **secret** | DataForSEO dashboard → API Access login, typically an account email. Set server-side with the API password. |
 | `DATAFORSEO_PASSWORD` | Licensed directory discovery · **secret** | API password from the same API Access screen. SiteToPitch calls the Business Listings Search endpoint with HTTP Basic authentication. |
 | `DATAFORSEO_LICENSE_CONFIRMED` | Provider enablement · server | Default `false`. Set literal `true` after confirming the agreement covers the intended display, storage and export of provider data. |

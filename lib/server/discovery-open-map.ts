@@ -1,0 +1,266 @@
+import { z } from "zod";
+import type { DiscoveryQuery, Opportunity } from "../discovery/types";
+import { HttpError } from "./http";
+import { listingOpportunity } from "./discovery-evidence";
+
+type Category = {
+  aliases: string[];
+  directory: string;
+  tags: [string, string][];
+};
+const categories: Category[] = [
+  {
+    aliases: ["roofers", "roofing", "roofer"],
+    directory: "roofing_contractor",
+    tags: [["craft", "roofer"]],
+  },
+  {
+    aliases: ["hvac", "heating and air conditioning", "hvac contractors"],
+    directory: "hvac_contractor",
+    tags: [
+      ["craft", "hvac"],
+      ["craft", "heating_engineer"],
+    ],
+  },
+  {
+    aliases: ["plumbing", "plumber", "plumbers"],
+    directory: "plumber",
+    tags: [["craft", "plumber"]],
+  },
+  {
+    aliases: ["landscaping", "landscapers", "landscaper", "gardening"],
+    directory: "landscaper",
+    tags: [
+      ["craft", "gardener"],
+      ["craft", "landscaper"],
+    ],
+  },
+  {
+    aliases: ["construction", "builders", "general contractors"],
+    directory: "construction_company",
+    tags: [
+      ["craft", "builder"],
+      ["office", "construction_company"],
+    ],
+  },
+  {
+    aliases: ["cleaning", "cleaners", "house cleaning"],
+    directory: "house_cleaning_service",
+    tags: [
+      ["craft", "cleaning"],
+      ["office", "cleaning"],
+    ],
+  },
+  {
+    aliases: ["electricians", "electrician", "electrical"],
+    directory: "electrician",
+    tags: [["craft", "electrician"]],
+  },
+  {
+    aliases: ["dentists", "dentistry", "dentist", "dental"],
+    directory: "dentist",
+    tags: [
+      ["amenity", "dentist"],
+      ["healthcare", "dentist"],
+    ],
+  },
+  {
+    aliases: [
+      "salons",
+      "salon",
+      "beauty salons",
+      "hair salons",
+      "hairdressers",
+    ],
+    directory: "hair_salon",
+    tags: [
+      ["shop", "hairdresser"],
+      ["shop", "beauty"],
+    ],
+  },
+  {
+    aliases: ["restaurants", "restaurant"],
+    directory: "restaurant",
+    tags: [["amenity", "restaurant"]],
+  },
+  {
+    aliases: ["cafes", "cafe", "coffee shops"],
+    directory: "cafe",
+    tags: [["amenity", "cafe"]],
+  },
+  {
+    aliases: ["mechanics", "auto repair", "car repair"],
+    directory: "auto_repair_shop",
+    tags: [["shop", "car_repair"]],
+  },
+  {
+    aliases: ["lawyers", "law firms", "attorneys"],
+    directory: "lawyer",
+    tags: [["office", "lawyer"]],
+  },
+  {
+    aliases: ["gyms", "gym", "fitness"],
+    directory: "gym",
+    tags: [["leisure", "fitness_centre"]],
+  },
+  {
+    aliases: ["bakeries", "bakery"],
+    directory: "bakery",
+    tags: [["shop", "bakery"]],
+  },
+];
+
+const fold = (value: string) =>
+  value.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+export function lookupCategory(value: string) {
+  const niche = fold(value);
+  const known = categories.find(
+    (c) =>
+      c.aliases.includes(niche) || c.directory === niche.replace(/\s+/g, "_"),
+  );
+  if (known) return known;
+  const slug = niche.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  if (!slug)
+    throw new HttpError(
+      400,
+      "Enter a niche such as restaurants, roofing or dentistry.",
+    );
+  return {
+    directory: slug,
+    tags: ["amenity", "craft", "shop", "office", "healthcare", "leisure"].map(
+      (key) => [key, slug] as [string, string],
+    ),
+  };
+}
+
+export async function resolveCity(input: DiscoveryQuery) {
+  const [requested, region] = input.city.split(",").map((s) => s.trim());
+  const aliases: Record<string, string> = {
+    "new york": "new york city",
+    nyc: "new york city",
+  };
+  const city =
+    input.country === "US"
+      ? aliases[fold(requested)] || fold(requested)
+      : fold(requested);
+  const { default: cities } = await import("all-the-cities");
+  const matches = cities.filter(
+    (c) =>
+      c.country === input.country &&
+      fold(c.name) === city &&
+      (!region || fold(c.adminCode) === fold(region)),
+  );
+  const best = matches.sort((a, b) => b.population - a.population)[0];
+  if (!best)
+    throw new HttpError(
+      422,
+      "City not found in this country. Use a city name, or a US city followed by its two-letter state.",
+    );
+  const [longitude, latitude] = best.loc.coordinates;
+  const label = [
+    best.name,
+    input.country === "US" && best.adminCode,
+    best.country,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return { longitude, latitude, label };
+}
+
+const elementSchema = z.object({
+  type: z.enum(["node", "way", "relation"]),
+  id: z.number().int().positive(),
+  tags: z.record(z.string(), z.string()),
+});
+const mapReply = z.object({
+  elements: z.array(z.unknown()),
+  remark: z.string().optional(),
+});
+const appAgent = "SiteToPitch/1.0 (+https://sitetopitch.com)";
+
+export function osmListing(
+  raw: unknown,
+  input: DiscoveryQuery,
+  market: string,
+  checkedAt: string,
+) {
+  const parsed = elementSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const { type, id, tags } = parsed.data;
+  if (!tags.name?.trim() || tags.disused === "yes" || tags.abandoned === "yes")
+    return null;
+  const sourceUrl = `https://www.openstreetmap.org/${type}/${id}`;
+  // Preserve attribution and distinguish website fields from known social handles.
+  const links = [tags.website, tags["contact:website"], tags.url];
+  for (const network of ["facebook", "instagram"]) {
+    const value = (tags["contact:" + network] || tags[network])?.trim();
+    if (!value) continue;
+    if (/^[\w.@-]+$/.test(value) && !value.includes(".com")) {
+      links.push("https://www." + network + ".com/" + value.replace(/^@/, ""));
+    } else if (
+      /^(?:https?:\/\/)?(?:www\.)?(?:facebook|instagram)\.com\//i.test(value)
+    )
+      links.push(value);
+  }
+  const street = [tags["addr:housenumber"], tags["addr:street"]]
+    .filter(Boolean)
+    .join(" ");
+  const locality = tags["addr:city"]
+    ? [tags["addr:city"], tags["addr:state"], input.country]
+        .filter(Boolean)
+        .join(", ")
+    : "Near " + market;
+  return listingOpportunity({
+    id: "openstreetmap:" + type + "/" + id,
+    name: tags.name.trim().slice(0, 300),
+    industry: input.industry,
+    location: [street, locality].filter(Boolean).join(", ").slice(0, 600),
+    source: "openstreetmap",
+    sourceUrl,
+    checkedAt,
+    links,
+  });
+}
+
+export async function searchOpenMap(
+  input: DiscoveryQuery,
+  city: Awaited<ReturnType<typeof resolveCity>>,
+  checkedAt: string,
+) {
+  const around = `(around:12000,${city.latitude},${city.longitude})`;
+  const sets = lookupCategory(input.industry).tags.map(
+    ([key, value]) => `nwr["${key}"="${value}"]["name"]${around};`,
+  );
+  const query = `[out:json][timeout:6][maxsize:33554432];(${sets.join("")});out tags 20;`;
+  const endpoint =
+    process.env.DISCOVERY_OVERPASS_URL ||
+    "https://overpass.private.coffee/api/interpreter";
+  const response = await fetch(endpoint, {
+    method: "POST",
+    redirect: "error",
+    headers: { "User-Agent": appAgent, Accept: "application/json" },
+    body: new URLSearchParams({ data: query }),
+    signal: AbortSignal.timeout(7500),
+    cache: "no-store",
+  }).catch(() => {
+    throw new HttpError(
+      503,
+      "OpenStreetMap could not complete this search in time. Try again shortly.",
+    );
+  });
+  if (!response.ok)
+    throw new HttpError(
+      503,
+      "The open map directory is temporarily unavailable. Try again shortly.",
+    );
+  const result = mapReply.safeParse(await response.json().catch(() => null));
+  if (!result.success || result.data.remark)
+    throw new HttpError(
+      503,
+      "The open map directory returned an incomplete search. Try again shortly.",
+    );
+  return result.data.elements.flatMap((item): Opportunity[] => {
+    const row = osmListing(item, input, city.label, checkedAt);
+    return row ? [row] : [];
+  });
+}

@@ -3,12 +3,12 @@
 ## Database and web application
 
 1. Create a dedicated Supabase project and a Vercel project for this repository. Select Node 22 or a newer supported LTS, the Next.js framework preset, `npm ci`, and `npm run build`.
-2. Apply the five database migrations to your intended Supabase project. The database guide includes a single SQL file for fresh projects, a migration path for existing installations and queries to verify the result. [Database installation](DATABASE.md)
+2. Apply the database migrations to your intended Supabase project. The database guide includes a single SQL file for fresh projects, a migration path for existing installations and queries to verify the result. [Database installation](DATABASE.md)
 3. Set the Supabase Site URL to `https://sitetopitch.com`. Configure the production callbacks, Resend SMTP and the existing Google Web OAuth client. The authentication guide covers previously issued links on the old Vercel hostname. [Resend and Google setup](AUTH-SETUP.md)
 4. Add the app variables to the Vercel **Production** environment and redeploy. Use the supplied template and value guide to identify the credentials for each feature. Use a separate Supabase project and credentials for staging. [Environment variable guide](ENVIRONMENT.md) · [Environment template](.env.example)
 5. Deploy the web build. Verify email sign-in, workspace isolation and the private Storage bucket on a staging project. Enable database backups and establish a retention policy for reports and screenshots before onboarding customers.
 6. Provision the Vercel Sandbox snapshot used by the audit function. Supply the resulting snapshot ID to the target environment, enable the required runtime identity and run a full audit against a consenting public site. PageSpeed and AI credentials belong to trusted orchestration code. [Worker deployment and isolation](worker/README.md)
-7. Set `CRON_SECRET` on Vercel. The schedules include an audit queue recovery poll, daily monitoring and a retry for optional proposal contact notifications. The minute-level recovery configuration requires a Vercel plan that supports that frequency. [Vercel cron limits](https://vercel.com/docs/cron-jobs/usage-and-pricing)
+7. Set `CRON_SECRET` on Vercel. The schedules include an audit queue recovery poll, hourly polling for due website monitors and weekly discovery watches and a retry for optional proposal contact notifications. The minute-level recovery configuration requires a Vercel plan that supports that frequency. [Vercel cron limits](https://vercel.com/docs/cron-jobs/usage-and-pricing)
 
 ## Payments and verification
 

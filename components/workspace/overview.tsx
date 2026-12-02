@@ -67,8 +67,8 @@ export function Overview() {
       <div className="wk-actions">
         {[
           [
-            "Discover prospects",
-            "Search businesses or import your list.",
+            "Find opportunities",
+            "Choose a niche and city to find businesses worth pitching.",
             "discover",
             Radar,
           ],

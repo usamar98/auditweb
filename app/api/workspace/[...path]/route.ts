@@ -1,4 +1,5 @@
 import { act } from "@/lib/server/actions";
+import { discoveryHub } from "@/lib/server/discovery-markets";
 import { scheduleAuditWork } from "@/lib/server/audit-dispatch";
 export const maxDuration = 240;
 import {
@@ -70,6 +71,10 @@ export const GET = (req: Request, c: Context) =>
     const w = await requireWorkspace(),
       [type, id, variant, ...tail] = (await c.params).path;
     if (tail.length) throw new HttpError(404, "Unknown resource.");
+    if (type === "discovery-hub" && !id) {
+      const query = new URL(req.url).searchParams;
+      return ok(await discoveryHub(w, { page: Number(query.get("page") || 1), ids: query.getAll("id") }));
+    }
     if (type === "export" && !id) {
       const rows = [];
       for (let start = 0; start < 25000; start += 1000) {

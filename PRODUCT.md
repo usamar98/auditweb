@@ -53,7 +53,7 @@ Both paid offers also include bulk audits, branded proposals, PDF export, detail
 | Redesigns and proposals | Implemented | Ten editable industry templates render structured content. Shared proposals use revocable links. Paid workspaces can export PDFs. |
 | PageSpeed, optional AI interpretation | Implemented, awaiting credentials for live verification | Missing provider measurements are labeled. Rule-based recommendations remain available. |
 | Stripe lifetime and monthly checkout, portal and webhooks | Implemented, awaiting merchant credentials | Signature verification and transaction behavior have automated tests. Complete real provider test-mode checkout before charging customers. |
-| Licensed discovery | Implemented, awaiting credentials and licensed terms | DataForSEO Business Listings supports eligible searches. CSV export includes user-imported records. |
+| Local discovery | Implemented | Search by niche and city, inspect dated sources, shortlist businesses, revisit a won client’s niche, watch a market weekly, and accept website-review requests through an agency link. Overture Places and OpenStreetMap provide open-data coverage. Paid workspaces can use licensed DataForSEO when configured. |
 | Proposal analytics and monitoring | Implemented | Engagement depends on visitor consent. Scheduled monitoring requires an active worker, paid entitlements and a cron trigger. A meeting-link click records interest in booking. |
 | Google sign-in and transactional email | Implemented, awaiting provider configuration | Use a configured OAuth client and verified email sender. |
 | Anonymous website tools | Implemented | Rate-limited asynchronous analysis shares the runner. Reports prioritize observations for the selected tool. |

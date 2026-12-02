@@ -23,6 +23,7 @@ import {
 import { auditDetail, branding, owned, proposalDetail } from "./records";
 import { checkout, checkoutSchema, portal, stripeClient } from "./billing";
 import { discover } from "./discovery";
+import { watchMarket, unwatchMarket, saveOpportunity, unsaveOpportunity, similarOpportunities } from "./discovery-markets";
 
 const status = z.enum([
   "Discovered",
@@ -348,6 +349,16 @@ export async function act(w: Workspace, action: string, raw: unknown) {
       return portal(w);
     case "discover":
       return discover(w, raw);
+    case "watch-market":
+      return watchMarket(w, raw);
+    case "unwatch-market":
+      return unwatchMarket(w, raw);
+    case "save-opportunity":
+      return saveOpportunity(w, raw);
+    case "unsave-opportunity":
+      return unsaveOpportunity(w, raw);
+    case "similar-opportunities":
+      return similarOpportunities(w, raw);
     case "ad-evidence": {
       const v = z
         .object({
