@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { PGlite } from "@electric-sql/pglite";
-import type { SponsoredAd } from "../lib/agency/ad-source";
+import type { SponsoredAd } from "../lib/agency/ad-search-types";
 import {
   discoverAdvertisers,
   reviewAds,
@@ -13,6 +13,8 @@ import type { Workspace } from "../lib/server/session";
 
 const sourceUrl = "https://www.google.com/search?q=roofers+Austin";
 const adUrl = "https://www.google.com/aclk?sa=L&ai=fixture";
+const creative =
+  "https://adstransparency.google.com/advertiser/AR123/creative/CR456?region=US";
 const input = { niche: "Roofers", city: "Austin, TX", country: "US" };
 
 test("city advertiser discovery gates paid calls, shares the Discovery budget and atomically saves the signed original evidence", async (t) => {
@@ -73,6 +75,7 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
     }
   });
   const queries: string[] = [],
+    archiveDomains: string[] = [],
     saves: string[] = [];
   const observedAt = new Date().toISOString();
   t.mock.method(
@@ -82,10 +85,57 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
       const url = new URL(arg instanceof Request ? arg.url : String(arg));
       const body = JSON.parse(String(options?.body || "null"));
       if (url.hostname === "api.dataforseo.com") {
-        assert.equal(url.pathname, "/v3/serp/google/organic/live/advanced");
         assert.equal(options?.method, "POST");
+        if (url.pathname === "/v3/serp/google/ads_search/live/advanced") {
+          archiveDomains.push(body[0].target);
+          assert.match(body[0].location_coordinate, /^30\.\d+,-97\.\d+$/);
+          if (body[0].target === "candidate1.example.org")
+            return new Response(null, { status: 503 });
+          if (/^candidate[2-9]/.test(body[0].target))
+            return Response.json({
+              status_code: 20000,
+              tasks: [{ status_code: 40102, result: null }],
+            });
+          return Response.json({
+            status_code: 20000,
+            tasks: [
+              {
+                status_code: 20000,
+                data: { target: body[0].target },
+                result: [
+                  {
+                    datetime: observedAt,
+                    items: [
+                      {
+                        type: "ads_search",
+                        advertiser_id: "AR123",
+                        creative_id: "CR456",
+                        title: "Fixture Roofing",
+                        url: creative,
+                        last_shown: observedAt,
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          });
+        }
+        const engine = url.pathname.split("/")[3];
+        assert.ok(["google", "bing", "yahoo"].includes(engine));
+        const searchPage =
+          engine === "google"
+            ? sourceUrl
+            : engine === "bing"
+              ? "https://www.bing.com/search?q=roofers+Austin"
+              : "https://search.yahoo.com/search?p=roofers+Austin";
         const keyword = String(body[0].keyword);
         queries.push(keyword);
+        if (
+          keyword.startsWith("All unavailable") ||
+          (keyword.startsWith("No placements") && engine === "yahoo")
+        )
+          return new Response(null, { status: 503 });
         return Response.json({
           status_code: 20000,
           tasks: [
@@ -94,13 +144,16 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
               result: [
                 {
                   datetime: observedAt,
-                  check_url: sourceUrl,
+                  check_url: searchPage,
                   items: [
-                    {
-                      type: "organic",
-                      domain: "other.example.org",
-                      title: "Organic business",
-                    },
+                    ...(keyword.startsWith("Archive only")
+                      ? Array.from({ length: 6 }, (_, i) => ({
+                          type: "organic",
+                          domain: `candidate${i}.example.org`,
+                          title: "Organic business",
+                          url: `https://candidate${i}.example.org/`,
+                        }))
+                      : []),
                     ...(keyword.toLowerCase().includes("roofers")
                       ? [
                           {
@@ -109,7 +162,10 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
                             title: "Local roof inspections",
                             description: "Book a visit",
                             website_name: "Fixture Roofing",
-                            url: adUrl,
+                            url:
+                              engine === "google"
+                                ? adUrl
+                                : "https://www.bing.com/aclick?fixture=1",
                           },
                         ]
                       : []),
@@ -178,11 +234,17 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
     discoverAdvertisers(agency, input),
   ]);
   assert.deepEqual(view, concurrent);
-  assert.equal(queries.length, 1);
+  assert.equal(queries.length, 3);
+  assert.deepEqual(archiveDomains, ["roofer.example.org"]);
+  assert.ok(view.sources.every((source) => source.status === "ok"));
   assert.equal(view.location, "Austin, TX, US");
   assert.equal(view.results.length, 1);
   const ad = view.results[0];
   assert.equal(ad.business, "Fixture Roofing");
+  assert.deepEqual(
+    ad.placements.map((p) => p.platform),
+    ["google", "bing", "yahoo", "transparency"],
+  );
   assert.equal(ad.adUrl, adUrl);
   assert.equal(ad.sourceUrl, sourceUrl);
   assert.equal(ad.observedAt, observedAt);
@@ -229,11 +291,53 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
   assert.ok(
     stored.evidence.some((item: { url: string }) => item.url === adUrl),
   );
+  assert.ok(stored.evidence.some((e: { url: string }) => e.url === creative));
+  assert.ok(
+    stored.evidence.some(
+      (e: { label: string }) => e.label === "Sponsored Yahoo result",
+    ),
+  );
   const none = await discoverAdvertisers(agency, {
     ...input,
     niche: "No placements",
   });
   assert.deepEqual(none.results, []);
+  assert.equal(
+    none.sources.find((s) => s.platform === "yahoo")?.status,
+    "unavailable",
+  );
+  assert.equal(
+    none.sources.find((s) => s.platform === "transparency")?.status,
+    "skipped",
+  );
+  const archiveOnly = await discoverAdvertisers(second, {
+    ...input,
+    niche: "Archive only",
+  });
+  assert.equal(archiveOnly.results[0].platform, "transparency");
+  assert.equal(archiveOnly.results.length, 1);
+  assert.equal(
+    archiveOnly.sources.find((s) => s.platform === "transparency")?.status,
+    "partial",
+  );
+  assert.deepEqual(
+    archiveDomains.slice(1),
+    [0, 1, 2, 3].map((i) => `candidate${i}.example.org`),
+  );
+  assert.equal(archiveOnly.results[0].adUrl, creative);
+  assert.equal(archiveOnly.results[0].landing, null);
+  const archiveSaved = JSON.parse(
+    Buffer.from(archiveOnly.results[0].saveToken!, "base64url").toString(),
+  );
+  assert.equal(
+    archiveSaved.location,
+    "Business found in search for Austin, TX, US",
+  );
+  assert.equal(archiveSaved.evidence[0].url, creative);
+  await assert.rejects(
+    discoverAdvertisers(second, { ...input, niche: "All unavailable" }),
+    /sources are currently unavailable/,
+  );
   process.env.DATAFORSEO_LICENSE_CONFIRMED = "false";
   const noStorage = await discoverAdvertisers(agency, input);
   assert.equal(noStorage.results[0].saveToken, null);
@@ -242,7 +346,7 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
     discoverAdvertisers(agency, { ...input, niche: "Exhausted" }),
     /allowance for this month/,
   );
-  assert.equal(queries.length, 3);
+  assert.equal(queries.length, 15);
   // Use the same bucket used by ordinary Discover to verify both share one durable quota.
   const month = new Date().toISOString().slice(0, 7);
   assert.equal(
@@ -258,6 +362,13 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
     ),
     3,
   );
+  assert.equal(
+    await value<number>(
+      "select sum(units)::int as result from api_usage where workspace_id=$1",
+      [agency.id],
+    ),
+    11,
+  );
 });
 
 test("reviewing sponsored ads sends only genuine advertiser destinations to the lightweight checker", async (t) => {
@@ -269,6 +380,7 @@ test("reviewing sponsored ads sends only genuine advertiser destinations to the 
   });
   const ad: SponsoredAd = {
     id: "direct",
+    platform: "google",
     business: "Example roofing",
     domain: "roofer.example.org",
     headline: "Roof inspections",
@@ -284,7 +396,10 @@ test("reviewing sponsored ads sends only genuine advertiser destinations to the 
     "workspace",
     input,
     "Austin, TX, US",
-    [ad, { ...ad, id: "tracking-only", landingUrl: null }],
+    [
+      { ...ad, placements: [ad] },
+      { ...ad, id: "tracking-only", landingUrl: null, placements: [ad] },
+    ],
     async (url, copy) => {
       sent.push([url, copy]);
       return {

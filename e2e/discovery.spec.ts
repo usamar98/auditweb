@@ -47,6 +47,23 @@ test("advertiser search finds sponsored placements, checks the linked page and s
   const stamp = "2026-12-03T12:45:00Z";
   const sourceUrl = "https://www.google.com/search?q=roofing";
   const landingUrl = "https://fixture.example.com/inspection";
+  const creativeUrl = "https://adstransparency.google.com/advertiser/AR123/creative/CR456";
+  const google = {
+    platform:"google", headline:"Book a roof inspection", copy:"Book online today",
+    adUrl:landingUrl, adUrlKind:"destination", landingUrl, sourceUrl, observedAt:stamp,
+  };
+  const bing = {
+    ...google, platform:"bing", adUrl:"https://www.bing.com/aclick?ld=abc", adUrlKind:"sponsored",
+    sourceUrl:"https://www.bing.com/search?q=roofing",
+  };
+  const archive = {
+    ...google, platform:"transparency", headline:"", copy:"", landingUrl:null, adUrl:creativeUrl,
+    adUrlKind:"creative", sourceUrl:creativeUrl, lastShown:"2026-11-27T11:00:00Z",
+  };
+  const yahoo = {
+    ...google, platform:"yahoo", headline:"Cedar roofing", copy:"", adUrl:null,
+    adUrlKind:null, landingUrl:null, sourceUrl:"https://search.yahoo.com/search?p=roofing",
+  };
   const submits: unknown[] = [];
   let enabled = true;
   await page.route(origin + "/**", async route => {
@@ -66,10 +83,13 @@ test("advertiser search finds sponsored placements, checks the linked page and s
     const body = route.request().postDataJSON();
     submits.push(body);
     if (body.city === "Austin") return route.fulfill({status:422,json:{error:"Choose Austin, TX or Austin, MN."}});
-    return ok({location:body.city,searchedAt:stamp,results:body.niche === "No ads" ? [] : [
-      {id:"a",business:"Roof Company",domain:"fixture.example.com",headline:"Book a roof inspection",copy:"Book online today",adUrl:landingUrl,adUrlKind:"destination",landingUrl,sourceUrl,observedAt:stamp,saveToken:"signed-fixture",
+    return ok({location:body.city,searchedAt:stamp,sources:[
+      {platform:"google",status:"ok"},{platform:"bing",status:"ok"},{platform:"yahoo",status:"ok"},
+      {platform:"transparency",status:body.niche === "No ads" ? "skipped" : "partial"},
+    ],results:body.niche === "No ads" ? [] : [
+      {...google,id:"a",business:"Roof Company",domain:"fixture.example.com",placements:[google,bing,archive],saveToken:"signed-fixture",
         landing:{status:"checked",url:landingUrl,checkedAt:stamp,summary:"Booking link detected",signals:[{label:"Offer terms on the page",value:"inspection"}]}},
-      {id:"b",business:"Cedar Company",domain:"cedar.example.com",headline:"Cedar roofing",copy:"",adUrl:null,adUrlKind:null,landingUrl:null,sourceUrl,observedAt:stamp,saveToken:null,landing:null},
+      {...yahoo,id:"b",business:"Cedar Company",domain:"cedar.example.com",placements:[yahoo],saveToken:null,landing:null},
     ]});
   });
   await page.goto(origin + "/dashboard/ads");
@@ -81,22 +101,34 @@ test("advertiser search finds sponsored placements, checks the linked page and s
   await expect(page.getByRole("alert")).toContainText("Austin, TX");
   await page.getByLabel("City",{exact:true}).fill("Austin, TX");
   await search.click();
-  await expect(page.getByRole("heading",{name:"Advertisers shown in Austin, TX"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Advertiser results for Austin, TX"})).toBeVisible();
+  await expect(page.getByRole("list",{name:"Source availability"})).toContainText("Some lookups were unavailable");
   expect(submits[1]).toEqual({niche:"Roofing",city:"Austin, TX",country:"US"});
   const ad = page.getByRole("article",{name:"Roof Company"});
-  await expect(ad.getByRole("link",{name:"View search source"})).toHaveAttribute("href",sourceUrl);
+  const googleRow = ad.getByRole("listitem").filter({has:page.getByRole("heading",{name:"Google Search"})});
+  await expect(googleRow.getByRole("link",{name:"View search source"})).toHaveAttribute("href",sourceUrl);
+  const bingRow = ad.getByRole("listitem").filter({has:page.getByRole("heading",{name:/^Bing/})});
+  await expect(bingRow.getByRole("link",{name:"View sponsored link"})).toHaveAttribute("href",bing.adUrl);
+  const archiveRow = ad.getByRole("listitem").filter({has:page.getByRole("heading",{name:"Google Ads Transparency Center"})});
+  await expect(archiveRow).toContainText("Country-level archive");
+  await expect(archiveRow.getByRole("link",{name:"View original ad"})).toHaveAttribute("href",creativeUrl);
+  await expect(archiveRow.getByRole("link")).toHaveCount(1);
+  await expect(archiveRow.locator("time")).toHaveAttribute("datetime",archive.lastShown);
   await expect(ad.getByRole("link",{name:"Open ad destination"})).toHaveAttribute("href",landingUrl);
   await ad.getByText("See page evidence").click();
   await expect(ad.getByText("Offer terms on the page")).toBeVisible();
   await ad.getByRole("button",{name:"Save prospect"}).click();
   await expect(ad.getByRole("link",{name:"Open saved prospect"})).toHaveAttribute("href","/dashboard/prospects/roof-fixture");
   const unavailable = page.getByRole("article",{name:"Cedar Company"});
+  await expect(unavailable.getByRole("heading",{name:/^Yahoo/})).toBeVisible();
+  await expect(unavailable.getByText("Direct ad link unavailable")).toBeVisible();
   await expect(unavailable.getByText("Landing page check unavailable")).toBeVisible();
   await expect(unavailable.getByRole("link")).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.getByLabel("Business niche").fill("No ads");
   await search.click();
-  await expect(page.getByRole("heading",{name:"No sponsored results observed"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"No matching ads found"})).toBeVisible();
+  await expect(page.getByRole("list",{name:"Source availability"})).toContainText("Skipped for this search");
   await expect(ad).toHaveCount(0);
   enabled = false;
   await page.reload();

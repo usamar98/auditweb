@@ -1,15 +1,22 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import {
   adSearchConfigured,
-  parseSponsoredAds,
+  parseAdEngine,
   resolveAdCity,
-  searchSponsoredAds,
+  searchAdEngine,
 } from "../lib/agency/ad-source";
+import type { SearchAdPlatform } from "../lib/agency/ad-search-types";
 
 const observed = "2026-12-03 11:10:09 +00:00";
 const now = Date.parse("2026-12-03T11:11:00Z");
 const source = "https://www.google.com/search?q=roofers+Austin&uule=fixture";
+const searchSources = {
+  google: source,
+  bing: "https://www.bing.com/search?q=roofers+Austin",
+  yahoo: "https://search.yahoo.com/search?p=roofers+Austin",
+};
 const ad = {
   type: "paid",
   domain: "www.roofco.example.com",
@@ -28,6 +35,9 @@ function page(items: unknown[], stamp = observed, url = source) {
       },
     ],
   };
+}
+function parseSponsoredAds(payload: unknown, time: number) {
+  return parseAdEngine("google", payload, time).ads;
 }
 
 test("only paid items become observed ads, with the dated search source and exact direct destination", () => {
@@ -55,6 +65,7 @@ test("only paid items become observed ads, with the dated search source and exac
   assert.equal(rows.length, 3);
   const [first, second, third] = rows;
   assert.equal(first.business, "RoofCo");
+  assert.equal(first.platform, "google");
   assert.equal(first.domain, "roofco.example.com");
   assert.match(first.copy, /inspection/);
   assert.equal(first.observedAt, "2026-12-03T11:10:09.000Z");
@@ -64,6 +75,12 @@ test("only paid items become observed ads, with the dated search source and exac
     "https://roofco.example.com/quotes?service=roof",
   );
   assert.equal(first.adUrlKind, "destination");
+  const previousGoogleId = createHash("sha256")
+    .update(
+      [first.domain, ad.title, ad.description, first.landingUrl].join("\n"),
+    )
+    .digest("hex");
+  assert.equal(first.id, previousGoogleId);
   assert.equal(second.business, "another.example.com");
   assert.equal(second.adUrlKind, "sponsored");
   assert.equal(second.landingUrl, null);
@@ -119,7 +136,7 @@ test("provider failures, stale observations and invalid search evidence cannot b
   );
 });
 
-test("a single enabled Live SERP uses city coordinates; ambiguous cities require the region", async (t) => {
+test("each search engine uses the city in the keyword and the engine's coordinate format", async (t) => {
   const env = {
     DATAFORSEO_ADS_ENABLED: "true",
     DATAFORSEO_LOGIN: "fixture",
@@ -145,22 +162,131 @@ test("a single enabled Live SERP uses city coordinates; ambiguous cities require
   const city = await resolveAdCity(input.city, input.country);
   assert.equal(city.label, "Austin, TX, US");
   let requests = 0;
-  const fake: typeof fetch = async (url, init) => {
-    requests++;
-    assert.equal(
-      String(url),
-      "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
-    );
-    assert.equal(init?.redirect, "error");
-    const tasks = JSON.parse(String(init?.body));
-    assert.equal(tasks.length, 1);
-    assert.equal(tasks[0].depth, 10);
-    assert.equal(tasks[0].keyword, "roof repairs Austin");
-    assert.match(tasks[0].location_coordinate, /^30\.\d+,-97\.\d+,200$/);
-    return Response.json(page([ad], new Date().toISOString()));
-  };
-  assert.equal((await searchSponsoredAds(input, city, fake)).length, 1);
+  for (const platform of ["google", "bing", "yahoo"] as const) {
+    const fake: typeof fetch = async (url, init) => {
+      requests++;
+      assert.equal(
+        String(url),
+        "https://api.dataforseo.com/v3/serp/" +
+          platform +
+          "/organic/live/advanced",
+      );
+      assert.equal(init?.redirect, "error");
+      const tasks = JSON.parse(String(init?.body));
+      assert.equal(tasks.length, 1);
+      assert.equal(tasks[0].depth, 10);
+      assert.equal(tasks[0].keyword, "roof repairs Austin");
+      assert.match(
+        tasks[0].location_coordinate,
+        platform === "bing" ? /^30\.\d+,-97\.\d+$/ : /^30\.\d+,-97\.\d+,200$/,
+      );
+      return Response.json(
+        page([ad], new Date().toISOString(), searchSources[platform]),
+      );
+    };
+    const result = await searchAdEngine(platform, input, city, fake);
+    assert.equal(result.ads[0]?.platform, platform);
+    assert.equal(result.ads[0]?.adUrlKind, "destination");
+  }
   process.env.DATAFORSEO_ADS_ENABLED = "false";
-  await assert.rejects(searchSponsoredAds(input, city, fake), /configured/);
-  assert.equal(requests, 1);
+  await assert.rejects(
+    searchAdEngine("bing", input, city, () =>
+      assert.fail("Disabled provider called"),
+    ),
+    /configured/,
+  );
+  assert.equal(requests, 3);
+});
+
+test("Yahoo Microsoft click links use the advertiser breadcrumb and an explicit matching destination", () => {
+  const destination = "https://roofco.example.com/quote?msclkid=123";
+  const click = new URL("https://www.bing.com/aclick");
+  click.searchParams.set(
+    "u",
+    Buffer.from(encodeURIComponent(destination)).toString("base64url"),
+  );
+  const yahooAd = {
+    ...ad,
+    domain: "www.bing.com",
+    breadcrumb: "roofco.example.com",
+    url: click.href,
+  };
+  const yahooPage = (items: unknown[]) =>
+    page(items, observed, "https://uk.search.yahoo.com/search?p=roofers");
+  const [row] = parseAdEngine("yahoo", yahooPage([yahooAd]), now).ads;
+  assert.equal(row.platform, "yahoo");
+  assert.equal(row.domain, "roofco.example.com");
+  assert.equal(row.adUrlKind, "sponsored");
+  assert.equal(row.adUrl, click.href);
+  assert.equal(row.landingUrl, "https://roofco.example.com/quote");
+  const [mismatch] = parseAdEngine(
+    "yahoo",
+    yahooPage([{ ...yahooAd, breadcrumb: "other.example.com" }]),
+    now,
+  ).ads;
+  assert.equal(mismatch.landingUrl, null);
+  assert.deepEqual(
+    parseAdEngine("yahoo", yahooPage([{ ...yahooAd, breadcrumb: null }]), now)
+      .ads,
+    [],
+  );
+});
+
+test("only verified public advertiser domains from organic items seed the archive", () => {
+  const items = [
+    { ...ad, type: "organic" },
+    {
+      ...ad,
+      type: "organic",
+      domain: "yelp.com",
+      url: "https://www.yelp.com/search",
+    },
+    {
+      ...ad,
+      type: "organic",
+      domain: "facebook.com",
+      url: "https://www.facebook.com/roofer",
+    },
+    { ...ad, type: "organic", domain: "other.example.com" },
+    { ...ad, type: "local_pack" },
+    { ...ad, type: "organic", checks: ["is_malicious"] },
+  ];
+  for (const platform of ["google", "bing", "yahoo"] as const) {
+    const result = parseAdEngine(
+      platform,
+      page(items, observed, searchSources[platform]),
+      now,
+    );
+    assert.deepEqual(result.ads, []);
+    assert.deepEqual(result.candidateDomains, ["roofco.example.com"]);
+  }
+});
+
+test("each placement must link to dated evidence on the correct search source", () => {
+  const invalid: [SearchAdPlatform, string][] = [
+    ["yahoo", searchSources.bing],
+    ["bing", "https://bing.com.unrelated.example/search?q=test"],
+    ["yahoo", "https://untrusted.search.yahoo.com/search?p=test"],
+    ["bing", "https://www.bing.com/aclick?q=test"],
+  ];
+  for (const [platform, url] of invalid)
+    assert.throws(
+      () => parseAdEngine(platform, page([ad], observed, url), now),
+      /provider/,
+    );
+});
+
+test("a usable sponsored link wins over an earlier incomplete result for that advertiser", () => {
+  const incomplete = {
+    ...ad,
+    url: "https://www.bing.com/aclick?ld=" + "a".repeat(2048),
+  };
+  const usable = { ...ad, url: "https://www.bing.com/aclick?ld=opaque" };
+  const bing = (items: unknown[]) =>
+    parseAdEngine("bing", page(items, observed, searchSources.bing), now).ads;
+  assert.equal(bing([incomplete])[0]?.adUrl, null);
+  const [row] = bing([incomplete, usable]);
+  assert.equal(row.adUrl, usable.url);
+  assert.equal(row.sourceUrl, searchSources.bing);
+  assert.equal(row.landingUrl, null);
 });

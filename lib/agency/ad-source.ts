@@ -4,21 +4,12 @@ import { validatePublicUrl } from "../intelligence/network";
 import { resolveCity } from "../server/discovery-open-map";
 import { HttpError } from "../server/http";
 import { directAdLandingUrl } from "./ad-landing";
+import { requestAdData } from "./ad-dataforseo";
+import type { SearchAdPlatform, SponsoredAd } from "./ad-search-types";
 
 export type AdSearchInput = { niche: string; city: string; country: string };
 export type AdCity = Awaited<ReturnType<typeof resolveCity>>;
-export type SponsoredAd = {
-  id: string;
-  business: string;
-  domain: string;
-  headline: string;
-  copy: string;
-  adUrl: string | null;
-  adUrlKind: "creative" | "sponsored" | "destination" | null;
-  landingUrl: string | null;
-  sourceUrl: string;
-  observedAt: string;
-};
+export type { SponsoredAd } from "./ad-search-types";
 
 export const adSearchConfigured = () =>
   Boolean(
@@ -50,65 +41,115 @@ const searchPage = z.object({
   datetime: z.string(),
   items: z.array(z.unknown()).nullable(),
 });
-const sponsoredItem = z.object({
-  type: z.literal("paid"),
+const resultItem = z.object({
+  type: z.enum(["paid", "organic"]),
   domain: z.string().min(1).max(253),
   title: z.string().trim().min(1),
   description: z.string().nullish(),
   website_name: z.string().nullish(),
+  breadcrumb: z.string().nullish(),
   url: z.string().nullish(),
   checks: z.array(z.string()).nullish(),
 });
 function publicUrl(value: string | null | undefined) {
   if (!value) return null;
   try {
-    return validatePublicUrl(value);
+    const url = validatePublicUrl(value);
+    return url.href.length <= 2048 ? url : null;
   } catch {
     return null;
   }
 }
 function advertiserDomain(value: string) {
   if (/[/@?#:%\\\s]/.test(value)) return null;
-  return publicUrl("https://" + value)?.hostname.replace(/^www\./, "") ?? null;
+  const address = directAdLandingUrl("https://" + value);
+  return address ? new URL(address).hostname.replace(/^www\./, "") : null;
 }
-function googleAdClick(url: URL) {
-  return (
-    url.protocol === "https:" &&
-    [
-      "www.google.com",
-      "google.com",
-      "www.googleadservices.com",
-      "googleadservices.com",
-    ].includes(url.hostname) &&
-    ["/aclk", "/pagead/aclk"].includes(url.pathname)
+
+function publisherSource(platform: SearchAdPlatform, value: string) {
+  const url = publicUrl(value);
+  if (!url || url.protocol !== "https:" || url.pathname !== "/search")
+    return null;
+  const host = url.hostname;
+  if (platform === "yahoo") {
+    return /^(?:[a-z]{2}(?:-[a-z]{2})?\.)?search\.yahoo\.(?:com|co\.jp)$/.test(
+      host,
+    ) && url.searchParams.get("p")
+      ? url
+      : null;
+  }
+  const matches =
+    platform === "google"
+      ? ["www.google.com", "google.com"].includes(host)
+      : /^(?:www\.|[a-z]{2}\.)?bing\.com$/.test(host);
+  return matches && url.searchParams.get("q") ? url : null;
+}
+
+function adClick(platform: SearchAdPlatform, url: URL | null) {
+  if (!url || url.protocol !== "https:") return null;
+  const host = url.hostname.replace(/^www\./, "");
+  if (platform === "google") {
+    return ["google.com", "googleadservices.com"].includes(host) &&
+      ["/aclk", "/pagead/aclk"].includes(url.pathname)
+      ? url
+      : null;
+  }
+  // Microsoft serves sponsored clicks on Bing and Yahoo Search.
+  return host === "bing.com" && url.pathname === "/aclick" ? url : null;
+}
+
+function clickDestination(platform: SearchAdPlatform, click: URL) {
+  const values = click.searchParams.getAll(
+    platform === "google" ? "adurl" : "u",
   );
+  if (values.length !== 1) return null;
+  const value = values[0];
+  if (/^https?:\/\//i.test(value)) return value;
+  if (platform === "google" || !/^[\w-]+={0,2}$/.test(value)) return null;
+  try {
+    // Some Microsoft clicks carry a base64url-encoded destination. Never fetch the click.
+    const decoded = Buffer.from(value, "base64url").toString("utf8");
+    return /^https?%3a%2f%2f/i.test(decoded)
+      ? decodeURIComponent(decoded)
+      : decoded;
+  } catch {
+    return null;
+  }
+}
+
+function displayDomain(breadcrumb: string | null | undefined) {
+  const token = breadcrumb?.trim().split(/[\s›»]/, 1)[0];
+  if (!token) return null;
+  const host = token.replace(/^https?:\/\//i, "").split("/", 1)[0];
+  return advertiserDomain(host);
+}
+
+function matchedLanding(value: string | null | undefined, domain: string) {
+  const destination = value ? directAdLandingUrl(value) : null;
+  if (!destination) return null;
+  const host = new URL(destination).hostname.replace(/^www\./, "");
+  return host === domain || host.endsWith("." + domain) ? destination : null;
 }
 const cleanText = (value: string, max: number) =>
   value.replace(/\s+/g, " ").trim().slice(0, max);
 
-/** Accept only an actual paid placement with a dated, provider-supplied search source. */
-export function parseSponsoredAds(
+/** Organic domains can seed archive lookups, but only paid placements enter the search evidence. */
+export function parseAdEngine(
+  platform: SearchAdPlatform,
   payload: unknown,
   now = Date.now(),
-): SponsoredAd[] {
+) {
   const envelope = providerReply.safeParse(payload);
   if (!envelope.success || envelope.data.status_code !== 20000)
     throw unavailable();
   const task = envelope.data.tasks[0];
-  if (task.status_code === 40102) return [];
+  if (task.status_code === 40102) return { ads: [], candidateDomains: [] };
   if (task.status_code !== 20000) throw unavailable();
   const pages = z.array(searchPage).length(1).safeParse(task.result);
   if (!pages.success) throw unavailable();
   const page = pages.data[0];
-  const search = publicUrl(page.check_url);
-  if (
-    !search ||
-    search.protocol !== "https:" ||
-    !["www.google.com", "google.com"].includes(search.hostname) ||
-    search.pathname !== "/search" ||
-    !search.searchParams.has("q")
-  )
-    throw unavailable();
+  const search = publisherSource(platform, page.check_url);
+  if (!search) throw unavailable();
   const timestamp = Date.parse(
     page.datetime.replace(
       /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) ([+-]\d\d:\d\d)$/,
@@ -123,99 +164,98 @@ export function parseSponsoredAds(
     throw unavailable();
   const observedAt = new Date(timestamp).toISOString();
   const businesses = new Map<string, SponsoredAd>();
+  const candidateDomains = new Set<string>();
   for (const raw of page.items ?? []) {
-    const parsed = sponsoredItem.safeParse(raw);
+    const parsed = resultItem.safeParse(raw);
     if (!parsed.success || parsed.data.checks?.includes("is_malicious"))
       continue;
     const item = parsed.data;
-    const domain = advertiserDomain(item.domain);
-    if (!domain) continue;
     const supplied = publicUrl(item.url);
-    const isClick = supplied && googleAdClick(supplied);
-    const clickLink = isClick ? supplied.href : null;
-    // Read the explicitly supplied advertiser destination without visiting an ad click endpoint.
-    let destination = supplied?.href;
-    if (isClick) {
-      const targets = supplied.searchParams.getAll("adurl");
-      destination = targets.length === 1 ? targets[0] : undefined;
-    }
-    const candidate = destination ? directAdLandingUrl(destination) : null;
-    const host = candidate && new URL(candidate).hostname.replace(/^www\./, "");
-    const landingUrl =
-      host && (host === domain || host.endsWith("." + domain))
-        ? candidate
-        : null;
-    const headline = cleanText(item.title, 300);
-    const ad: SponsoredAd = {
-      id: createHash("sha256")
-        .update(
-          [domain, headline, item.description ?? "", landingUrl ?? ""].join(
-            "\n",
-          ),
+    const declared = advertiserDomain(item.domain);
+    if (item.type === "organic") {
+      if (
+        declared &&
+        matchedLanding(supplied?.href, declared) &&
+        !/(^|\.)(?:yelp|angi|homeadvisor|thumbtack|tripadvisor|wikipedia|bbb|yellowpages)\.(?:com|org)$/.test(
+          declared,
         )
-        .digest("hex"),
+      )
+        candidateDomains.add(declared);
+      continue;
+    }
+    const click = adClick(platform, supplied);
+    // Yahoo can report the Microsoft click host as "domain" and the advertiser in "breadcrumb".
+    const domain = declared ?? (click && displayDomain(item.breadcrumb));
+    if (!domain) continue;
+    const landingUrl = matchedLanding(
+      click ? clickDestination(platform, click) : supplied?.href,
+      domain,
+    );
+    const headline = cleanText(item.title, 300);
+    const identity = [
+      domain,
+      headline,
+      item.description ?? "",
+      landingUrl ?? "",
+    ];
+    // Keep existing signed and saved Google observations stable across the upgrade.
+    if (platform !== "google") identity.unshift(platform);
+    const ad: SponsoredAd = {
+      id: createHash("sha256").update(identity.join("\n")).digest("hex"),
       business: cleanText(item.website_name || "", 160) || domain,
       domain,
+      platform,
       headline,
       copy: cleanText(
         [headline, item.description].filter(Boolean).join(" "),
         1500,
       ),
-      adUrl: clickLink ?? landingUrl,
-      adUrlKind: clickLink ? "sponsored" : landingUrl ? "destination" : null,
+      adUrl: click?.href ?? landingUrl,
+      adUrlKind: click ? "sponsored" : landingUrl ? "destination" : null,
       landingUrl,
       sourceUrl: search.href,
       observedAt,
     };
     const prior = businesses.get(domain);
-    if (!prior || (!prior.landingUrl && landingUrl)) businesses.set(domain, ad);
+    if (
+      !prior ||
+      (!prior.adUrl && ad.adUrl) ||
+      (!prior.landingUrl && landingUrl)
+    )
+      businesses.set(domain, ad);
   }
-  return [...businesses.values()].slice(0, 8);
+  return {
+    ads: [...businesses.values()].slice(0, 8),
+    candidateDomains: [...candidateDomains],
+  };
 }
 
-export async function searchSponsoredAds(
+export async function searchAdEngine(
+  platform: SearchAdPlatform,
   input: AdSearchInput,
   center: AdCity,
   request: typeof fetch = fetch,
-): Promise<SponsoredAd[]> {
+) {
   if (!adSearchConfigured())
     throw new HttpError(
       503,
       "Live advertiser search requires a configured DataForSEO SERP account.",
     );
-  // One ten-result SERP, geolocated to the city's coordinates. DataForSEO specifies radius in millimetres.
+  // Google and Yahoo require a third radius value; Bing accepts only latitude and longitude.
+  const coordinates = [center.latitude.toFixed(6), center.longitude.toFixed(6)];
+  if (platform !== "bing") coordinates.push("200");
   const task = {
     keyword: input.niche.trim() + " " + input.city.split(",")[0].trim(),
-    location_coordinate: [
-      center.latitude.toFixed(6),
-      center.longitude.toFixed(6),
-      200,
-    ].join(","),
-    se_domain: "google.com",
+    location_coordinate: coordinates.join(","),
+    ...(platform === "google" ? { se_domain: "google.com" } : {}),
     language_code: "en",
     device: "desktop",
     depth: 10,
   };
-  const credentials =
-    process.env.DATAFORSEO_LOGIN + ":" + process.env.DATAFORSEO_PASSWORD;
-  try {
-    const response = await request(
-      "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Basic " + Buffer.from(credentials).toString("base64"),
-        },
-        body: JSON.stringify([task]),
-        signal: AbortSignal.timeout(26_000),
-        cache: "no-store",
-        redirect: "error",
-      },
-    );
-    if (!response.ok) throw unavailable();
-    return parseSponsoredAds(await response.json());
-  } catch {
-    throw unavailable();
-  }
+  const payload = await requestAdData(
+    `${platform}/organic/live/advanced`,
+    task,
+    request,
+  );
+  return parseAdEngine(platform, payload);
 }

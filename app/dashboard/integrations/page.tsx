@@ -29,7 +29,7 @@ export default async function Integrations() {
     [
       "Advertiser search",
       adSearchConfigured() ? "Search configured" : "Setup required",
-      "Ad Opportunities uses a DataForSEO SERP account to find sponsored Google results for a niche and city.",
+      "Ad Opportunities searches Google, Bing and Yahoo, then looks up advertisers in Google Ads Transparency Center using the same DataForSEO account.",
       "/dashboard/ads",
     ],
     [

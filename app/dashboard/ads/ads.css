@@ -21,8 +21,44 @@
   color: var(--wk-muted);
   font-size: 12px;
 }
+.ad-placements,
+.ad-search-notices {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+.ad-placement {
+  padding-block: 12px;
+  border-top: 1px solid var(--wk-line);
+}
+.ad-placement:last-child {
+  padding-bottom: 0;
+}
+.ad-placement-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+.ad-placement-heading h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.ad-placement-heading small,
+.ad-search-notices {
+  color: var(--wk-muted);
+  font-size: 12px;
+}
+.ad-search-notices {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  border-inline-start: 2px solid var(--wk-line);
+}
 .ad-result-copy {
-  margin: 15px 0;
+  margin: 8px 0;
   padding-inline-start: 12px;
   border-inline-start: 2px solid var(--wk-line);
   font-size: 14px;

@@ -9,9 +9,11 @@ import {
   LoaderCircle,
   Search,
 } from "lucide-react";
-import type {
-  AdSearchCard,
-  AdSearchResponse,
+import {
+  adPlatformLabels,
+  type AdPlacement,
+  type AdSearchCard,
+  type AdSearchResponse,
 } from "@/lib/agency/ad-search-types";
 import { api, safeHttp } from "./client";
 import { CityField, countryCode, niches } from "./market-fields";
@@ -54,22 +56,74 @@ function EvidenceLink({
   ) : null;
 }
 
+const adLinkLabels = {
+  creative: "View original ad",
+  sponsored: "View sponsored link",
+  destination: "Open ad destination",
+};
+const sourceNotices = {
+  unavailable: "Unavailable for this search",
+  partial: "Some lookups were unavailable",
+  skipped: "Skipped for this search",
+};
+
+function PlacementEvidence({ item }: { item: AdPlacement }) {
+  const archive = item.platform === "transparency";
+  const description = item.copy.startsWith(item.headline + " ")
+    ? item.copy.slice(item.headline.length + 1)
+    : item.copy;
+  return (
+    <li className="ad-placement">
+      <div className="ad-placement-heading">
+        <h4>{adPlatformLabels[item.platform]}</h4>
+        <small>
+          {archive ? "Country-level archive · " : ""}
+          {archive && item.lastShown ? (
+            <>
+              Last shown <ObservationTime value={item.lastShown} />
+            </>
+          ) : (
+            <>
+              {archive ? "Retrieved" : "Observed"}{" "}
+              <ObservationTime value={item.observedAt} />
+            </>
+          )}
+        </small>
+      </div>
+      {(item.headline || description) && (
+        <div className="ad-result-copy">
+          {item.headline && <strong>{item.headline}</strong>}
+          {description && description !== item.headline && <p>{description}</p>}
+        </div>
+      )}
+      <div className="dc-links">
+        {item.adUrlKind && item.adUrl ? (
+          <EvidenceLink
+            href={item.adUrl}
+            label={adLinkLabels[item.adUrlKind]}
+            sponsored={item.adUrlKind === "sponsored"}
+          />
+        ) : (
+          <span className="wk-note">Direct ad link unavailable</span>
+        )}
+        {item.sourceUrl !== item.adUrl && (
+          <EvidenceLink
+            href={item.sourceUrl}
+            label={archive ? "View archive source" : "View search source"}
+          />
+        )}
+        {item.landingUrl !== item.adUrl && item.landingUrl !== item.sourceUrl && (
+          <EvidenceLink href={item.landingUrl} label="Open landing page" />
+        )}
+      </div>
+    </li>
+  );
+}
+
 function AdvertiserCard({ item }: { item: AdSearchCard }) {
   const { reload } = useWorkspace();
   const [prospectId, setProspectId] = useState("");
   const save = useTask();
-  const adLabel =
-    item.adUrlKind === "creative"
-      ? "View original ad"
-      : item.adUrlKind === "sponsored"
-        ? "View sponsored link"
-        : "Open ad destination";
-  const duplicateDestination =
-    item.adUrlKind === "destination" && item.adUrl === item.landingUrl;
-  const description = item.copy.startsWith(item.headline + " ")
-    ? item.copy.slice(item.headline.length + 1)
-    : item.copy;
-
   return (
     <article className="dc-card" aria-label={item.business}>
       <div className="dc-card-header">
@@ -77,25 +131,15 @@ function AdvertiserCard({ item }: { item: AdSearchCard }) {
           <h3>{item.business}</h3>
           <p className="ad-result-meta">{item.domain}</p>
         </div>
-        <small className="ad-result-meta">
-          Ad observed <ObservationTime value={item.observedAt} />
-        </small>
       </div>
-      <blockquote className="ad-result-copy">
-        {item.headline && <strong>{item.headline}</strong>}
-        {description && description !== item.headline && <p>{description}</p>}
-      </blockquote>
-      <div className="dc-links">
-        <EvidenceLink
-          href={item.adUrl}
-          label={adLabel}
-          sponsored={item.adUrlKind === "sponsored"}
-        />
-        <EvidenceLink href={item.sourceUrl} label="View search source" />
-        {!duplicateDestination && (
-          <EvidenceLink href={item.landingUrl} label="Open landing page" />
-        )}
-      </div>
+      <ul className="ad-placements" aria-label="Advertising evidence">
+        {item.placements.map((placement) => (
+          <PlacementEvidence
+            key={JSON.stringify([placement.platform, placement.adUrl, placement.sourceUrl, placement.headline])}
+            item={placement}
+          />
+        ))}
+      </ul>
       <div className="ad-result-report">
         <h4>
           {item.landing?.status === "checked"
@@ -109,7 +153,8 @@ function AdvertiserCard({ item }: { item: AdSearchCard }) {
         {item.landing?.status === "checked" && (
           <>
             <small className="wk-note">
-              Checked <ObservationTime value={item.landing.checkedAt} />
+              {adPlatformLabels[item.platform]} destination checked{" "}
+              <ObservationTime value={item.landing.checkedAt} />
             </small>
             {item.landing.signals.length > 0 && (
               <details>
@@ -190,9 +235,9 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
           <div>
             <h2>Search for advertisers</h2>
             <p>
-              Find sponsored Google results shown in your chosen city. Each
-              match includes the ad evidence and an automatic check of its
-              landing page when available.
+              Search Google, Bing and Yahoo by niche and city. We also look up
+              businesses from those results in Google Ads Transparency Center
+              for your selected country.
             </p>
           </div>
         </div>
@@ -322,23 +367,29 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
         )}
       </section>
       {result && (
-        <Panel title={"Advertisers shown in " + result.location}>
+        <Panel title={"Advertiser results for " + result.location}>
+          <p className="wk-note" role="status">
+            {result.results.length} {result.results.length === 1 ? "business" : "businesses"} with ad evidence. Searched{" "}
+            <ObservationTime value={result.searchedAt} />.
+          </p>
+          {result.sources.some(({ status }) => status !== "ok") && (
+            <ul className="ad-search-notices" aria-label="Source availability">
+              {result.sources.map(({ platform, status }) => status !== "ok" && (
+                <li key={platform}>
+                  <strong>{adPlatformLabels[platform]}</strong> · {sourceNotices[status]}
+                </li>
+              ))}
+            </ul>
+          )}
           {result.results.length > 0 ? (
             <div className="ad-result-list">
-              <p className="wk-note" role="status">
-                {result.results.length}{" "}
-                {result.results.length === 1 ? "Google Search placement" : "Google Search placements"} reported by DataForSEO. Businesses can
-                advertise here from elsewhere. Searched{" "}
-                <ObservationTime value={result.searchedAt} />.
-              </p>
               {result.results.map((item) => (
                 <AdvertiserCard key={item.id} item={item} />
               ))}
             </div>
           ) : (
-            <Empty title="No sponsored results observed">
-              Try a nearby city or a different niche. Ad placements change
-              between searches.
+            <Empty title="No matching ads found">
+              The available sources returned no matches. Try another niche or a nearby city.
             </Empty>
           )}
         </Panel>

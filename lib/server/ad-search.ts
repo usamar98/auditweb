@@ -8,11 +8,14 @@ import {
 import {
   adSearchConfigured,
   resolveAdCity,
-  searchSponsoredAds,
   type AdSearchInput,
-  type SponsoredAd,
 } from "../agency/ad-source";
-import type { AdSearchResponse } from "../agency/ad-search-types";
+import {
+  adPlatformLabels,
+  type AdBusiness,
+  type AdSearchResponse,
+} from "../agency/ad-search-types";
+import { searchAdPlatforms } from "../agency/ad-discovery";
 import { issueOpportunity } from "./discovery-market-proof";
 import { saveOpportunity } from "./discovery-markets";
 import { hashToken, HttpError } from "./http";
@@ -42,7 +45,7 @@ function brief(value: string, limit: number) {
 
 export function adSaveToken(
   wid: string,
-  ad: SponsoredAd,
+  ad: AdBusiness,
   landing: AdLandingCheck | null,
   niche: string,
   location: string,
@@ -52,26 +55,32 @@ export function adSaveToken(
   // publisher only exposed a tracking link. It is never a substitute landing page.
   const website = directAdLandingUrl("https://" + ad.domain + "/");
   if (!website) return null;
-  const evidence: Opportunity["evidence"] = [
-    {
-      label: "Sponsored Google Search result",
-      detail: brief(ad.copy, 800),
-      url: ad.sourceUrl,
-      checkedAt: ad.observedAt,
-    },
-  ];
-  if (ad.adUrl)
+  const evidence: Opportunity["evidence"] = [];
+  for (const placement of ad.placements) {
+    const name = adPlatformLabels[placement.platform];
+    const archive = placement.platform === "transparency";
+    const detail = archive
+      ? `${ad.business} · Archived creative${placement.lastShown ? ` · Last shown ${placement.lastShown.slice(0, 10)}` : ""}`
+      : placement.copy || placement.headline || ad.business;
     evidence.push({
-      label:
-        ad.adUrlKind === "sponsored"
-          ? "Sponsored ad link"
-          : ad.adUrlKind === "creative"
-            ? "Ad creative"
-            : "Advertised destination",
-      detail: ad.headline,
-      url: ad.adUrl,
-      checkedAt: ad.observedAt,
+      label: archive ? name + " creative" : "Sponsored " + name + " result",
+      detail: brief(detail, 800),
+      url: placement.sourceUrl,
+      checkedAt: placement.observedAt,
     });
+    if (placement.adUrl && placement.adUrl !== placement.sourceUrl) {
+      evidence.push({
+        label:
+          name +
+          (placement.adUrlKind === "destination"
+            ? " advertised destination"
+            : " ad link"),
+        detail: brief(placement.headline || detail, 800),
+        url: placement.adUrl,
+        checkedAt: placement.observedAt,
+      });
+    }
+  }
   if (landing && landing.url) {
     evidence.push({
       label: "Landing-page check",
@@ -79,7 +88,10 @@ export function adSaveToken(
       url: landing.url,
       checkedAt: landing.checkedAt,
     });
-    for (const signal of landing.signals.slice(0, 6)) {
+    for (const signal of landing.signals.slice(
+      0,
+      Math.min(6, 10 - evidence.length),
+    )) {
       evidence.push({
         label: signal.label,
         detail: brief(signal.value, 800),
@@ -94,7 +106,10 @@ export function adSaveToken(
     url: website,
     socialUrl: null,
     industry: niche,
-    location: "Ad shown in " + location,
+    location:
+      (ad.platform === "transparency"
+        ? "Business found in search for "
+        : "Ad shown in ") + location,
     source: "dataforseo",
     sourceUrl: ad.sourceUrl,
     checkedAt: ad.observedAt,
@@ -161,22 +176,30 @@ export async function discoverAdvertisers(
         );
       throw error;
     }
-    const ads = await searchSponsoredAds(input, center);
+    const found = await searchAdPlatforms(input, center);
     const searchedAt = new Date().toISOString();
     checked(
-      await service()
-        .from("api_usage")
-        .insert({
-          workspace_id: w.id,
-          provider: "dataforseo",
-          operation: "sponsored search",
-          units: 1,
-        }),
+      await service().from("api_usage").insert({
+        workspace_id: w.id,
+        provider: "dataforseo",
+        operation: "sponsored search",
+        units: found.requests,
+      }),
     );
+    if (
+      !found.sources.some(
+        (source) => source.status === "ok" || source.status === "partial",
+      )
+    )
+      throw new HttpError(
+        503,
+        "The advertising sources are currently unavailable. Try again later.",
+      );
     return {
       location: center.label,
       searchedAt,
-      results: await reviewAds(w.id, input, center.label, ads),
+      sources: found.sources,
+      results: await reviewAds(w.id, input, center.label, found.businesses),
     };
   };
   const result = run();
@@ -196,7 +219,7 @@ export async function reviewAds(
   wid: string,
   input: AdSearchInput,
   location: string,
-  ads: SponsoredAd[],
+  ads: AdBusiness[],
   check = checkAdLanding,
 ) {
   const results: AdSearchResponse["results"] = [];
