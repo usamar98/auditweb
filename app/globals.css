@@ -1410,6 +1410,18 @@ button:disabled {
     width: calc(100% - 30px);
   }
 }
+@media (max-width: 365px) {
+  .site-header .nav-inner {
+    width: calc(100% - 20px);
+    gap: 6px;
+  }
+  .site-header .nav-actions {
+    gap: 6px;
+  }
+  .site-header .nav-cta {
+    padding-inline: 8px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

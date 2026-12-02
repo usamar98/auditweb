@@ -173,6 +173,7 @@
   min-width: 0;
 }
 .dc-toolbar {
+  flex-wrap: wrap;
   padding: 0.65rem 0.85rem;
   border-bottom: 1px solid var(--line);
 }
@@ -199,10 +200,14 @@
   box-shadow: 0 1px 3px #0002;
 }
 .dc-devices button {
-  display: grid;
-  place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.5rem;
+  min-height: 2rem;
+  font-size: 0.82rem;
+  font-weight: 550;
   color: var(--muted);
   border-radius: 0.25rem;
 }

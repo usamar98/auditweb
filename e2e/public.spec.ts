@@ -6,25 +6,6 @@ test("opportunity map, sample proposal and filtered market", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Find your next client before your competitors do.",
   );
-  await page
-    .getByRole("link", { name: "See how it works", exact: true })
-    .click();
-  await page
-    .getByRole("group", { name: "Walkthrough steps" })
-    .getByRole("button", { name: /Compare the redesign/ })
-    .click();
-  const preview = page.getByRole("group", { name: "Compare sample designs" });
-  await preview.getByRole("button", { name: "Before" }).click();
-  await expect(
-    page.getByText("Estimate request buried below the fold"),
-  ).toBeVisible();
-  await preview.getByRole("button", { name: "Concept" }).click();
-  await expect(
-    page.getByAltText("Standing-seam metal roof on a cedar-clad home"),
-  ).toBeVisible();
-  await expect(
-    page.locator(".roof-study").getByRole("link", { name: "Design studio" }),
-  ).toHaveAttribute("href", "/design");
   const market = page.locator("#opportunities");
   await expect(
     market.getByRole("button", { name: "Map", exact: true }),

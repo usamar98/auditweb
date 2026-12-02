@@ -209,7 +209,7 @@ export function DesignShowcase() {
                   aria-pressed={!mobile}
                   onClick={() => setMobile(false)}
                 >
-                  <Monitor size={16} />
+                  <Monitor size={16} aria-hidden="true" /> Desktop
                 </button>
                 <button
                   type="button"
@@ -218,7 +218,7 @@ export function DesignShowcase() {
                   aria-pressed={mobile}
                   onClick={() => setMobile(true)}
                 >
-                  <Smartphone size={16} />
+                  <Smartphone size={16} aria-hidden="true" /> Mobile
                 </button>
               </div>
             </div>

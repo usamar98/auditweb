@@ -2,94 +2,168 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowUpRight, Mountain, PanelsTopLeft } from "lucide-react";
+import { useId, useState } from "react";
+import {
+  ArrowUpRight,
+  Check,
+  Menu,
+  Monitor,
+  Mountain,
+  Smartphone,
+} from "lucide-react";
+import "./concept-preview.css";
 
-export function ConceptPreview() {
-  const [concept, setConcept] = useState(true);
+type Device = "desktop" | "mobile";
+type Version = "before" | "concept";
+
+function RoofingSite({ version }: { version: Version }) {
+  const redesigned = version === "concept";
   return (
-    <figure className="roof-study">
-      <div className="concept-stage">
-        <div className="sample-toolbar">
-          <span>
-            <PanelsTopLeft size={15} /> Sample redesign
-          </span>
-          <div
-            className="sample-toggle"
-            role="group"
-            aria-label="Compare sample designs"
-          >
-            <button aria-pressed={!concept} onClick={() => setConcept(false)}>
-              Before
-            </button>
-            <button aria-pressed={concept} onClick={() => setConcept(true)}>
-              Concept
-            </button>
-          </div>
-        </div>
-        <div className="sample-browser">
-          <div className="sample-chrome" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <span>Lone Star Roofing</span>
-          </div>
-          {concept ? (
-            <div className="roof-concept">
-              <Image
-                src="/roofline-concept.webp"
-                alt="Standing-seam metal roof on a cedar-clad home"
-                fill
-                preload
-                sizes="(max-width: 800px) 94vw, 47vw"
-                unoptimized
-              />
-              <div className="roof-identity">
-                <Mountain size={20} />
-                <span>
-                  LONE STAR <b>ROOFING</b>
-                </span>
-              </div>
-              <div className="roof-headline">
-                <small>AUSTIN, TEXAS</small>
-                <strong>
-                  Built for
-                  <br />
-                  <em>Texas skies.</em>
-                </strong>
-                <span>
-                  Request an estimate <ArrowUpRight size={12} />
-                </span>
-              </div>
-            </div>
+    <div className="cp-site">
+      <div className="cp-masthead">
+        <span className="cp-wordmark">
+          {redesigned && <Mountain size={16} strokeWidth={1.7} />}Lone Star
+          Roofing
+        </span>
+        <span className="cp-links">
+          {redesigned ? (
+            <>
+              Services <i /> Our work
+            </>
           ) : (
-            <div className="roof-before">
-              <strong>Lone Star Roofing</strong>
-              <small>
-                Home &nbsp; | &nbsp; Services &nbsp; | &nbsp; About us
-              </small>
-              <b>Welcome to our website</b>
+            <>
+              Home <i /> Services <i /> About
+            </>
+          )}
+        </span>
+        <Menu className="cp-site-menu" size={13} />
+      </div>
+      <div className="cp-site-main">
+        <div className="cp-site-copy">
+          {redesigned ? (
+            <>
+              <small>Austin, Texas</small>
+              <strong>
+                Built for <em>Texas skies.</em>
+              </strong>
+              <span className="cp-estimate">
+                Request an estimate <ArrowUpRight size={11} />
+              </span>
+            </>
+          ) : (
+            <>
+              <strong>Welcome to our website</strong>
               <p>
                 Residential roofing services in the Austin area. Learn more
                 about our company and the work we do.
               </p>
-              <span>Contact information below ↓</span>
-            </div>
+              <span className="cp-contact">Contact information below ↓</span>
+            </>
           )}
         </div>
-        <div className="concept-subtitle" aria-live="polite">
-          <span className="concept-marker" />
-          {concept
-            ? "Estimate request visible on arrival"
-            : "Estimate request buried below the fold"}
+        <div className="cp-site-photo">
+          <Image
+            src="/roofline-concept.webp"
+            alt="Standing-seam metal roof on a cedar-clad home"
+            fill
+            sizes="(max-width: 650px) 38vw, 320px"
+            unoptimized
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ConceptPreview() {
+  const [version, setVersion] = useState<Version>("concept");
+  const [device, setDevice] = useState<Device>("desktop");
+  const previewId = useId();
+  const concept = version === "concept";
+  const finding = concept
+    ? "Estimate request visible on arrival"
+    : "Estimate request buried below the fold";
+  return (
+    <figure className="cp-preview" data-device={device} data-version={version}>
+      <div className="cp-controls">
+        <div
+          className="cp-switch"
+          role="group"
+          aria-label="Compare sample designs"
+        >
+          <button
+            type="button"
+            aria-controls={previewId}
+            aria-pressed={!concept}
+            onClick={() => setVersion("before")}
+          >
+            Before
+          </button>
+          <button
+            type="button"
+            aria-controls={previewId}
+            aria-pressed={concept}
+            onClick={() => setVersion("concept")}
+          >
+            Concept
+          </button>
+        </div>
+        <div
+          className="cp-switch cp-device-switch"
+          role="group"
+          aria-label="Preview device"
+        >
+          <button
+            type="button"
+            aria-controls={previewId}
+            aria-pressed={device === "desktop"}
+            onClick={() => setDevice("desktop")}
+          >
+            <Monitor size={14} />
+            Desktop
+          </button>
+          <button
+            type="button"
+            aria-controls={previewId}
+            aria-pressed={device === "mobile"}
+            onClick={() => setDevice("mobile")}
+          >
+            <Smartphone size={13} />
+            Mobile
+          </button>
+        </div>
+      </div>
+      <div className="cp-canvas">
+        <div
+          className="cp-device"
+          id={previewId}
+          role="img"
+          aria-label={`Lone Star Roofing, ${device} ${concept ? "redesign concept" : "original website"} preview. ${concept ? "A roof photograph, the headline Built for Texas skies, and a prominent estimate button." : "An introductory company message, a roof photograph, and a link to contact information lower on the page."}`}
+        >
+          <div className="cp-browser-bar" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <span>lonestarroofing.example</span>
+          </div>
+          <div className="cp-speaker" aria-hidden="true">
+            <i />
+          </div>
+          <RoofingSite version={version} />
         </div>
       </div>
       <figcaption>
-        <span>
-          Lone Star Roofing <i>/</i> Concept study
+        <span className="cp-finding" role="status">
+          <span className="cp-finding-mark" aria-hidden="true">
+            {concept && <Check size={11} />}
+          </span>
+          <span className="cp-sr">
+            {device === "desktop" ? "Desktop" : "Mobile"} preview.{" "}
+          </span>
+          <span>{finding}</span>
         </span>
         <Link href="/design">
-          Design studio <ArrowUpRight size={15} />
+          Design studio <ArrowUpRight size={13} />
         </Link>
       </figcaption>
     </figure>

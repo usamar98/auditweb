@@ -1,10 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
   Check,
   ChevronDown,
@@ -38,10 +36,10 @@ type ReportAction = { onReport: (item: Sample) => void };
 const industries = [...new Set(examples.map((item) => item.industry))];
 const featured = examples[0];
 const steps = [
-  "Find a prospect",
-  "Check the evidence",
-  "Compare the redesign",
-  "Build the proposal",
+  { id: "pitch-prospect", title: "Find a prospect" },
+  { id: "pitch-evidence", title: "Check the evidence" },
+  { id: "pitch-redesign", title: "Compare the redesign" },
+  { id: "pitch-proposal", title: "Build the proposal" },
 ] as const;
 
 export function HomeMarket({ onReport }: ReportAction) {
@@ -490,7 +488,7 @@ function AuditScene() {
   );
 }
 
-function ProposalScene() {
+function ProposalScene({ onReport }: ReportAction) {
   return (
     <div className="hm-paper-scene">
       <div className="hm-proposal-sheet">
@@ -508,6 +506,13 @@ function ProposalScene() {
             launch.
           </p>
         </div>
+        <button
+          type="button"
+          className="hm-full-report"
+          onClick={() => onReport(featured)}
+        >
+          Open report <ArrowUpRight size={14} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
@@ -515,93 +520,109 @@ function ProposalScene() {
 
 export function PitchWalkthrough({ onReport }: ReportAction) {
   const [step, setStep] = useState(0);
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const indexRef = useRef<HTMLDivElement>(null);
+  const scenes = {
+    "pitch-prospect": <DiscoveryScene />,
+    "pitch-evidence": <AuditScene />,
+    "pitch-redesign": <ConceptPreview />,
+    "pitch-proposal": <ProposalScene onReport={onReport} />,
+  };
+
+  useEffect(() => {
+    const layout = layoutRef.current;
+    const index = indexRef.current;
+    if (!layout || !index) return;
+    const panels = Array.from(
+      layout.querySelectorAll<HTMLElement>(".hm-walk-panel"),
+    );
+    const narrow = window.matchMedia("(max-width: 770px)");
+    let observer: IntersectionObserver;
+
+    const measure = () => {
+      const height = document.documentElement.clientHeight;
+      const indexHeight = Math.ceil(index.getBoundingClientRect().height);
+      // A tall index must leave room to read and operate the scrolling cards.
+      const stickyTop = parseFloat(getComputedStyle(index).top) || 0;
+      const pin =
+        indexHeight + (narrow.matches ? 180 : stickyTop + 12) < height;
+      layout.dataset.pin = String(pin);
+      layout.style.setProperty("--hm-index-height", indexHeight + "px");
+      const inset = narrow.matches && pin ? indexHeight : 0;
+      const readingLine = Math.floor(
+        inset + Math.min((height - inset) * 0.44, 300),
+      );
+      function syncStep() {
+        let current = 0;
+        for (let i = 1; i < panels.length; i++) {
+          if (panels[i].getBoundingClientRect().top > readingLine) break;
+          current = i;
+        }
+        setStep(current);
+      }
+      observer?.disconnect();
+      observer = new IntersectionObserver(syncStep, {
+        rootMargin: `0px 0px -${height - readingLine}px 0px`,
+      });
+      panels.forEach((panel) => observer.observe(panel));
+      syncStep();
+    };
+
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(index);
+    window.addEventListener("resize", measure);
+    return () => {
+      resize.disconnect();
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
   return (
     <section
       className="hm-walkthrough"
       id="workflow"
       aria-labelledby="hm-walk-title"
     >
-      <div className="launch-frame hm-walk-layout">
-        <div className="hm-walk-copy">
+      <div className="launch-frame hm-walk-layout" ref={layoutRef}>
+        <div className="hm-walk-copy" ref={indexRef}>
           <h2 id="hm-walk-title">How a pitch comes together.</h2>
           <p>
-            Follow Lone Star Roofing from a website finding to a proposal.
-            Choose a step to explore the sample.
+            Follow Lone Star Roofing from the first website finding to a
+            proposal.
           </p>
           <div className="hm-steps" role="group" aria-label="Walkthrough steps">
-            {steps.map((name, i) => (
-              <button
-                type="button"
-                key={name}
-                aria-pressed={step === i}
-                onClick={() => setStep(i)}
+            {steps.map(({ id, title }, i) => (
+              <a
+                key={id}
+                href={"#" + id}
+                aria-current={step === i ? "step" : undefined}
               >
-                <span>{i + 1}</span>
-                {name}
-                <ChevronRight size={16} />
-              </button>
+                <span aria-hidden="true">{i + 1}</span>
+                {title}
+                <ChevronRight size={16} aria-hidden="true" />
+              </a>
             ))}
           </div>
         </div>
-        <div className="hm-demo">
-          <header className="hm-demo-header">
-            <span>
-              <i />
-              <i />
-              <i />
-            </span>
-            <strong>PitchAudit workspace</strong>
-            <small>Sample</small>
-          </header>
-          <div
-            className={"hm-screen hm-screen-" + step}
-            aria-label={steps[step]}
-          >
-            {step === 0 ? (
-              <DiscoveryScene />
-            ) : step === 1 ? (
-              <AuditScene />
-            ) : step === 2 ? (
-              <ConceptPreview />
-            ) : (
-              <ProposalScene />
-            )}
-          </div>
-          <footer className="hm-player">
-            <div className="hm-player-caption" aria-live="polite">
-              <small>
-                Step {step + 1} of {steps.length}
-              </small>
-              <strong>{steps[step]}</strong>
-            </div>
-            <div className="hm-player-actions">
-              {step === 3 && (
-                <button
-                  type="button"
-                  onClick={() => onReport(featured)}
-                  className="hm-full-report"
-                >
-                  Open report <ArrowUpRight size={14} />
-                </button>
-              )}
-              <button
-                type="button"
-                aria-label="Previous walkthrough step"
-                disabled={step === 0}
-                onClick={() => setStep((i) => i - 1)}
-              >
-                <ArrowLeft size={16} />
-              </button>
-              <button
-                type="button"
-                aria-label="Next walkthrough step"
-                disabled={step === 3}
-                onClick={() => setStep((i) => i + 1)}
-              >
-                <ArrowRight size={16} />
-              </button>
-            </div>
-          </footer>
+        <div className="hm-walk-cards">
+          {steps.map(({ id, title }, i) => (
+            <article
+              key={id}
+              id={id}
+              className="hm-walk-panel hm-demo"
+              tabIndex={-1}
+              aria-labelledby={id + "-title"}
+            >
+              <header className="hm-demo-header">
+                <span aria-hidden="true">0{i + 1}</span>
+                <h3 id={id + "-title"}>{title}</h3>
+                <small>Sample</small>
+              </header>
+              <div className={"hm-screen hm-screen-" + i}>{scenes[id]}</div>
+            </article>
+          ))}
         </div>
       </div>
     </section>
