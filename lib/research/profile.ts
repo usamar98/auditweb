@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { opportunitySchema } from "../discovery/types";
 import {
   activeRequest,
   radarScores,
@@ -84,6 +85,7 @@ export async function prospectProfile(w: Workspace, pid: string, page = 1) {
     linkedRadar,
     drafts,
     clips,
+    sponsoredObservations,
   ] = await Promise.all([
     db
       .from("prospect_contacts")
@@ -136,6 +138,16 @@ export async function prospectProfile(w: Workspace, pid: string, page = 1) {
       .not("asset", "is", null)
       .limit(40)
       .then(required),
+    db
+      .from("discovery_saved")
+      .select("listing_id,opportunity")
+      .eq("workspace_id", wid)
+      .eq("prospect_id", pid)
+      .like("listing_id", "sponsored-ad:%")
+      .order("created_at", { ascending: false })
+      .order("listing_id")
+      .limit(12)
+      .then(required),
   ]);
   const radar = linkedRadar?.length
     ? required(
@@ -163,6 +175,17 @@ export async function prospectProfile(w: Workspace, pid: string, page = 1) {
     videos: clips.map((c) => ({ auditId: c.audit_id })),
     source: source?.source || null,
     contacts,
+    sponsoredAds: sponsoredObservations.flatMap((row) => {
+      const parsed = opportunitySchema.safeParse(row.opportunity);
+      if (
+        !parsed.success ||
+        parsed.data.id !== row.listing_id ||
+        parsed.data.source !== "dataforseo"
+      )
+        return [];
+      const { id, location, checkedAt, evidence } = parsed.data;
+      return [{ id, location, checkedAt, evidence }];
+    }),
     radar: radar.map((r) => ({
       title: r.title,
       url: r.source_url,
@@ -242,6 +265,7 @@ async function comparisonSite(wid: string, id: string) {
       .select("opportunity")
       .eq("workspace_id", wid)
       .eq("prospect_id", id)
+      .not("opportunity->>reviewCount", "is", null)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle()

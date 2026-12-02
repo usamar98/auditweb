@@ -43,6 +43,69 @@ test.beforeAll(async () => {
   css = bundle.outputFiles.find((file) => file.path.endsWith(".css"))!.text;
 });
 
+test("advertiser search finds sponsored placements, checks the linked page and saves the prospect", async ({ page }) => {
+  const stamp = "2026-12-03T12:45:00Z";
+  const sourceUrl = "https://www.google.com/search?q=roofing";
+  const landingUrl = "https://fixture.example.com/inspection";
+  const submits: unknown[] = [];
+  let enabled = true;
+  await page.route(origin + "/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    const ok = (data: unknown) => route.fulfill({ json: {data} });
+    if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:script});
+    if (path === "/bundle.css") return route.fulfill({contentType:"text/css",body:css});
+    if (path === "/dashboard/ads") return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/bundle.css"><style>*{box-sizing:border-box}body{margin:0}</style><div id="root"></div><script src="/bundle.js"></script>'});
+    if (path === "/api/workspace") return ok({workspace:{name:"Fixture agency",plan:"agency"},preferences:{industries:["Roofing"],cities:["Austin"],countries:["United States"]},prospects:[],credits:{allowance:1,extra:0}});
+    if (path === "/api/workspace/discovery-cities") return ok({cities:["Austin, TX","Austin, MN"]});
+    if (path === "/api/workspace/ad-opportunities/save") {
+      expect(route.request().postDataJSON()).toEqual({token:"signed-fixture"});
+      return ok({prospectId:"roof-fixture"});
+    }
+    if (path !== "/api/workspace/ad-opportunities/search") return route.fulfill({status:404});
+    if (route.request().method() === "GET") return ok({enabled,eligible:true,maximum:20});
+    const body = route.request().postDataJSON();
+    submits.push(body);
+    if (body.city === "Austin") return route.fulfill({status:422,json:{error:"Choose Austin, TX or Austin, MN."}});
+    return ok({location:body.city,searchedAt:stamp,results:body.niche === "No ads" ? [] : [
+      {id:"a",business:"Roof Company",domain:"fixture.example.com",headline:"Book a roof inspection",copy:"Book online today",adUrl:landingUrl,adUrlKind:"destination",landingUrl,sourceUrl,observedAt:stamp,saveToken:"signed-fixture",
+        landing:{status:"checked",url:landingUrl,checkedAt:stamp,summary:"Booking link detected",signals:[{label:"Offer terms on the page",value:"inspection"}]}},
+      {id:"b",business:"Cedar Company",domain:"cedar.example.com",headline:"Cedar roofing",copy:"",adUrl:null,adUrlKind:null,landingUrl:null,sourceUrl,observedAt:stamp,saveToken:null,landing:null},
+    ]});
+  });
+  await page.goto(origin + "/dashboard/ads");
+  const search = page.getByRole("button", {name:"Search advertisers",exact:true});
+  await expect(page.getByLabel("Business niche")).toHaveValue("Roofing");
+  await expect(page.getByLabel("Country code")).toHaveValue("US");
+  expect(submits).toHaveLength(0);
+  await search.click();
+  await expect(page.getByRole("alert")).toContainText("Austin, TX");
+  await page.getByLabel("City",{exact:true}).fill("Austin, TX");
+  await search.click();
+  await expect(page.getByRole("heading",{name:"Advertisers shown in Austin, TX"})).toBeVisible();
+  expect(submits[1]).toEqual({niche:"Roofing",city:"Austin, TX",country:"US"});
+  const ad = page.getByRole("article",{name:"Roof Company"});
+  await expect(ad.getByRole("link",{name:"View search source"})).toHaveAttribute("href",sourceUrl);
+  await expect(ad.getByRole("link",{name:"Open ad destination"})).toHaveAttribute("href",landingUrl);
+  await ad.getByText("See page evidence").click();
+  await expect(ad.getByText("Offer terms on the page")).toBeVisible();
+  await ad.getByRole("button",{name:"Save prospect"}).click();
+  await expect(ad.getByRole("link",{name:"Open saved prospect"})).toHaveAttribute("href","/dashboard/prospects/roof-fixture");
+  const unavailable = page.getByRole("article",{name:"Cedar Company"});
+  await expect(unavailable.getByText("Landing page check unavailable")).toBeVisible();
+  await expect(unavailable.getByRole("link")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await page.getByLabel("Business niche").fill("No ads");
+  await search.click();
+  await expect(page.getByRole("heading",{name:"No sponsored results observed"})).toBeVisible();
+  await expect(ad).toHaveCount(0);
+  enabled = false;
+  await page.reload();
+  await expect(page.getByRole("link",{name:"View integration status"})).toBeVisible();
+  await expect(search).toHaveCount(0);
+  await page.getByRole("navigation",{name:"Ad opportunity views"}).getByRole("button",{name:"Review an ad manually"}).click();
+  await expect(page.getByRole("link",{name:"Find a prospect first"})).toBeVisible();
+});
+
 test("a niche and city lead to sourced matches, a persistent shortlist and an explicit audit choice", async ({
   page,
 }) => {
@@ -290,6 +353,11 @@ test("a prospect workspace keeps contact sources, competitor reports and draft a
   const pid="11111111-1111-4111-8111-111111111111",peer="22222222-2222-4222-8222-222222222222",date="2026-12-02T12:00:00.000Z";
   const prospect={id:pid,name:"Fixture Roofing",url:"https://fixture.example.com/",status:"Qualified",tags:[]};
   const contact={id:"fixture-contact",kind:"email",value:"info@fixture.example.com",source_url:prospect.url,verification:"Published business mailbox · deliverability untested",observed_at:date};
+  const adEvidence={id:"sponsored-ad:fixture",location:"Ad shown in Austin, TX, US",checkedAt:date,evidence:[
+    {label:"Sponsored Google Search result",detail:"Free roof inspections this week",url:"https://www.google.com/search?q=roofing",checkedAt:date},
+    {label:"Advertised destination",detail:"Book an inspection",url:"https://fixture.example.com/inspection",checkedAt:date},
+    {label:"Landing-page check",detail:"The booking offer is visible on the page.",url:"https://fixture.example.com/inspection",checkedAt:date},
+  ]};
   const report={sites:[{id:pid,name:prospect.name,url:prospect.url,date},{id:peer,name:"Peer Roofing",url:"https://peer.example.com",date}],rows:[{label:"Mobile performance",values:[null,91]}],advantages:[],weaknesses:[],recommendations:[],packages:[],pitch:"Compare the observed enquiry paths."};
   let enriched=false,compared=false,attached=false;
   await page.route(origin+"/**",async route=>{
@@ -301,7 +369,7 @@ test("a prospect workspace keeps contact sources, competitor reports and draft a
     if(path==="/api/workspace")return ok({workspace:{plan:"agency",name:"Fixture agency"},preferences:{},credits:{allowance:1,extra:0},prospects:[]});
     if(path==="/api/research")return ok({items:[{id:peer,name:"Peer Roofing",url:"https://peer.example.com"}]});
     if(path!=="/api/research/"+pid)return ok({});
-    if(route.request().method()==="GET")return ok({prospect,source:"import",contacts:enriched?[contact]:[],radar:[],scores:[],technologies:[],findings:[],audits:[],designs:[],drafts:[],notes:[],observedAt:null,reviewedUrl:null,proposals:[{id:"draft",title:"Existing draft",status:"draft",created_at:date}],reports:compared?[{id:"report",created_at:date,report}]:[]});
+    if(route.request().method()==="GET")return ok({prospect,source:"import",contacts:enriched?[contact]:[],sponsoredAds:[adEvidence],radar:[],scores:[],technologies:[],findings:[],audits:[],designs:[],drafts:[],notes:[],observedAt:null,reviewedUrl:null,proposals:[{id:"draft",title:"Existing draft",status:"draft",created_at:date}],reports:compared?[{id:"report",created_at:date,report}]:[]});
     const input=route.request().postDataJSON();
     if(input.action==="enrich"){enriched=true;return ok({count:1});}
     if(input.action==="compare"){expect(input.peers).toEqual([peer]);compared=true;return ok({id:"report"});}
@@ -310,6 +378,10 @@ test("a prospect workspace keeps contact sources, competitor reports and draft a
     throw new Error("Unexpected action");
   });
   await page.goto(origin+"/dashboard/prospects/"+pid+"#contacts");
+  await expect(page.getByRole("heading",{name:"Saved ad observations"})).toBeAttached();
+  await expect(page.getByRole("link",{name:"View localized Google results"})).toHaveAttribute("href",adEvidence.evidence[0].url);
+  await expect(page.getByRole("link",{name:"Open advertised destination"})).toHaveAttribute("href",adEvidence.evidence[1].url);
+  await expect(page.getByText(adEvidence.evidence[2].detail)).toBeAttached();
   await page.getByRole("button",{name:"Check business website"}).click();
   await expect(page.getByText(contact.value,{exact:true})).toBeVisible();
   await page.getByLabel("Peer Roofing",{exact:true}).check();

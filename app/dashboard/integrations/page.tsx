@@ -3,6 +3,7 @@ import { Heading, Panel, Badge } from "@/components/workspace/ui";
 import { requireWorkspace } from "@/lib/server/session";
 import { telegramConfig } from "@/lib/server/proposal-telegram";
 import { voiceConfigured } from "@/lib/server/pitch-video";
+import { adSearchConfigured } from "@/lib/agency/ad-source";
 export default async function Integrations() {
   await requireWorkspace();
   const directory = !!(
@@ -24,6 +25,12 @@ export default async function Integrations() {
         : "Open sources enabled",
       "OpenStreetMap and Overture Places power geographic discovery.",
       "/dashboard/discover",
+    ],
+    [
+      "Advertiser search",
+      adSearchConfigured() ? "Search configured" : "Setup required",
+      "Ad Opportunities uses a DataForSEO SERP account to find sponsored Google results for a niche and city.",
+      "/dashboard/ads",
     ],
     [
       "Audit interpretation",

@@ -1,10 +1,47 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { ClipboardPenLine, Search } from "lucide-react";
+import { AdvertiserSearch } from "./advertiser-search";
 import { api } from "./client";
 import { useWorkspace } from "./shell";
 import { Heading, Panel, Field, useTask } from "./ui";
 export function AdOpportunities() {
+  const [view, setView] = useState<"search" | "manual">("search");
+  return (
+    <>
+      <Heading
+        title="Ad opportunities"
+        description="Find businesses advertising in a market and see what happens after someone follows their ad."
+      />
+      <nav className="wk-tabs dc-nav" aria-label="Ad opportunity views">
+        <button
+          type="button"
+          aria-pressed={view === "search"}
+          onClick={() => setView("search")}
+        >
+          <Search size={15} aria-hidden="true" /> Find advertisers
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === "manual"}
+          onClick={() => setView("manual")}
+        >
+          <ClipboardPenLine size={15} aria-hidden="true" /> Review an ad
+          manually
+        </button>
+      </nav>
+      <div hidden={view !== "search"}>
+        <AdvertiserSearch onManual={() => setView("manual")} />
+      </div>
+      <div hidden={view !== "manual"}>
+        <ManualAdReview />
+      </div>
+    </>
+  );
+}
+
+function ManualAdReview() {
   const { data, reload } = useWorkspace(),
     task = useTask(),
     [report, setReport] = useState<{
@@ -15,11 +52,7 @@ export function AdOpportunities() {
   const [prospect, setProspect] = useState(data.prospects[0]?.id || "");
   const records = (data.evidence ?? []).filter((e) => e.confirmed);
   return (
-    <>
-      <Heading
-        title="Ad opportunities"
-        description="Compare a public ad with its landing page and keep dated evidence beside the prospect."
-      />
+    <div className="ad-panels">
       <Panel title="Review an advertisement">
         {!data.prospects.length ? (
           <Link href="/dashboard/discover">Find a prospect first</Link>
@@ -132,6 +165,6 @@ export function AdOpportunities() {
           </p>
         )}
       </Panel>
-    </>
+    </div>
   );
 }

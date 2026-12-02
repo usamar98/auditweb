@@ -138,8 +138,11 @@ export function lookupCategory(value: string) {
 
 export async function resolveCity(
   input: Pick<DiscoveryQuery, "city" | "country"> & Partial<DiscoveryQuery>,
+  options: { requireUnique?: boolean } = {},
 ) {
-  const [requested, region] = input.city.split(",").map((s) => s.trim());
+  const [requested, region, extra] = input.city.split(",").map((s) => s.trim());
+  if (options.requireUnique && extra !== undefined)
+    throw new HttpError(422, "Enter the city and region, and choose the country separately.");
   const aliases: Record<string, string> = {
     "new york": "new york city",
     nyc: "new york city",
@@ -155,6 +158,15 @@ export async function resolveCity(
       fold(c.name) === city &&
       (!region || fold(c.adminCode) === fold(region)),
   );
+  if (options.requireUnique && matches.length > 1) {
+    const alternatives = [...new Set(matches.map(m => [m.name, m.adminCode].filter(Boolean).join(", ")))];
+    throw new HttpError(
+      422,
+      alternatives.length > 1
+        ? "Several cities match. Enter the city with its region, for example " + alternatives.slice(0, 6).join(" or ") + "."
+        : "Several places match even within this region. Choose a nearby city with a unique name.",
+    );
+  }
   const best = matches.sort((a, b) => b.population - a.population)[0];
   if (!best)
     throw new HttpError(
@@ -164,7 +176,7 @@ export async function resolveCity(
   const [longitude, latitude] = best.loc.coordinates;
   const label = [
     best.name,
-    input.country === "US" && best.adminCode,
+    (input.country === "US" || (options.requireUnique && region)) && best.adminCode,
     best.country,
   ]
     .filter(Boolean)

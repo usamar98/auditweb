@@ -1,7 +1,10 @@
 import robotsParser from "robots-parser";
-import { safeFetch } from "../lib/intelligence/network";
+import { safeFetch, type SafeOptions } from "../lib/intelligence/network";
 
-export function crawlPolicy(signal: AbortSignal) {
+export function crawlPolicy(
+  signal: AbortSignal,
+  beforeRobotsRequest?: SafeOptions["beforeRequest"],
+) {
   const rules = new Map<string, Promise<ReturnType<typeof robotsParser>>>();
   async function get(origin: string) {
     const url = origin + "/robots.txt";
@@ -9,6 +12,7 @@ export function crawlPolicy(signal: AbortSignal) {
       bytes: 256_000,
       timeout: 5000,
       signal,
+      beforeRequest: beforeRobotsRequest,
     });
     if (response.status === 404 || response.status === 410)
       return robotsParser(url, "");

@@ -23,7 +23,7 @@ Both paid offers also include bulk audits, branded proposals, PDF export, detail
 | Pipeline | Switch between a searchable table and a nine-stage board. Update stages, tags and notes, review prospect history, and filter by service opportunity, technology, advertising signals or measured mobile performance. |
 | Website audits | Queue an individual website or a paid batch of up to 60 prospects. Review SEO metadata, headings, crawl signals, contact and booking paths, calls to action, forms, accessibility indicators, page weight, sampled links, technology signals, HTTPS and mixed content. View available mobile captures and mobile/desktop performance measurements. |
 | Opportunity scoring | Inspect the factors behind a score out of 100, each finding’s evidence, severity and confidence, and its recommended service. Agency service preferences affect the ranking. Rules generate recommendations by default. An optional AI provider can prioritize observed findings. |
-| Advertising review | Record a dated source for a human-confirmed advertising observation. Compare supplied ad copy with the landing page’s title, description and headings. The report identifies matched terms, detected tags and the evidence behind the assessment. |
+| Ad Opportunities | Pick a niche and city to find advertisers observed on Google Search. Review the sponsored wording, available links, observation date and automatic landing-page findings. Save the evidence to a prospect or review an ad from another source manually. Live search requires a configured DataForSEO account. |
 
 ## Building and following up on a pitch
 
@@ -60,7 +60,7 @@ Both paid offers also include bulk audits, branded proposals, PDF export, detail
 | Google sign-in and transactional email | Implemented, awaiting provider configuration | Use a configured OAuth client and verified email sender. |
 | Anonymous website tools | Implemented | Rate-limited asynchronous analysis shares the runner. Reports prioritize observations for the selected tool. |
 | Sample opportunity explorer | Interactive public demonstration | Austin streets, water and parks use real geography. Business locations and findings are illustrative. An optional Google Maps browser key enables the Google basemap. |
-| Third-party ad-transparency API feeds | Not yet implemented | Agencies can supply public ad evidence and compare supplied copy with measured page text. |
+| Ad-transparency archives | Manual review | Automated discovery covers sponsored Google Search placements. Agencies can supply public archive links for other ad formats and platforms. |
 | TrustMRR and official contest tracking | Account-owner configuration pending | The entrant must connect Stripe and supply the organizer-issued snippet. |
 
 ## Limits

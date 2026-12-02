@@ -36,8 +36,12 @@ test('proposal viewer renders enabled sections and records only consented intera
 })
 
 test('signed-out requests cannot access customer or admin APIs',async({request})=>{
- for(const path of ['/api/workspace','/api/admin','/api/prospect-intelligence?ids=','/api/workspace/proposals/'+ '8c863dc7-e175-4616-8a59-3875031f3701']){
+ for(const path of ['/api/workspace','/api/admin','/api/prospect-intelligence?ids=','/api/workspace/ad-opportunities/search','/api/workspace/proposals/'+ '8c863dc7-e175-4616-8a59-3875031f3701']){
    const res=await request.get(path)
+   expect(res.status()).toBe(401)
+ }
+ for(const action of ['search','save']){
+   const res=await request.post('/api/workspace/ad-opportunities/'+action,{data:{}})
    expect(res.status()).toBe(401)
  }
 })

@@ -135,9 +135,10 @@ The research, comparisons, designer, proposal acceptance and bulk package queue 
 | Variable | Requirement / visibility | Source, target and format |
 | --- | --- | --- |
 | `DISCOVERY_OVERPASS_URL` | Optional open-data discovery endpoint · server | Search uses Overture Places. Leave blank to use the default public Overpass interpreter for the OpenStreetMap fallback. For a dedicated service, supply its complete HTTPS interpreter URL. City coordinates are bundled. |
-| `DATAFORSEO_LOGIN` | Licensed directory discovery · **secret** | DataForSEO dashboard → API Access login, typically an account email. Set server-side with the API password. |
-| `DATAFORSEO_PASSWORD` | Licensed directory discovery · **secret** | API password from the same API Access screen. SiteToPitch calls the Business Listings Search endpoint with HTTP Basic authentication. |
-| `DATAFORSEO_LICENSE_CONFIRMED` | Provider enablement · server | Default `false`. Set literal `true` after confirming the agreement covers the intended display, storage and export of provider data. |
+| `DATAFORSEO_LOGIN` | Business listings and Google sponsored search · **secret** | DataForSEO dashboard → API Access login, typically an account email. Set server-side with the API password. |
+| `DATAFORSEO_PASSWORD` | Business listings and Google sponsored search · **secret** | API password from the same API Access screen. Both providers use HTTP Basic authentication. |
+| `DATAFORSEO_LICENSE_CONFIRMED` | Licensed directory and saved records · server | Default `false`. Set `true` when the agreement covers the intended storage and use of provider data. Enables licensed directory discovery and saving sponsored search results to prospects. |
+| `DATAFORSEO_ADS_ENABLED` | Ad Opportunities · server | Set to `true` when the account has credit, Google Organic Live Advanced SERP access and rights to display the results. Enables paid, city-targeted Google Search requests using the credentials above. [Provider API](https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/) |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional native homepage map · public | Browser key from Google Cloud with billing and **Maps JavaScript API** enabled. Restrict by approved site referrers and API. Use separate local/preview restrictions. The interactive local street map works without a key. |
 | `GOOGLE_SITE_VERIFICATION` | Optional Search Console verification · public | Copy only the `content` value from the HTML verification meta tag for the intended domain/property. |
 | `SHIP_OR_DIE_SCRIPT_SRC` | Optional consent-based tracker · public URL, configured server-side | Exact HTTPS script URL from the organizer’s registered-entry snippet. It also contributes to the CSP at build. Blank disables the integration. |

@@ -26,6 +26,18 @@ import {
   type ComparisonReport,
 } from "@/lib/research/intelligence";
 import type { Prospect } from "../workspace/types";
+import type { Opportunity } from "@/lib/discovery/types";
+type SponsoredObservation = Pick<
+  Opportunity,
+  "id" | "location" | "checkedAt" | "evidence"
+>;
+const adSourceLabels: Record<string, string> = {
+  "Sponsored Google Search result": "View localized Google results",
+  "Sponsored ad link": "Open sponsored ad link",
+  "Ad creative": "View ad creative",
+  "Advertised destination": "Open advertised destination",
+  "Landing-page check": "Open checked landing page",
+};
 type RecordRow = {
   id: string;
   title?: string;
@@ -42,6 +54,7 @@ type Detail = {
     last_contact_check: string | null;
   };
   source: string | null;
+  sponsoredAds?: SponsoredObservation[];
   contacts: (ResearchContact & { id: string })[];
   scores: { label: string; value: number | null; reason: string }[];
   radar: {
@@ -93,7 +106,7 @@ export function ProspectWorkspace({ id }: { id: string }) {
   useEffect(() => {
     if (
       profileId &&
-      /^#(?:comparison|contacts|technology)$/.test(window.location.hash)
+      /^#(?:comparison|contacts|technology|ads)$/.test(window.location.hash)
     )
       document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
   }, [profileId]);
@@ -283,6 +296,50 @@ export function ProspectWorkspace({ id }: { id: string }) {
           </p>
         ))}
       </Panel>
+      {!!d.sponsoredAds?.length && (
+        <div id="ads">
+          <Panel title="Saved ad observations">
+            {d.sponsoredAds.map((ad, index) => (
+              <details key={ad.id} open={index === 0}>
+                <summary>
+                  {ad.location} ·{" "}
+                  <time dateTime={ad.checkedAt}>{dateLabel(ad.checkedAt)}</time>
+                </summary>
+                <dl>
+                  {ad.evidence.map((e, i) => {
+                    const url = safeHttp(e.url);
+                    const firstLink =
+                      url &&
+                      ad.evidence.findIndex((v) => v.url === e.url) === i;
+                    return (
+                      <div key={e.label + i}>
+                        <dt>
+                          <strong>{e.label}</strong>
+                        </dt>
+                        <dd>
+                          {e.detail}{" "}
+                          {firstLink && (
+                            <a
+                              href={url}
+                              target="_blank"
+                              rel="noreferrer sponsored"
+                            >
+                              {Object.hasOwn(adSourceLabels, e.label)
+                                ? adSourceLabels[e.label]
+                                : "View observation source"}{" "}
+                              ↗
+                            </a>
+                          )}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              </details>
+            ))}
+          </Panel>
+        </div>
+      )}
       <div id="contacts">
         <Panel title="Business contacts">
           <p className="wk-note">

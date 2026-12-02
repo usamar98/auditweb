@@ -1,0 +1,73 @@
+.ad-panels,
+.ad-result-list {
+  display: grid;
+  gap: 16px;
+}
+.ad-market-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(95px, 0.35fr);
+}
+.ad-panels .dc-search-heading .dc-compass {
+  flex-shrink: 0;
+}
+.ad-search-actions,
+.ad-result-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.ad-result-meta {
+  margin: 0;
+  color: var(--wk-muted);
+  font-size: 12px;
+}
+.ad-result-copy {
+  margin: 15px 0;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--wk-line);
+  font-size: 14px;
+}
+.ad-result-copy p {
+  margin: 5px 0;
+}
+.ad-result-report {
+  margin-block-start: 14px;
+  padding: 12px 14px;
+  background: var(--wk-soft);
+  border-radius: 6px;
+}
+.ad-result-report h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.ad-result-report p,
+.ad-result-report details {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.ad-result-report summary {
+  cursor: pointer;
+  color: var(--wk-green);
+}
+.ad-signal-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.ad-signal-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 2px 16px;
+}
+.ad-signal-list dt {
+  font-weight: 600;
+}
+.ad-signal-list dd {
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .ad-market-fields,
+  .ad-signal-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
