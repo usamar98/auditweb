@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Header, Footer } from "./marketing-shell";
 import { Faq, FinalCta, Workflow } from "./marketing-content";
 import { Pricing } from "./offer-cards";
-import type { OfferId } from "@/lib/pricing";
+import { formatOfferPrice, type OfferId } from "@/lib/pricing";
 import { ExampleGallery } from "./opportunity-demo";
 import { ContactForm } from "./free-tools";
 import { policies, publicPages } from "@/lib/pages";
@@ -89,7 +89,7 @@ export function PublicPage({
               items={[
                 [
                   "Will my lifetime purchase turn into a subscription?",
-                  "Your $199 payment keeps lifetime access after the offer closes. The $99 monthly subscription is a separate purchase for new customers from December 17, 2026.",
+                  `Your one-time ${formatOfferPrice("lifetime")} payment keeps lifetime access after the offer closes. New customers can subscribe for ${formatOfferPrice("monthly")} per month starting December 17, 2026.`,
                 ],
                 [
                   "What counts as a sales package?",

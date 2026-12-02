@@ -73,7 +73,7 @@ test("billing displays both priced cards and only enables the open offer", () =>
       ["Lifetime", "Monthly"],
     );
     assert.match($("article").eq(0).text(), /\$199 one-time/);
-    assert.match($("article").eq(1).text(), /\$99 \/ month/);
+    assert.match($("article").eq(1).text(), /\$199 \/ month/);
     assert.equal($("article button:enabled").length, 1);
     assert.equal(
       $("article:has(button:enabled) h3").text(),

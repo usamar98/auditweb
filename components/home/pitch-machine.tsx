@@ -25,7 +25,6 @@ import "./pitch-machine.css";
 type Side = "signals" | "pitches";
 interface Props {
   side: Side;
-  paused: boolean;
   onReport: (item: Sample) => void;
 }
 
@@ -301,7 +300,7 @@ function MobileComparison({ onReport }: { onReport: Props["onReport"] }) {
   );
 }
 
-export function PitchMachine({ side, onReport, paused }: Props) {
+export function PitchMachine({ side, onReport }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = frame.current;
@@ -326,7 +325,6 @@ export function PitchMachine({ side, onReport, paused }: Props) {
   return (
     <aside
       className={"pitch-machine pm-" + side}
-      data-paused={paused}
       aria-label={
         side === "signals" ? "Sample website signals" : "Sample pitch previews"
       }

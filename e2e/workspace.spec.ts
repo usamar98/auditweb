@@ -191,8 +191,8 @@ test("a new agency audits a website, edits a concept, publishes and revokes a pr
       .filter({
         has: page.getByRole("heading", { name: "Monthly", exact: true }),
       });
-    await expect(lifetime).toContainText("$199");
-    await expect(monthly).toContainText("$99");
+    await expect(lifetime).toContainText("$199 one-time");
+    await expect(monthly).toContainText("$199 / month");
     const open = getActiveOffer().id;
     await expect(
       (open === "lifetime" ? lifetime : monthly).getByRole("button"),

@@ -12,11 +12,22 @@ export const OFFERS = {
   monthly: {
     id: "monthly",
     name: "Monthly",
-    amountCents: 9900,
+    amountCents: 19900,
     mode: "subscription",
   },
 } as const;
 export type OfferId = keyof typeof OFFERS;
+
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  trailingZeroDisplay: "stripIfInteger",
+});
+
+export function formatOfferPrice(id: OfferId) {
+  return usd.format(OFFERS[id].amountCents / 100);
+}
+
 export function getActiveOffer(at: Date | number = Date.now()) {
   return Number(at) < LIFETIME_ENDS_AT_MS ? OFFERS.lifetime : OFFERS.monthly;
 }

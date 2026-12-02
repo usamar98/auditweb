@@ -1,7 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type Stripe from "stripe";
-import { getActiveOffer, LIFETIME_ENDS_AT_MS, OFFERS } from "../lib/pricing";
+import {
+  formatOfferPrice,
+  getActiveOffer,
+  LIFETIME_ENDS_AT_MS,
+  OFFERS,
+} from "../lib/pricing";
 import {
   checkoutSchema,
   checkoutParameters,
@@ -58,6 +63,8 @@ test("Karachi midnight switches offers exactly and retires former request shapes
   assert.equal(monthly.subscription_data?.metadata?.offer, "monthly");
 });
 test("only exact USD one-time and monthly Stripe prices pass validation", () => {
+  assert.equal(formatOfferPrice("lifetime"), "$199");
+  assert.equal(formatOfferPrice("monthly"), "$199");
   const base = {
     billing_scheme: "per_unit",
     active: true,
@@ -75,10 +82,16 @@ test("only exact USD one-time and monthly Stripe prices pass validation", () => 
   assert.throws(() => verifyOfferPrice("monthly", base as Stripe.Price));
   const monthly = {
     ...base,
-    unit_amount: 9900,
     recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
   };
   verifyOfferPrice("monthly", monthly as Stripe.Price);
+  assert.throws(() => verifyOfferPrice("lifetime", monthly as Stripe.Price));
+  assert.throws(() =>
+    verifyOfferPrice("monthly", {
+      ...monthly,
+      unit_amount: 9900,
+    } as Stripe.Price),
+  );
   assert.throws(() =>
     verifyOfferPrice("monthly", {
       ...monthly,
@@ -176,7 +189,13 @@ test("existing recurring subscriptions keep entitlements and newly issued retire
     legacySalesEndedAt: 1000,
   };
   const account = { workspace_id: "wid", subscription_id: "existing" };
-  const sub = (id: string, created: number, price: string, offer?: string) =>
+  const sub = (
+    id: string,
+    created: number,
+    price: string,
+    offer?: string,
+    amountCents: number = OFFERS.monthly.amountCents,
+  ) =>
     ({
       id,
       created,
@@ -187,7 +206,7 @@ test("existing recurring subscriptions keep entitlements and newly issued retire
             quantity: 1,
             price: {
               id: price,
-              unit_amount: OFFERS.monthly.amountCents,
+              unit_amount: amountCents,
               currency: "usd",
               recurring: { interval: "month", interval_count: 1 },
             },
@@ -196,7 +215,11 @@ test("existing recurring subscriptions keep entitlements and newly issued retire
       },
     }) as unknown as Stripe.Subscription;
   assert.equal(
-    subscriptionEligibility(sub("existing", 500, "old_pro"), account, state),
+    subscriptionEligibility(
+      sub("existing", 500, "old_pro", undefined, 9900),
+      account,
+      state,
+    ),
     "professional",
   );
   assert.equal(
@@ -218,6 +241,22 @@ test("existing recurring subscriptions keep entitlements and newly issued retire
       state,
     ),
     "agency",
+  );
+  assert.equal(
+    subscriptionEligibility(
+      sub("monthly", cutoff, "current_monthly", "monthly", 9900),
+      account,
+      state,
+    ),
+    "retired",
+  );
+  assert.equal(
+    subscriptionEligibility(
+      sub("monthly", cutoff, "obsolete_price", "monthly", 19900),
+      account,
+      state,
+    ),
+    "retired",
   );
   assert.equal(
     subscriptionEligibility(

@@ -10,7 +10,7 @@ Measure actual charges in staging before committing production quotas. The follo
 | Discovery share | $0.15 |
 | Total assumed variable cost | $0.25 |
 
-Both paid offers include 60 packages per month. At full usage the assumed variable cost is $15 per active month. A $99 monthly subscription leaves $84 before processing fees, fixed costs, taxes, monitoring, support and refunds. A $199 lifetime purchase brings in revenue once. At the same usage rate, roughly 13.3 months of variable costs consume that payment.
+Both paid offers include 60 packages per month. At full usage the assumed variable cost is $15 per active month. A $199 monthly subscription leaves $184 before processing fees, fixed costs, taxes, monitoring, support and refunds. A $199 lifetime purchase brings in revenue once. At the same usage rate, roughly 13.3 months of variable costs consume that payment.
 
 Replace each assumption with invoices and worker timing. Divide hosting and database fixed costs by active paying accounts, include discovery minimums and failed-job retries, then subtract processor fees and support. The break-even variable cost per package is (net monthly revenue minus other per-account costs) divided by packages actually consumed. Estimate monitoring separately using monitored domains × runs per month × cost per run.
 

@@ -71,7 +71,6 @@ html[data-theme="dark"] .launch-home {
 .launch-button,
 .launch-kicker,
 .launch-icon-button,
-.launch-motion,
 .launch-text-link,
 .launch-hero-tag {
   display: flex;
@@ -102,8 +101,7 @@ html[data-theme="dark"] .launch-home {
   height: 34px;
   border-radius: 50%;
 }
-.launch-icon-button:hover,
-.launch-motion:hover {
+.launch-icon-button:hover {
   background: var(--pale);
 }
 .launch-menu,
@@ -278,6 +276,8 @@ html[data-theme="dark"] .launch-theme svg:nth-child(2) {
   background: var(--sage);
   border-radius: 7px;
   font-weight: 570;
+}
+.launch-hero[data-motion="running"] .launch-service span {
   animation: launch-arrive 0.3s ease-out;
 }
 @keyframes launch-arrive {
@@ -320,15 +320,6 @@ html[data-theme="dark"] .launch-theme svg:nth-child(2) {
   height: 2px;
   border-radius: 50%;
   background: currentColor;
-}
-.launch-motion {
-  margin-top: 17px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 5px 9px;
-  gap: 5px;
-  color: var(--muted);
-  font: 500 10px/1.3 var(--mono);
 }
 .launch-home .launch-center-head h2,
 .launch-home .launch-questions h2,
@@ -712,9 +703,6 @@ html[data-theme="dark"] .launch-theme svg:nth-child(2) {
   .launch-trial {
     margin-top: 11px;
   }
-  .launch-motion {
-    margin-top: 10px;
-  }
   .launch-countdown {
     flex-wrap: wrap;
     gap: 8px;
@@ -772,7 +760,7 @@ html[data-theme="dark"] .launch-theme svg:nth-child(2) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .launch-service span {
+  .launch-hero[data-motion="running"] .launch-service span {
     animation: none;
   }
   .launch-button {

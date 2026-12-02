@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -13,12 +13,11 @@ import {
   FileSearch,
   Minus,
   MousePointer2,
-  Pause,
-  Play,
   Plus,
 } from "lucide-react";
 import { type Sample } from "@/lib/marketing";
 import {
+  formatOfferPrice,
   LIFETIME_ENDS_AT,
   LIFETIME_ENDS_AT_MS,
   type OfferId,
@@ -35,34 +34,50 @@ const services = [
   { label: "local SEO", icon: Compass },
   { label: "conversion fixes", icon: MousePointer2 },
 ];
-const motionQuery = "(prefers-reduced-motion: reduce)";
-function subscribeMotion(notify: () => void) {
-  const media = window.matchMedia(motionQuery);
-  media.addEventListener("change", notify);
-  return () => media.removeEventListener("change", notify);
-}
 function Hero({ onReport }: { onReport: (item: Sample) => void }) {
-  const reduced = useSyncExternalStore(
-    subscribeMotion,
-    () => window.matchMedia(motionQuery).matches,
-    () => false,
-  );
-  const [preference, setPreference] = useState<boolean | null>(null);
+  const hero = useRef<HTMLElement>(null);
+  const [running, setRunning] = useState(false);
   const [service, setService] = useState(0);
-  const paused = preference ?? reduced;
+
   useEffect(() => {
-    if (paused) return;
+    const node = hero.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let inView = false;
+    const update = () =>
+      setRunning(inView && !document.hidden && !preference.matches);
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      update();
+    });
+    observer.observe(node);
+    document.addEventListener("visibilitychange", update);
+    preference.addEventListener("change", update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+      preference.removeEventListener("change", update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!running) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden) setService((i) => (i + 1) % services.length);
+      setService((i) => (i + 1) % services.length);
     }, 4400);
     return () => window.clearInterval(timer);
-  }, [paused]);
+  }, [running]);
   const { label, icon: Icon } = services[service];
   return (
-    <section className="launch-hero" aria-labelledby="launch-title">
+    <section
+      ref={hero}
+      className="launch-hero"
+      aria-labelledby="launch-title"
+      data-motion={running ? "running" : "paused"}
+    >
       <div className="launch-hero-grid">
         <div className="launch-wing launch-wing-left">
-          <PitchMachine side="signals" paused={paused} onReport={onReport} />
+          <PitchMachine side="signals" onReport={onReport} />
         </div>
         <div className="launch-lead">
           <div className="launch-hero-tag">
@@ -95,18 +110,9 @@ function Hero({ onReport }: { onReport: (item: Sample) => void }) {
           <div className="launch-trial">
             <Check size={14} /> First limited audit free <i /> No credit card
           </div>
-          <button
-            type="button"
-            className="launch-motion"
-            aria-label={paused ? "Play hero motion" : "Pause hero motion"}
-            onClick={() => setPreference(!paused)}
-          >
-            {paused ? <Play size={11} /> : <Pause size={11} />}{" "}
-            {paused ? "Play" : "Pause"} motion
-          </button>
         </div>
         <div className="launch-wing launch-wing-right">
-          <PitchMachine side="pitches" paused={paused} onReport={onReport} />
+          <PitchMachine side="pitches" onReport={onReport} />
         </div>
       </div>
     </section>
@@ -166,7 +172,7 @@ const faq = [
   ],
   [
     "How do the lifetime and monthly offers work?",
-    "Lifetime access costs $199 once through December 16, 2026, Pakistan time. The $99 monthly subscription opens December 17. Both include 60 packages per month. Lifetime buyers keep their access when the offer ends.",
+    `Lifetime access costs ${formatOfferPrice("lifetime")} once through December 16, 2026, Pakistan time. Monthly access opens December 17 at ${formatOfferPrice("monthly")} per month. Both include 60 packages per month. Lifetime buyers keep their access when the offer ends.`,
   ],
   [
     "Does PitchAudit contact prospects for me?",

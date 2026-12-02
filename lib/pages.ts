@@ -1,3 +1,5 @@
+import { formatOfferPrice } from "./pricing";
+
 export const publicPages: Record<
   string,
   { title: string; description: string }
@@ -5,7 +7,7 @@ export const publicPages: Record<
   pricing: {
     title: "One workspace. Two ways in",
     description:
-      "Get the complete agency workspace for $199 once through December 16, 2026, or $99 per month from December 17. Both include 60 prospect sales packages each month.",
+      `Get the complete agency workspace for ${formatOfferPrice("lifetime")} once through December 16, 2026, or ${formatOfferPrice("monthly")} per month from December 17. Both include 60 prospect sales packages each month.`,
   },
   features: {
     title: "Evidence for every pitch",
@@ -85,7 +87,7 @@ export const policies: Record<string, string[][]> = {
     ],
     [
       "Plans and billing",
-      "Lifetime access costs $199 once and stays active after the offer closes. Monthly access costs $99 per month and renews until canceled through the billing portal. Your checkout shows the term and price before payment.",
+      `Lifetime access costs ${formatOfferPrice("lifetime")} once and stays active after the offer closes. Monthly access costs ${formatOfferPrice("monthly")} per month and renews until canceled through the billing portal. Your checkout shows the term and price before payment.`,
     ],
   ],
   "refund-policy": [

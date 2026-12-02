@@ -62,7 +62,7 @@
     transform: translateY(-50%);
   }
 }
-.pitch-machine[data-paused="true"] .pm-track,
+.launch-hero[data-motion="paused"] .pm-track,
 .pm-frame:focus-within .pm-track {
   animation-play-state: paused;
 }

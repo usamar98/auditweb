@@ -58,18 +58,55 @@ test("opportunity map, sample proposal and filtered market", async ({
     ),
   ).toBe(true);
 });
-test("homepage navigation, motion, FAQ and theme controls work", async ({
+test("hero motion runs automatically in view and respects reduced motion", async ({
+  page,
+  isMobile,
+}) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const hero = page.locator(".launch-hero");
+  const service = hero.locator(".launch-service span");
+  const track = hero.locator(".pm-track").first();
+  await expect(
+    hero.getByRole("button", { name: /(?:pause|play).*motion/i }),
+  ).toHaveCount(0);
+  await expect(hero).toHaveAttribute("data-motion", "running");
+  if (!isMobile) {
+    const transform = () =>
+      track.evaluate((node) => getComputedStyle(node).transform);
+    const firstPosition = await transform();
+    await expect.poll(transform).not.toBe(firstPosition);
+  }
+  const initial = await service.innerText();
+  await page.clock.fastForward(4500);
+  await expect(service).not.toHaveText(initial);
+
+  await page.locator("#pricing").scrollIntoViewIfNeeded();
+  await expect(hero).toHaveAttribute("data-motion", "paused");
+  if (!isMobile)
+    await expect(track).toHaveCSS("animation-play-state", "paused");
+  const offscreen = await service.innerText();
+  await page.clock.fastForward(4500);
+  await expect(service).toHaveText(offscreen);
+  await hero.scrollIntoViewIfNeeded();
+  await expect(hero).toHaveAttribute("data-motion", "running");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(hero).toHaveAttribute("data-motion", "paused");
+  await expect(track).toHaveCSS("animation-name", "none");
+  await expect(service).toHaveCSS("animation-name", "none");
+  const reduced = await service.innerText();
+  await page.clock.fastForward(4500);
+  await expect(service).toHaveText(reduced);
+});
+test("homepage navigation, FAQ and theme controls work", async ({
   page,
   isMobile,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const header = page.locator(".launch-header");
-  await expect(
-    page.getByRole("button", { name: "Play hero motion" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Play hero motion" }).click();
-  await page.getByRole("button", { name: "Pause hero motion" }).click();
   await header.getByRole("button", { name: "Switch color theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   if (isMobile) {
@@ -100,8 +137,12 @@ test("pricing switches at midnight in Pakistan with the page open", async ({
   await page.goto("/pricing");
   const lifetime = page.locator('[data-offer="lifetime"]');
   const monthly = page.locator('[data-offer="monthly"]');
-  await expect(lifetime).toContainText("$199");
-  await expect(monthly).toContainText("$99");
+  await expect(lifetime.locator(".offer-price")).toHaveText(
+    /\$199\s*USD · once/,
+  );
+  await expect(monthly.locator(".offer-price")).toHaveText(
+    /\$199\s*USD \/ month/,
+  );
   await expect(lifetime.getByRole("link")).toHaveAttribute(
     "href",
     "/register?offer=lifetime",
