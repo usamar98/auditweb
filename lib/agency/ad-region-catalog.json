@@ -1,0 +1,4755 @@
+{
+  "AD": {
+    "name": "Andorra",
+    "locationCode": 2020,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Andorra la Vella": 9075384,
+          "Canillo": 9075379,
+          "Encamp": 9075380,
+          "Escaldes-Engordany": 9075383,
+          "La Massana": 9075381,
+          "Ordino": 9075382,
+          "Sant Julia de Loria": 9075385
+        }
+      }
+    ]
+  },
+  "AE": {
+    "name": "United Arab Emirates",
+    "locationCode": 2784,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Abu Dhabi": 9041082,
+          "Ajman": 9047096,
+          "Dubai": 9041083,
+          "Emirate of Umm Al Quwain": 9047100,
+          "Fujairah": 9047097,
+          "Ras Al Khaimah": 9047098,
+          "Sharjah": 9047099
+        }
+      }
+    ]
+  },
+  "AF": {
+    "name": "Afghanistan",
+    "locationCode": 2004,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Badakhshan": 9075409,
+          "Baghlan": 9075408,
+          "Balkh": 9075399,
+          "Bamyan": 9075402,
+          "Daykundi": 9242431,
+          "Farah": 9075389,
+          "Faryab": 9075401,
+          "Ghazni": 9075398,
+          "Ghor": 9075395,
+          "Helmand": 9075390,
+          "Herat": 9075396,
+          "Jowzjan": 9075386,
+          "Kabul": 9075393,
+          "Kandahar": 9075404,
+          "Kapisa": 9255607,
+          "Khost": 9075388,
+          "Kunar": 9251812,
+          "Kunduz": 9075405,
+          "Laghman": 9075411,
+          "Logar": 9075397,
+          "Nangarhar": 9075400,
+          "Nimruz": 9075391,
+          "Paktia": 9075410,
+          "Paktika": 9075387,
+          "Parwan": 9075406,
+          "Samangan": 9075407,
+          "Sar-e Pol": 9075394,
+          "Takhar": 9075403,
+          "Wardak": 9075392,
+          "Zabul": 9075412
+        }
+      }
+    ]
+  },
+  "AG": {
+    "name": "Antigua and Barbuda",
+    "locationCode": 2028,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Barbuda": 9261490,
+          "Saint George": 9075415,
+          "Saint John": 9075418,
+          "Saint Mary": 9075416,
+          "Saint Paul": 9075414,
+          "Saint Peter": 9075413,
+          "Saint Philip": 9075417
+        }
+      }
+    ]
+  },
+  "AL": {
+    "name": "Albania",
+    "locationCode": 2008,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Berat County": 9069991,
+          "Diber County": 9075420,
+          "Durres County": 9069994,
+          "Elbasan County": 9069990,
+          "Fier County": 9069993,
+          "Gjirokaster County": 9069995,
+          "Korce County": 9069989,
+          "Kukes County": 9075422,
+          "Lezhe County": 9075421,
+          "Shkoder County": 9075419,
+          "Tirana County": 9069992,
+          "Vlore County": 9070407
+        }
+      }
+    ]
+  },
+  "AM": {
+    "name": "Armenia",
+    "locationCode": 2051,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Aragatsotn Province": 9070059,
+          "Ararat Province": 9070055,
+          "Armavir Province": 9070052,
+          "Gegharkunik Province": 9070057,
+          "Kotayk Province": 9070054,
+          "Lori Province": 9070049,
+          "Shirak Province": 9070058,
+          "Syunik Province": 9070050,
+          "Tavush Province": 9070051,
+          "Vayots Dzor Province": 9070056
+        }
+      }
+    ]
+  },
+  "AO": {
+    "name": "Angola",
+    "locationCode": 2024,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Bengo Province": 9070094,
+          "Benguela Province": 9070090,
+          "Bie Province": 9070099,
+          "Cabinda Province": 9070100,
+          "Cuando Cubango Province": 9070091,
+          "Cuanza Norte Province": 9070101,
+          "Cuanza Sul Province": 9070433,
+          "Cunene Province": 9070432,
+          "Huambo Province": 9070102,
+          "Huila Province": 9070097,
+          "Luanda Province": 9070431,
+          "Lunda Norte Province": 9070430,
+          "Lunda Sul Province": 9070096,
+          "Malanje Province": 9075423,
+          "Moxico Province": 9070092,
+          "Namibe Province": 9070098,
+          "Uige Province": 9070093,
+          "Zaire Province": 9070095
+        }
+      }
+    ]
+  },
+  "AR": {
+    "name": "Argentina",
+    "locationCode": 2032,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Buenos Aires": 20010,
+          "Buenos Aires Province": 20009,
+          "Catamarca Province": 20015,
+          "Chaco Province": 20013,
+          "Chubut Province": 20023,
+          "Cordoba Province": 20026,
+          "Corrientes Province": 20025,
+          "Entre Rios Province": 20011,
+          "Formosa Province": 21299,
+          "Jujuy Province": 20027,
+          "La Pampa Province": 20016,
+          "La Rioja Province": 20012,
+          "Mendoza Province": 20017,
+          "Misiones Province": 20018,
+          "Neuquen Province": 20019,
+          "Rio Negro Province": 20020,
+          "Salta Province": 20008,
+          "San Juan Province": 20014,
+          "San Luis Province": 21297,
+          "Santa Cruz Province": 20028,
+          "Santa Fe Province": 20021,
+          "Santiago del Estero Province": 21298,
+          "Tierra del Fuego Province": 20024,
+          "Tucuman Province": 20022
+        }
+      }
+    ]
+  },
+  "AT": {
+    "name": "Austria",
+    "locationCode": 2040,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Burgenland": 20042,
+          "Carinthia": 20043,
+          "Lower Austria": 20044,
+          "Salzburg": 20046,
+          "Styria": 20047,
+          "Tyrol": 20048,
+          "Upper Austria": 20045,
+          "Vienna": 20050,
+          "Vorarlberg": 20049
+        }
+      }
+    ]
+  },
+  "AU": {
+    "name": "Australia",
+    "locationCode": 2036,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Australian Capital Territory": 20034,
+          "Jervis Bay Territory": 9069528,
+          "New South Wales": 20035,
+          "Northern Territory": 20036,
+          "Queensland": 20037,
+          "South Australia": 20038,
+          "Tasmania": 20039,
+          "Victoria": 20040,
+          "Western Australia": 20041
+        }
+      }
+    ]
+  },
+  "AZ": {
+    "name": "Azerbaijan",
+    "locationCode": 2031,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Nakhchivan Autonomous Republic": 9070386
+        }
+      }
+    ]
+  },
+  "BA": {
+    "name": "Bosnia and Herzegovina",
+    "locationCode": 2070,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Federation of Bosnia and Herzegovina": 20078,
+          "Republika Srpska": 20079
+        }
+      }
+    ]
+  },
+  "BB": {
+    "name": "Barbados",
+    "locationCode": 2052,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Christ Church": 9070110,
+          "Saint Andrew": 9070106,
+          "Saint George": 9070103,
+          "Saint John": 9070107,
+          "Saint Joseph": 9070105,
+          "Saint Lucy": 9070108,
+          "Saint Peter": 9070104,
+          "Saint Philip": 9070109,
+          "Saint Thomas": 9070434
+        }
+      }
+    ]
+  },
+  "BD": {
+    "name": "Bangladesh",
+    "locationCode": 2050,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Barisal Division": 9069793,
+          "Chittagong Division": 9070359,
+          "Dhaka Division": 9070356,
+          "Khulna Division": 9070358,
+          "Mymensingh Division": 9073536,
+          "Rajshahi Division": 9069792,
+          "Rangpur Division": 9070357,
+          "Sylhet Division": 9069794
+        }
+      }
+    ]
+  },
+  "BE": {
+    "name": "Belgium",
+    "locationCode": 2056,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Brussels": 20052,
+          "Flanders": 9069523,
+          "Wallonia": 9069524
+        }
+      }
+    ]
+  },
+  "BF": {
+    "name": "Burkina Faso",
+    "locationCode": 2854,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Boucle du Mouhoun Region": 9070248,
+          "Cascades Region": 9070250,
+          "Centre Region": 9070247,
+          "Centre-Est Region": 9070254,
+          "Centre-Nord Region": 9075429,
+          "Centre-Ouest Region": 9070251,
+          "Centre-Sud Region": 9075427,
+          "Est Region": 9070255,
+          "Hauts-Bassins Region": 9070249,
+          "Nord Region": 9070252,
+          "Plateau-Central Region": 9075428,
+          "Sahel Region": 9070253,
+          "Sud-Ouest Region": 9070246
+        }
+      }
+    ]
+  },
+  "BG": {
+    "name": "Bulgaria",
+    "locationCode": 2100,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Blagoevgrad Province": 9040105,
+          "Burgas": 9040121,
+          "Dobrich Province": 9040115,
+          "Gabrovo": 9040125,
+          "Jambol": 9040122,
+          "Lovech": 9040133,
+          "Montana Province": 9040146,
+          "Pazardzhik": 9040108,
+          "Pernik": 9040101,
+          "Razgrad": 9040140,
+          "Shumen Province": 9040116,
+          "Silistra": 9040142,
+          "Sliven Province": 9040119,
+          "Smoljan": 9040106,
+          "Sofia City Province": 9047101,
+          "Stara Zagora": 9040123,
+          "Varna": 9040118,
+          "Vidin": 9040145,
+          "Vratsa": 9040131
+        }
+      }
+    ]
+  },
+  "BH": {
+    "name": "Bahrain",
+    "locationCode": 2048,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Capital Governorate": 9069830,
+          "Central Governorate": 9069833,
+          "Muharraq Governorate": 9069832,
+          "Northern Governorate": 9069831,
+          "Southern Governorate": 9069829
+        }
+      }
+    ]
+  },
+  "BI": {
+    "name": "Burundi",
+    "locationCode": 2108,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Bubanza": 9248993,
+          "Bujumbura Mairie": 9075430,
+          "Bujumbura Rural": 9247214,
+          "Bururi": 9234831,
+          "Cibitoke": 9253535,
+          "Gitega": 9258195,
+          "Kayanza": 9225304,
+          "Kirundo": 9260095,
+          "Makamba": 9223516,
+          "Muramvya": 9224914,
+          "Muyinga": 9254507,
+          "Ngozi": 9228516,
+          "Rutana": 9241951,
+          "Ruyigi": 9253770
+        }
+      }
+    ]
+  },
+  "BJ": {
+    "name": "Benin",
+    "locationCode": 2204,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Alibori Department": 9075431,
+          "Atakora Department": 9070233,
+          "Atlantique Department": 9070232,
+          "Borgou Department": 9075433,
+          "Collines Department": 9070229,
+          "Donga Department": 9070235,
+          "Kouffo Department": 9070234,
+          "Littoral Department": 9070230,
+          "Mono Department": 9075432,
+          "Oueme Department": 9070231,
+          "Plateau Department": 9070236,
+          "Zou Department": 9070228
+        }
+      }
+    ]
+  },
+  "BO": {
+    "name": "Bolivia",
+    "locationCode": 2068,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Beni Department": 9069869,
+          "Chuquisaca Department": 9069870,
+          "Cochabamba Department": 20083,
+          "La Paz Department": 20084,
+          "Oruro Department": 9069872,
+          "Pando Department": 9069871,
+          "Potosi Department": 9069868,
+          "Santa Cruz Department": 20085,
+          "Tarija Department": 9075434
+        }
+      }
+    ]
+  },
+  "BR": {
+    "name": "Brazil",
+    "locationCode": 2076,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Ceara": 20089,
+          "Federal District": 20090,
+          "State of Acre": 21232,
+          "State of Alagoas": 20086,
+          "State of Amapa": 21226,
+          "State of Amazonas": 20087,
+          "State of Bahia": 20088,
+          "State of Espirito Santo": 20091,
+          "State of Goias": 20092,
+          "State of Maranhao": 20093,
+          "State of Mato Grosso": 20096,
+          "State of Mato Grosso do Sul": 20095,
+          "State of Minas Gerais": 20094,
+          "State of Para": 20097,
+          "State of Paraiba": 20098,
+          "State of Parana": 20101,
+          "State of Pernambuco": 20099,
+          "State of Piaui": 20100,
+          "State of Rio Grande do Norte": 20103,
+          "State of Rio Grande do Sul": 20104,
+          "State of Rio de Janeiro": 20102,
+          "State of Rondonia": 21227,
+          "State of Roraima": 21228,
+          "State of Santa Catarina": 20105,
+          "State of Sao Paulo": 20106,
+          "State of Sergipe": 21229,
+          "State of Tocantins": 21230
+        }
+      }
+    ]
+  },
+  "CA": {
+    "name": "Canada",
+    "locationCode": 2124,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Alberta": 20113,
+          "British Columbia": 20114,
+          "Manitoba": 20115,
+          "New Brunswick": 20116,
+          "Newfoundland and Labrador": 20117,
+          "Northwest Territories": 20119,
+          "Nova Scotia": 20118,
+          "Nunavut": 20120,
+          "Ontario": 20121,
+          "Prince Edward Island": 20122,
+          "Quebec": 20123,
+          "Saskatchewan": 20124,
+          "Yukon": 20125
+        }
+      }
+    ]
+  },
+  "CD": {
+    "name": "Democratic Republic of the Congo",
+    "locationCode": 2180,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Bas-Uele": 9240419,
+          "Haut-Katanga": 9226556,
+          "Ituri": 9251485,
+          "Kamonia": 9251796,
+          "Kongo Central": 9253957,
+          "Lubudi": 9252171,
+          "Mai-Ndombe": 9239328,
+          "Maniema": 9230302,
+          "Mongala": 9249005,
+          "Mweka": 9240236,
+          "Nord-Ubangi": 9227372,
+          "North-Kivu": 9262668,
+          "South-Kivu": 9260592,
+          "Sud-Ubangi": 9224851,
+          "Tanganyika": 9241898,
+          "Watsa": 9259876
+        }
+      }
+    ]
+  },
+  "CF": {
+    "name": "Central African Republic",
+    "locationCode": 2140,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Mambere-Kadei": 9229208,
+          "Nana-Mambere": 9075458,
+          "Ombella-M'Poko": 9075459,
+          "Ouaka": 9247281,
+          "Ouham": 9226211,
+          "Ouham-Pende": 9231929,
+          "Vakaga": 9239632
+        }
+      }
+    ]
+  },
+  "CG": {
+    "name": "Republic of the Congo",
+    "locationCode": 2178,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Bouenza": 9233488,
+          "Cuvette": 9259863,
+          "Cuvette-Ouest": 9260499,
+          "Kouilou": 9075463,
+          "Lekoumou": 9075461,
+          "Likouala": 9075462,
+          "Niari": 9229095,
+          "Plateaux": 9223145,
+          "Pointe Noire": 9256278,
+          "Pool": 9229861,
+          "Sangha": 9234608
+        }
+      }
+    ]
+  },
+  "CH": {
+    "name": "Switzerland",
+    "locationCode": 2756,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Aargau": 20126,
+          "Appenzell Ausserrhoden": 20128,
+          "Appenzell Innerrhoden": 20127,
+          "Basel City": 20131,
+          "Basel-Landschaft": 20130,
+          "Canton of Bern": 20129,
+          "Fribourg": 20132,
+          "Geneva": 20133,
+          "Glarus": 20134,
+          "Grisons": 20135,
+          "Jura": 20136,
+          "Lucerne": 20137,
+          "Neuchatel": 20138,
+          "Nidwalden": 20139,
+          "Obwalden": 20140,
+          "Schaffhausen": 20142,
+          "Schwyz": 20144,
+          "Solothurn": 20143,
+          "St. Gallen": 20141,
+          "Thurgau": 20145,
+          "Ticino": 20146,
+          "Uri": 20147,
+          "Valais": 20149,
+          "Vaud": 20148,
+          "Zug": 20150,
+          "Zurich": 20151
+        }
+      }
+    ]
+  },
+  "CI": {
+    "name": "Cote d'Ivoire",
+    "locationCode": 2384,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Bafing": 9239166,
+          "Moronou": 9238599
+        }
+      }
+    ]
+  },
+  "CL": {
+    "name": "Chile",
+    "locationCode": 2152,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Antofagasta": 20152,
+          "Araucania": 20153,
+          "Arica y Parinacota": 9047103,
+          "Atacama": 9047104,
+          "Aysen": 9047102,
+          "Bio Bio": 20154,
+          "Coquimbo": 20155,
+          "Los Lagos": 20157,
+          "Los Rios": 9047105,
+          "Magallanes and Chilean Antarctica": 20158,
+          "Maule": 20159,
+          "Nuble": 9099772,
+          "O'Higgins": 20156,
+          "Santiago Metropolitan Region": 20160,
+          "Tarapaca": 20161,
+          "Valparaiso": 20162
+        }
+      }
+    ]
+  },
+  "CM": {
+    "name": "Cameroon",
+    "locationCode": 2120,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Adamawa Region": 9075465,
+          "Centre Region": 9070075,
+          "East Region": 9070074,
+          "Far North Region": 9070426,
+          "Littoral Region": 9070073,
+          "North Region": 9070078,
+          "Northwest Region": 9070077,
+          "South Region": 9070079,
+          "Southwest Region": 9070076,
+          "West Region": 9070072
+        }
+      }
+    ]
+  },
+  "CN": {
+    "name": "China",
+    "locationCode": 2156,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Anhui": 20174,
+          "Beijing": 20163,
+          "Chongqing": 20184,
+          "Fujian": 20175,
+          "Gansu": 20190,
+          "Guangdong Province": 20181,
+          "Guangxi": 20182,
+          "Guizhou": 20186,
+          "Hainan": 20183,
+          "Hebei": 20165,
+          "Heilongjiang": 20170,
+          "Henan": 20178,
+          "Hubei": 20179,
+          "Hunan": 20180,
+          "Inner Mongolia": 20167,
+          "Jiangsu": 20172,
+          "Jiangxi": 20176,
+          "Jilin": 20169,
+          "Liaoning": 20168,
+          "Ningxia": 20192,
+          "Qinghai": 20191,
+          "Shaanxi": 20189,
+          "Shandong": 20177,
+          "Shanghai": 20171,
+          "Shanxi": 20166,
+          "Sichuan": 20185,
+          "Tianjin": 20164,
+          "Tibet": 20188,
+          "Xinjiang": 20193,
+          "Yunnan": 20187,
+          "Zhejiang": 20173
+        }
+      }
+    ]
+  },
+  "CO": {
+    "name": "Colombia",
+    "locationCode": 2170,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Amazonas": 21506,
+          "Antioquia": 20198,
+          "Arauca": 21507,
+          "Atlantico": 20199,
+          "Bogota": 20203,
+          "Bolivar": 20200,
+          "Boyaca": 21508,
+          "Caldas": 20201,
+          "Caqueta": 21509,
+          "Casanare": 21510,
+          "Cauca": 21511,
+          "Cesar": 21512,
+          "Choco": 21513,
+          "Cordoba": 21514,
+          "Cundinamarca": 20202,
+          "Guainia": 21515,
+          "Guaviare": 21516,
+          "Huila": 20204,
+          "La Guajira": 21517,
+          "Magdalena": 21290,
+          "Meta": 20205,
+          "Narino": 20206,
+          "North Santander": 21518,
+          "Putumayo": 20207,
+          "Quindio": 21519,
+          "Risaralda": 20208,
+          "San Andres and Providencia": 21520,
+          "Santander": 20209,
+          "Sucre": 21521,
+          "Tolima": 20210,
+          "Valle del Cauca": 20211,
+          "Vaupes": 21522,
+          "Vichada": 21523
+        }
+      }
+    ]
+  },
+  "CR": {
+    "name": "Costa Rica",
+    "locationCode": 2188,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Alajuela Province": 9070299,
+          "Cartago Province": 9070294,
+          "Guanacaste Province": 9070297,
+          "Heredia Province": 9075466,
+          "Limon Province": 9070295,
+          "Puntarenas Province": 9070298,
+          "San Jose Province": 9070296
+        }
+      }
+    ]
+  },
+  "CZ": {
+    "name": "Czechia",
+    "locationCode": 2203,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Central Bohemian Region": 21494,
+          "Hradec Kralove Region": 21495,
+          "Karlovy Vary Region": 21496,
+          "Liberec Region": 21497,
+          "Moravian-Silesian Region": 21498,
+          "Olomouc Region": 21499,
+          "Pardubice Region": 21500,
+          "Plzen Region": 21501,
+          "Prague": 21502,
+          "South Bohemian Region": 20218,
+          "South Moravian Region": 20219,
+          "Usti nad Labem Region": 21503,
+          "Vysocina Region": 21504,
+          "Zlin Region": 21505
+        }
+      }
+    ]
+  },
+  "DE": {
+    "name": "Germany",
+    "locationCode": 2276,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Baden-Wurttemberg": 20228,
+          "Bavaria": 20229,
+          "Berlin": 20226,
+          "Brandenburg": 20227,
+          "Bremen": 20230,
+          "Hamburg": 20232,
+          "Hessen": 20231,
+          "Lower Saxony": 20234,
+          "Mecklenburg-Vorpommern": 20233,
+          "North Rhine-Westphalia": 20235,
+          "Rhineland-Palatinate": 20236,
+          "Saarland": 20238,
+          "Saxony": 20239,
+          "Saxony-Anhalt": 20240,
+          "Schleswig-Holstein": 20237,
+          "Thuringia": 20241
+        }
+      }
+    ]
+  },
+  "DJ": {
+    "name": "Djibouti",
+    "locationCode": 2262,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Ali Sabieh": 9232483,
+          "Arta": 9075482,
+          "Dikhil": 9236538,
+          "Djibouti": 9075483,
+          "Tadjourah": 9224315
+        }
+      }
+    ]
+  },
+  "DK": {
+    "name": "Denmark",
+    "locationCode": 2208,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Capital Region of Denmark": 20243,
+          "Central Denmark Region": 20254,
+          "North Denmark Region": 20256,
+          "Region Zealand": 20245,
+          "Region of Southern Denmark": 20252
+        }
+      }
+    ]
+  },
+  "DM": {
+    "name": "Dominica",
+    "locationCode": 2212,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Saint Andrew Parish": 9226892,
+          "Saint David Parish": 9251991,
+          "Saint Joseph Parish": 9262381,
+          "Saint Luke Parish": 9254282,
+          "Saint Mark Parish": 9247201,
+          "Saint Patrick Parish": 9253556
+        }
+      }
+    ]
+  },
+  "DO": {
+    "name": "Dominican Republic",
+    "locationCode": 2214,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Azua Province": 9069782,
+          "Baoruco Province": 9069757,
+          "Barahona Province": 9069769,
+          "Dajabon Province": 9069775,
+          "Distrito Nacional": 9069760,
+          "Duarte Province": 9069753,
+          "El Seibo Province": 9069778,
+          "Elias Pina Province": 9069781,
+          "Espaillat Province": 9069767,
+          "Hato Mayor Province": 9069779,
+          "Hermanas Mirabal Province": 9069762,
+          "Independencia Province": 9069761,
+          "La Altagracia Province": 9075488,
+          "La Romana Province": 9069773,
+          "La Vega Province": 9069756,
+          "Maria Trinidad Sanchez Province": 9069777,
+          "Monsenor Nouel Province": 9075487,
+          "Monte Cristi Province": 9069759,
+          "Monte Plata Province": 9069774,
+          "Pedernales Province": 9069765,
+          "Peravia Province": 9069776,
+          "Puerto Plata Province": 9069763,
+          "Samana Province": 9069766,
+          "San Cristobal Province": 9069771,
+          "San Jose de Ocoa Province": 9069768,
+          "San Juan Province": 9069755,
+          "San Pedro de Macoris Province": 9069754,
+          "Sanchez Ramirez Province": 9069758,
+          "Santiago Province": 9069764,
+          "Santiago Rodriguez Province": 9069770,
+          "Santo Domingo Province": 9069772,
+          "Valverde Province": 9069780
+        }
+      }
+    ]
+  },
+  "DZ": {
+    "name": "Algeria",
+    "locationCode": 2012,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Adrar Province": 9069694,
+          "Ain Defla Province": 9069682,
+          "Ain Temouchent Province": 9069691,
+          "Algiers Province": 9069716,
+          "Annaba Province": 9069709,
+          "Batna Province": 9069698,
+          "Bechar Province": 9069721,
+          "Bejaia Province": 9069725,
+          "Biskra Province": 9069723,
+          "Blida Province": 9069713,
+          "Bordj Bou Arreridj Province": 9069681,
+          "Bouira Province": 9069684,
+          "Boumerdes Province": 9069685,
+          "Chlef Province": 9069702,
+          "Constantine Province": 9070306,
+          "Djelfa Province": 9069689,
+          "El Bayadh Province": 9069704,
+          "El Oued Province": 9069697,
+          "El Taref Province": 9070304,
+          "Ghardaia Province": 9069699,
+          "Guelma Province": 9069706,
+          "Illizi Province": 9069707,
+          "Jijel Province": 9069710,
+          "Khenchela Province": 9069703,
+          "Laghouat Province": 9069714,
+          "M'Sila Province": 9069696,
+          "Mascara Province": 9069712,
+          "Medea Province": 9069693,
+          "Mila Province": 9069688,
+          "Mostaganem Province": 9069708,
+          "Naama Province": 9069717,
+          "Oran Province": 9069683,
+          "Ouargla Province": 9069687,
+          "Oum El Bouaghi Province": 9069700,
+          "Relizane Province": 9069705,
+          "Saida Province": 9069715,
+          "Setif Province": 9069720,
+          "Sidi Bel Abbes Province": 9069722,
+          "Skikda Province": 9069686,
+          "Souk Ahras Province": 9069692,
+          "Tamanrasset Province": 9069718,
+          "Tebessa Province": 9069724,
+          "Tiaret Province": 9069701,
+          "Tindouf Province": 9070305,
+          "Tipaza Province": 9069711,
+          "Tissemsilt Province": 9069719,
+          "Tizi Ouzou Province": 9069695,
+          "Tlemcen Province": 9069690
+        }
+      }
+    ]
+  },
+  "EC": {
+    "name": "Ecuador",
+    "locationCode": 2218,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Azuay": 20260,
+          "Bolivar": 9069564,
+          "Canar": 9069565,
+          "Carchi": 9069561,
+          "Chimborazo": 9069555,
+          "Cotopaxi": 9069556,
+          "El Oro": 21288,
+          "Esmeraldas": 9069567,
+          "Galapagos Province": 9069559,
+          "Guayas": 20261,
+          "Imbabura": 9069557,
+          "Loja": 20262,
+          "Los Rios": 9069560,
+          "Manabi": 20263,
+          "Morona-Santiago": 9069569,
+          "Napo": 9069568,
+          "Orellana": 9069566,
+          "Pastaza": 9069554,
+          "Pichincha": 20264,
+          "Santa Elena": 9069562,
+          "Santo Domingo de los Tsachilas": 9069558,
+          "Sucumbios": 9069563,
+          "Tungurahua": 20265,
+          "Zamora Chinchipe": 9069570
+        }
+      }
+    ]
+  },
+  "EE": {
+    "name": "Estonia",
+    "locationCode": 2233,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Harju County": 9061562,
+          "Hiiu County": 9069663,
+          "Ida-Viru County": 9061564,
+          "Jarva County": 9069656,
+          "Jogeva County": 9069660,
+          "Laane County": 9069662,
+          "Laane-Viru County": 9061563,
+          "Parnu County": 9061567,
+          "Polva County": 9069659,
+          "Rapla County": 9069657,
+          "Saare County": 9061568,
+          "Tartu County": 9061565,
+          "Valga County": 9069661,
+          "Viljandi County": 9061566,
+          "Voru County": 9069658
+        }
+      }
+    ]
+  },
+  "EG": {
+    "name": "Egypt",
+    "locationCode": 2818,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Al-Qalyubia Governorate": 21469,
+          "Al-Sharqia Governorate": 21474,
+          "Alexandria Governorate": 21463,
+          "Assiut Governorate": 21476,
+          "Aswan Governorate": 21475,
+          "Beheira Governorate": 21460,
+          "Beni Suef Governorate": 21477,
+          "Cairo Governorate": 21468,
+          "Dakahlia Governorate": 21458,
+          "Damietta Governorate": 21479,
+          "Faiyum Governorate": 21461,
+          "Gharbia Governorate": 21462,
+          "Giza Governorate": 21465,
+          "Ismailia Governorate": 21464,
+          "Kafr El-Sheikh Governorate": 21481,
+          "Luxor Governorate": 21470,
+          "Marsa Matrouh Governorate": 21482,
+          "Menofia Governorate": 21466,
+          "Minya Governorate": 21467,
+          "North Sinai Governorate": 21484,
+          "Port Said Governorate": 21478,
+          "Qena Governorate": 21483,
+          "Red Sea Governorate": 21459,
+          "Sohag Governorate": 21485,
+          "South Sinai Governorate": 21480,
+          "Suez Governorate": 21473,
+          "The New Valley Governorate": 21472
+        }
+      }
+    ]
+  },
+  "ER": {
+    "name": "Eritrea",
+    "locationCode": 2232,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Gash Barka": 9259844,
+          "Maekel": 9075489,
+          "Northern Red Sea": 9253895,
+          "Southern Red Sea": 9075490
+        }
+      }
+    ]
+  },
+  "ES": {
+    "name": "Spain",
+    "locationCode": 2724,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Andalusia": 20269,
+          "Aragon": 21386,
+          "Asturias": 20286,
+          "Balearic Islands": 21387,
+          "Basque Country": 20289,
+          "Canary Islands": 20277,
+          "Cantabria": 20290,
+          "Castile and Leon": 20275,
+          "Castile-La Mancha": 20276,
+          "Catalonia": 20278,
+          "Ceuta": 20274,
+          "Community of Madrid": 20282,
+          "Extremadura": 20279,
+          "Galicia": 20280,
+          "La Rioja": 20281,
+          "Melilla": 20283,
+          "Navarre": 20285,
+          "Region of Murcia": 20284,
+          "Valencian Community": 21388
+        }
+      }
+    ]
+  },
+  "ET": {
+    "name": "Ethiopia",
+    "locationCode": 2231,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Afar": 9075496,
+          "Amhara": 9075493,
+          "Benishangul-Gumuz": 9075492,
+          "Oromia": 9075495,
+          "Somali": 9075497,
+          "Southern Nations, Nationalities and Peoples": 9075494,
+          "Tigray": 9075491
+        }
+      }
+    ]
+  },
+  "FI": {
+    "name": "Finland",
+    "locationCode": 2246,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Central Finland": 9075507,
+          "Central Ostrobothnia": 9075500,
+          "Kainuu": 9075513,
+          "Kanta-Hame": 9075503,
+          "Kymenlaakso": 9075515,
+          "Lapland": 9075508,
+          "North Karelia": 9075510,
+          "North Ostrobothnia": 9075514,
+          "North Savo": 9075509,
+          "Ostrobothnia": 9075504,
+          "Paijat-Hame": 9075516,
+          "Pirkanmaa": 9075505,
+          "Satakunta": 9075502,
+          "South Karelia": 9075511,
+          "South Ostrobothnia": 9075512,
+          "South Savo": 9075517,
+          "Southwest Finland": 9075501,
+          "Uusimaa": 9075506
+        }
+      }
+    ]
+  },
+  "FM": {
+    "name": "Micronesia",
+    "locationCode": 2583,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Chuuk": 9226850,
+          "Pohnpei": 9249662,
+          "Yap": 9249073
+        }
+      }
+    ]
+  },
+  "FR": {
+    "name": "France",
+    "locationCode": 2250,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Auvergne-Rhone-Alpes": 9069525,
+          "Bourgogne-Franche-Comte": 9068895,
+          "Brittany": 20316,
+          "Centre-Val de Loire": 20317,
+          "Corsica": 20319,
+          "Grand Est": 9068896,
+          "Hauts-de-France": 9068898,
+          "Ile-de-France": 20321,
+          "Normandy": 9068565,
+          "Nouvelle-Aquitaine": 9069522,
+          "Occitanie": 9068897,
+          "Pays de la Loire": 20329,
+          "Provence-Alpes-Cote d'Azur": 20332
+        }
+      }
+    ]
+  },
+  "GA": {
+    "name": "Gabon",
+    "locationCode": 2266,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Estuaire": 9075530,
+          "Haut-Ogooue": 9075525,
+          "Moyen-Ogooue": 9075528,
+          "Ngounie": 9075524,
+          "Nyanga": 9075526,
+          "Ogooue-Ivindo": 9075522,
+          "Ogooue-Lolo": 9075529,
+          "Ogooue-Maritime": 9075523,
+          "Woleu-Ntem": 9075527
+        }
+      }
+    ]
+  },
+  "GB": {
+    "name": "United Kingdom",
+    "locationCode": 2826,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Akrotiri and Dhekelia": 9070281,
+          "England": 20339,
+          "Northern Ireland": 20341,
+          "Scotland": 20342,
+          "Wales": 20343
+        }
+      }
+    ]
+  },
+  "GD": {
+    "name": "Grenada",
+    "locationCode": 2308,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Carriacou and Petite Martinique": 9075531,
+          "Saint Andrew": 9075535,
+          "Saint David": 9075534,
+          "Saint George": 9075537,
+          "Saint John": 9075532,
+          "Saint Mark": 9075533,
+          "Saint Patrick": 9075536
+        }
+      }
+    ]
+  },
+  "GE": {
+    "name": "Georgia",
+    "locationCode": 2268,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Abkhazia": 9069840,
+          "Adjara": 9069842,
+          "Guria": 9069839,
+          "Imereti": 9069844,
+          "Kakheti": 9069849,
+          "Kvemo Kartli": 9069848,
+          "Mtskheta-Mtianeti": 9069843,
+          "Racha-Lechkhumi and Lower Svaneti": 9069847,
+          "Samegrelo-Zemo Svaneti": 9069846,
+          "Samtskhe-Javakheti": 9069845,
+          "Shida Kartli": 9069838,
+          "Tbilisi": 9069841
+        }
+      }
+    ]
+  },
+  "GG": {
+    "name": "Guernsey",
+    "locationCode": 2831,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Castel": 9075548,
+          "Forest": 9075542,
+          "Saint Saviour": 9075545,
+          "Sark": 9256110,
+          "St Andrew": 9075547,
+          "St Martin": 9075540,
+          "St Pierre Du Bois": 9075544,
+          "St Sampson": 9075543,
+          "Torteval": 9075541,
+          "Vale": 9075546
+        }
+      }
+    ]
+  },
+  "GH": {
+    "name": "Ghana",
+    "locationCode": 2288,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Ashanti Region": 9069836,
+          "Brong Ahafo Region": 9070372,
+          "Central Region": 9070367,
+          "Eastern Region": 9069834,
+          "Greater Accra Region": 9069837,
+          "Northern Region": 9070369,
+          "Upper East Region": 9070371,
+          "Upper West Region": 9070370,
+          "Volta Region": 9070368,
+          "Western Region": 9069835
+        }
+      }
+    ]
+  },
+  "GM": {
+    "name": "The Gambia",
+    "locationCode": 2270,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Banjul": 9263867,
+          "Basse": 9242806,
+          "Brikama": 9259763,
+          "Janjanbureh": 9235876,
+          "Kanifing": 9247200,
+          "Kerewan": 9245424,
+          "Kuntaur": 9238350,
+          "Mansa Konko": 9232379
+        }
+      }
+    ]
+  },
+  "GN": {
+    "name": "Guinea",
+    "locationCode": 2324,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Boke": 9075551,
+          "Conakry": 9075549,
+          "Dabola Prefecture": 9229521,
+          "Dalaba Prefecture": 9248892,
+          "Dinguiraye Prefecture": 9224479,
+          "Faranah Prefecture": 9240836,
+          "Kankan": 9075552,
+          "Kindia": 9255539,
+          "Kissidougou Prefecture": 9231876,
+          "Labe": 9075550,
+          "Mamou Prefecture": 9243168,
+          "Nzerekore": 9230760,
+          "Pita Prefecture": 9252519
+        }
+      }
+    ]
+  },
+  "GQ": {
+    "name": "Equatorial Guinea",
+    "locationCode": 2226,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Annobon": 9247159,
+          "Bioko Norte": 9075554,
+          "Centro Sur": 9246218,
+          "Kie-Ntem": 9261733,
+          "Litoral": 9075553,
+          "Wele-Nzas": 9259427
+        }
+      }
+    ]
+  },
+  "GR": {
+    "name": "Greece",
+    "locationCode": 2300,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Decentralized Administration of Attica": 9069538,
+          "Decentralized Administration of Crete": 9069539,
+          "Decentralized Administration of Epirus and Western Macedonia": 9075558,
+          "Decentralized Administration of Macedonia and Thrace": 9075557,
+          "Decentralized Administration of Peloponnese, Western Greece and the Ionian": 9075556,
+          "Decentralized Administration of Thessaly and Central Greece": 9075559,
+          "Decentralized Administration of the Aegean": 9075555,
+          "Mount Athos": 9070284
+        }
+      }
+    ]
+  },
+  "GT": {
+    "name": "Guatemala",
+    "locationCode": 2320,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Alta Verapaz Department": 9070361,
+          "Baja Verapaz Department": 9070363,
+          "Chimaltenango Department": 9069802,
+          "Chiquimula Department": 9069808,
+          "El Progreso Department": 9069795,
+          "Escuintla Department": 9069805,
+          "Guatemala Department": 9069801,
+          "Huehuetenango Department": 9069797,
+          "Izabal Department": 9070362,
+          "Jalapa Department": 9069800,
+          "Jutiapa Department": 9069803,
+          "Peten Department": 9070364,
+          "Quetzaltenango Department": 9069796,
+          "Quiche Department": 9069806,
+          "Retalhuleu Department": 9069798,
+          "Sacatepequez Department": 9069799,
+          "San Marcos Department": 9075560,
+          "Santa Rosa Department": 9069810,
+          "Solola Department": 9069809,
+          "Suchitepequez Department": 9070360,
+          "Totonicapan Department": 9069807,
+          "Zacapa Department": 9069804
+        }
+      }
+    ]
+  },
+  "GW": {
+    "name": "Guinea-Bissau",
+    "locationCode": 2624,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Bafata": 9075561,
+          "Biombo": 9075566,
+          "Bissau": 9075563,
+          "Cacheu": 9075565,
+          "Gabu": 9075564,
+          "Oio": 9075562,
+          "Quinara": 9233973
+        }
+      }
+    ]
+  },
+  "GY": {
+    "name": "Guyana",
+    "locationCode": 2328,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Cuyuni-Mazaruni": 9075567,
+          "Demerara-Mahaica": 9075571,
+          "East Berbice-Corentyne": 9075568,
+          "Essequibo Islands-West Demerara": 9075572,
+          "Mahaica-Berbice": 9238436,
+          "Upper Demerara-Berbice": 9075570,
+          "Upper Takutu-Upper Essequibo": 9075569
+        }
+      }
+    ]
+  },
+  "HN": {
+    "name": "Honduras",
+    "locationCode": 2340,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Atlantida Department": 9070400,
+          "Bay Islands Department": 9069979,
+          "Choluteca Department": 9069983,
+          "Colon Department": 9069974,
+          "Comayagua Department": 9069976,
+          "Copan Department": 9069978,
+          "Cortes Department": 9069970,
+          "El Paraiso Department": 9069981,
+          "Francisco Morazan Department": 9069972,
+          "Gracias a Dios Department": 9070402,
+          "Intibuca Department": 9069975,
+          "La Paz Department": 9069973,
+          "Lempira Department": 9069977,
+          "Ocotepeque Department": 9069971,
+          "Olancho Department": 9069984,
+          "Santa Barbara Department": 9069980,
+          "Valle Department": 9070401,
+          "Yoro Department": 9069982
+        }
+      }
+    ]
+  },
+  "HR": {
+    "name": "Croatia",
+    "locationCode": 2191,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Bjelovar-Bilogora County": 21440,
+          "Brod-Posavina County": 21446,
+          "City of Zagreb": 21493,
+          "Dubrovnik-Neretva County": 20413,
+          "Istria County": 21443,
+          "Karlovac County": 21441,
+          "Koprivnica-Krizevci County": 21274,
+          "Krapina-Zagorje County": 21489,
+          "Lika-Senj County": 21490,
+          "Medjimurje County": 21492,
+          "Osijek-Baranja County": 20410,
+          "Pozega-Slavonia County": 21442,
+          "Primorje-Gorski Kotar County": 20408,
+          "Sibenik-Knin County": 21444,
+          "Sisak-Moslavina County": 21445,
+          "Split-Dalmatia County": 20412,
+          "Varazdin County": 21447,
+          "Virovitica-Podravina County": 21491,
+          "Vukovar-Srijem County": 20411,
+          "Zadar County": 20409,
+          "Zagreb County": 20407
+        }
+      }
+    ]
+  },
+  "HT": {
+    "name": "Haiti",
+    "locationCode": 2332,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Artibonite Department": 9070135,
+          "Centre Department": 9070136,
+          "Grand'Anse Department": 9070132,
+          "Nippes Department": 9070137,
+          "Nord Department": 9070133,
+          "Nord-Est Department": 9070129,
+          "Nord-Ouest Department": 9070130,
+          "Ouest Department": 9070134,
+          "Sud Department": 9070445,
+          "Sud-Est Department": 9070131
+        }
+      }
+    ]
+  },
+  "HU": {
+    "name": "Hungary",
+    "locationCode": 2348,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Bacs-Kiskun": 20417,
+          "Baranya": 20415,
+          "Bekes County": 20416,
+          "Borsod-Abauj-Zemplen": 20419,
+          "Budapest": 20418,
+          "Csongrad": 20420,
+          "Fejer": 20421,
+          "Gyor-Moson-Sopron": 20422,
+          "Hajdu-Bihar": 20424,
+          "Heves County": 20425,
+          "Jasz-Nagykun-Szolnok": 20426,
+          "Komarom-Esztergom": 20427,
+          "Nograd County": 20428,
+          "Pest County": 20429,
+          "Somogy County": 20430,
+          "Szabolcs-Szatmar-Bereg": 20431,
+          "Tolna County": 20432,
+          "Vas County": 20433,
+          "Veszprem": 20434,
+          "Zala County": 20435
+        }
+      }
+    ]
+  },
+  "ID": {
+    "name": "Indonesia",
+    "locationCode": 2360,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Aceh": 21291,
+          "Bali": 20436,
+          "Bangka Belitung Islands": 9056636,
+          "Banten": 9056637,
+          "Bengkulu": 9056638,
+          "Central Java": 20441,
+          "Central Kalimantan": 9056639,
+          "Central Sulawesi": 9056640,
+          "East Java": 20439,
+          "East Kalimantan": 20442,
+          "East Nusa Tenggara": 9056641,
+          "Gorontalo": 9056642,
+          "Indonesia Urban": 9222939,
+          "Jakarta": 20440,
+          "Jambi": 20437,
+          "Lampung": 20444,
+          "Maluku": 9056643,
+          "North Kalimantan": 9069533,
+          "North Maluku": 9056644,
+          "North Sulawesi": 20447,
+          "North Sumatra": 20450,
+          "Papua": 9056645,
+          "Riau": 20446,
+          "Riau Islands": 9056646,
+          "South East Sulawesi": 9056647,
+          "South Kalimantan": 20443,
+          "South Sulawesi": 20448,
+          "South Sumatra": 20449,
+          "Special Region of Yogyakarta": 20451,
+          "West Java": 20438,
+          "West Kalimantan": 9056648,
+          "West Nusa Tenggara": 20445,
+          "West Papua": 9056649,
+          "West Sulawesi": 9056650,
+          "West Sumatra": 9056651
+        }
+      }
+    ]
+  },
+  "IE": {
+    "name": "Ireland",
+    "locationCode": 2372,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "County Carlow": 20477,
+          "County Cavan": 20476,
+          "County Clare": 20475,
+          "County Cork": 9070283,
+          "County Donegal": 20479,
+          "County Dublin": 9069530,
+          "County Galway": 9069529,
+          "County Kerry": 20483,
+          "County Kildare": 20481,
+          "County Kilkenny": 20482,
+          "County Laois": 20486,
+          "County Leitrim": 21317,
+          "County Limerick": 9069531,
+          "County Longford": 21316,
+          "County Louth": 20484,
+          "County Mayo": 20489,
+          "County Meath": 20487,
+          "County Monaghan": 20488,
+          "County Offaly": 20490,
+          "County Roscommon": 20491,
+          "County Sligo": 20492,
+          "County Tipperary": 9069532,
+          "County Waterford": 20494,
+          "County Westmeath": 20495,
+          "County Wexford": 20497,
+          "County Wicklow": 20496
+        }
+      }
+    ]
+  },
+  "IL": {
+    "name": "Israel",
+    "locationCode": 2376,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Center District": 20517,
+          "Haifa District": 20515,
+          "Jerusalem District": 20516,
+          "Judea and Samaria Area": 9070282,
+          "North District": 20519,
+          "South District": 20514,
+          "Tel Aviv District": 20518
+        }
+      }
+    ]
+  },
+  "IN": {
+    "name": "India",
+    "locationCode": 2356,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Andaman and Nicobar Islands": 20452,
+          "Andhra Pradesh": 20453,
+          "Arunachal Pradesh": 21289,
+          "Assam": 20454,
+          "Bihar": 20455,
+          "Chhattisgarh": 21334,
+          "Dadra and Nagar Haveli and Daman and Diu": 21343,
+          "Daman and Diu": 21344,
+          "Delhi": 20456,
+          "Goa": 21268,
+          "Gujarat": 20457,
+          "Haryana": 20458,
+          "Himachal Pradesh": 21335,
+          "Jammu and Kashmir": 20459,
+          "Jharkhand": 21336,
+          "Karnataka": 20460,
+          "Kerala": 20461,
+          "Ladakh": 9104077,
+          "Lakshadweep": 21345,
+          "Madhya Pradesh": 20464,
+          "Maharashtra": 20462,
+          "Manipur": 21337,
+          "Meghalaya": 20463,
+          "Mizoram": 21338,
+          "Nagaland": 21339,
+          "Odisha": 20465,
+          "Puducherry": 20467,
+          "Punjab": 20466,
+          "Rajasthan": 20468,
+          "Sikkim": 21340,
+          "Tamil Nadu": 20469,
+          "Telangana": 9061642,
+          "Tripura": 20470,
+          "Uttar Pradesh": 20471,
+          "Uttarakhand": 21341,
+          "West Bengal": 20472
+        }
+      }
+    ]
+  },
+  "IQ": {
+    "name": "Iraq",
+    "locationCode": 2368,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Al Anbar Governorate": 9069857,
+          "Al Muthanna Governorate": 9069850,
+          "Al-Qadisiyyah Governorate": 9069859,
+          "Babylon Governorate": 9069851,
+          "Baghdad Governorate": 9069853,
+          "Basra Governorate": 9069858,
+          "Dhi Qar Governorate": 9069866,
+          "Diyala Governorate": 9069856,
+          "Duhok Governorate": 9069864,
+          "Erbil Governorate": 9069852,
+          "Halabja Governorate": 9258217,
+          "Karbala Governorate": 9069855,
+          "Kirkuk Governorate": 9069863,
+          "Maysan Governorate": 9069854,
+          "Najaf Governorate": 9069862,
+          "Nineveh Governorate": 9069861,
+          "Saladin Governorate": 9069860,
+          "Sulaymaniyah Governorate": 9069865,
+          "Wasit Governorate": 9069867
+        }
+      }
+    ]
+  },
+  "IS": {
+    "name": "Iceland",
+    "locationCode": 2352,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Capital Region": 9069815,
+          "Eastern Region": 9069813,
+          "Northeastern Region": 9070366,
+          "Northwestern Region": 9069816,
+          "Southern Peninsula Region": 9069814,
+          "Southern Region": 9070365,
+          "Western Region": 9069812,
+          "Westfjords Region": 9069811
+        }
+      }
+    ]
+  },
+  "IT": {
+    "name": "Italy",
+    "locationCode": 2380,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Abruzzo": 9053423,
+          "Aosta Valley": 9053424,
+          "Apulia": 9053425,
+          "Basilicata": 9053426,
+          "Calabria": 9053427,
+          "Campania": 9053428,
+          "Emilia-Romagna": 9053429,
+          "Friuli-Venezia Giulia": 9053430,
+          "Lazio": 9053431,
+          "Liguria": 9053432,
+          "Lombardy": 9053433,
+          "Marche": 9053434,
+          "Molise": 9053435,
+          "Piedmont": 9053436,
+          "Province of Olbia-Tempio": 9047205,
+          "Sardinia": 9053437,
+          "Sicily": 9053438,
+          "Trentino-Alto Adige/Sudtirol": 9053439,
+          "Tuscany": 9053440,
+          "Umbria": 9053441,
+          "Veneto": 9053442
+        }
+      }
+    ]
+  },
+  "JE": {
+    "name": "Jersey",
+    "locationCode": 2832,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Grouville": 9075575,
+          "St Brelade": 9075576,
+          "St Clement": 9075579,
+          "St John": 9075578,
+          "St Lawrence": 9075574,
+          "St Martin": 9075581,
+          "St Mary": 9075577,
+          "St. Ouen": 9075573,
+          "St. Peter": 9075580,
+          "Trinity": 9075582
+        }
+      }
+    ]
+  },
+  "JM": {
+    "name": "Jamaica",
+    "locationCode": 2388,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Clarendon": 9070373,
+          "Hanover Parish": 9069873,
+          "Kingston Parish": 9069875,
+          "Manchester Parish": 9070376,
+          "Portland Parish": 9069874,
+          "St. Andrew Parish": 9070379,
+          "St. Ann Parish": 9070381,
+          "St. Catherine Parish": 9070375,
+          "St. Elizabeth Parish": 9075583,
+          "St. James Parish": 9070378,
+          "St. Mary Parish": 9070380,
+          "St. Thomas Parish": 9070374,
+          "Trelawny Parish": 9070377,
+          "Westmoreland Parish": 9069876
+        }
+      }
+    ]
+  },
+  "JO": {
+    "name": "Jordan",
+    "locationCode": 2400,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Ajloun Governorate": 9069824,
+          "Amman Governorate": 9069818,
+          "Aqaba Governorate": 9069825,
+          "Balqa Governorate": 9069819,
+          "Irbid Governorate": 9069823,
+          "Jerash Governorate": 9069817,
+          "Karak Governorate": 9069820,
+          "Ma'an Governorate": 9069826,
+          "Madaba Governorate": 9069828,
+          "Mafraq Governorate": 9069827,
+          "Tafilah Governorate": 9069821,
+          "Zarqa Governorate": 9069822
+        }
+      }
+    ]
+  },
+  "JP": {
+    "name": "Japan",
+    "locationCode": 2392,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Aichi": 20646,
+          "Akita": 20628,
+          "Aomori": 20625,
+          "Chiba": 20635,
+          "Ehime": 20661,
+          "Fukui": 20641,
+          "Fukuoka": 20663,
+          "Fukushima": 20630,
+          "Gifu": 20644,
+          "Gunma": 20633,
+          "Hiroshima": 20657,
+          "Hokkaido": 20624,
+          "Hyogo": 20651,
+          "Ibaraki": 20631,
+          "Ishikawa": 20640,
+          "Iwate": 20626,
+          "Kagawa": 20660,
+          "Kagoshima": 20669,
+          "Kanagawa": 20637,
+          "Kochi": 20662,
+          "Kumamoto": 20666,
+          "Kyoto": 20649,
+          "Mie": 20647,
+          "Miyagi": 20627,
+          "Miyazaki": 20668,
+          "Nagano": 20643,
+          "Nagasaki": 20665,
+          "Nara": 20652,
+          "Niigata": 20638,
+          "Oita": 20667,
+          "Okayama": 20656,
+          "Okinawa": 20670,
+          "Osaka": 20650,
+          "Saga": 20664,
+          "Saitama": 20634,
+          "Shiga": 20648,
+          "Shimane": 20655,
+          "Shizuoka": 20645,
+          "Tochigi": 20632,
+          "Tokushima": 20659,
+          "Tokyo": 20636,
+          "Tottori": 20654,
+          "Toyama": 20639,
+          "Wakayama": 20653,
+          "Yamagata": 20629,
+          "Yamaguchi": 20658,
+          "Yamanashi": 20642
+        }
+      }
+    ]
+  },
+  "KE": {
+    "name": "Kenya",
+    "locationCode": 2404,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Baringo County": 9070310,
+          "Bomet County": 9070329,
+          "Bungoma County": 9070326,
+          "Busia County": 9070338,
+          "Elgeyo-Marakwet County": 9069737,
+          "Embu County": 9070337,
+          "Garissa County": 9070321,
+          "Homa Bay County": 9070314,
+          "Isiolo County": 9070349,
+          "Kajiado County": 9070320,
+          "Kakamega County": 9070324,
+          "Kericho County": 9070312,
+          "Kiambu County": 9070332,
+          "Kilifi County": 9070331,
+          "Kirinyaga County": 9075584,
+          "Kisii County": 9070311,
+          "Kisumu County": 9070327,
+          "Kitui County": 9070323,
+          "Kwale County": 9070339,
+          "Laikipia County": 9070319,
+          "Lamu County": 9070345,
+          "Machakos County": 9070336,
+          "Makueni County": 9070334,
+          "Mandera County": 9070316,
+          "Marsabit County": 9070315,
+          "Meru County": 9069739,
+          "Migori County": 9070350,
+          "Mombasa County": 9070322,
+          "Muranga County": 9070333,
+          "Nairobi County": 9069738,
+          "Nakuru County": 9070308,
+          "Nandi County": 9070328,
+          "Narok County": 9070309,
+          "Nyamira County": 9070317,
+          "Nyandarua County": 9070347,
+          "Nyeri County": 9070344,
+          "Samburu County": 9070348,
+          "Siaya": 9070346,
+          "Taita-Taveta County": 9070341,
+          "Tana River County": 9070343,
+          "Tharaka-Nithi County": 9070313,
+          "Trans-Nzoia County": 9070340,
+          "Turkana County": 9070335,
+          "Uasin Gishu County": 9070318,
+          "Vihiga County": 9070325,
+          "Wajir County": 9070342,
+          "West Pokot County": 9070330
+        }
+      }
+    ]
+  },
+  "KG": {
+    "name": "Kyrgyzstan",
+    "locationCode": 2417,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Batken Region": 9070439,
+          "Chuy Province": 9070440,
+          "Issyk-Kul Region": 9070442,
+          "Jalal-Abad Region": 9070438,
+          "Naryn Region": 9070441,
+          "Osh Region": 9070443,
+          "Talas Region": 9070437
+        }
+      }
+    ]
+  },
+  "KH": {
+    "name": "Cambodia",
+    "locationCode": 2116,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Banteay Meanchey Province": 9070399,
+          "Battambang Province": 9069952,
+          "Kampong Cham Province": 9069943,
+          "Kampong Chhnang Province": 9069939,
+          "Kampong Speu Province": 9069948,
+          "Kampong Thom Province": 9069940,
+          "Kampot Province": 9070397,
+          "Kandal Province": 9075585,
+          "Kep Province": 9069949,
+          "Koh Kong Province": 9069954,
+          "Kratie Province": 9069942,
+          "Mondulkiri Province": 9070396,
+          "Oddar Meanchey Province": 9069936,
+          "Pailin Province": 9070395,
+          "Phnom Penh": 9070398,
+          "Preah Vihear Province": 9069953,
+          "Prey Veng Province": 9069951,
+          "Pursat Province": 9069946,
+          "Ratanakiri Province": 9069938,
+          "Siem Reap Province": 9069937,
+          "Sihanoukville": 9069950,
+          "Steung Treng Province": 9069947,
+          "Svay Rieng Province": 9069941,
+          "Takeo Province": 9069944,
+          "Tbong Khmum Province": 9069945
+        }
+      }
+    ]
+  },
+  "KI": {
+    "name": "Kiribati",
+    "locationCode": 2296,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Gilbert Islands": 9260358,
+          "Line Islands": 9259827
+        }
+      }
+    ]
+  },
+  "KM": {
+    "name": "Comoros",
+    "locationCode": 2174,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Mwali": 9234952,
+          "Ngazidja": 21271,
+          "Nzwani": 9246194
+        }
+      }
+    ]
+  },
+  "KN": {
+    "name": "Saint Kitts and Nevis",
+    "locationCode": 2659,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Christ Church Nichola Town Parish": 9239803,
+          "Saint Anne Sandy Point Parish": 9245260,
+          "Saint George Basseterre Parish": 9259508,
+          "Saint George Gingerland Parish": 9249060,
+          "Saint James Windward Parish": 9234425,
+          "Saint John Capisterre Parish": 9258730,
+          "Saint John Figtree Parish": 9246682,
+          "Saint Mary Cayon Parish": 9243633,
+          "Saint Paul Capisterre Parish": 9234697,
+          "Saint Paul Charlestown Parish": 9247104,
+          "Saint Peter Basseterre Parish": 9230223,
+          "Saint Thomas Lowland Parish": 9255395,
+          "Saint Thomas Middle Island Parish": 9236581,
+          "Trinity Palmetto Point Parish": 9228385
+        }
+      }
+    ]
+  },
+  "KR": {
+    "name": "South Korea",
+    "locationCode": 2410,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Busan": 21319,
+          "Chungcheongbuk-do": 21327,
+          "Chungcheongnam-do": 21328,
+          "Daegu": 21320,
+          "Daejeon": 21323,
+          "Gangwon-do": 21326,
+          "Gwangju": 21322,
+          "Gyeonggi-do": 21325,
+          "Gyeongsangbuk-do": 21331,
+          "Gyeongsangnam-do": 21332,
+          "Incheon": 21321,
+          "Jeju-do": 21333,
+          "Jeollanam-do": 21330,
+          "Jeonbuk State": 21329,
+          "Seoul": 21318,
+          "Ulsan": 21324
+        }
+      }
+    ]
+  },
+  "KW": {
+    "name": "Kuwait",
+    "locationCode": 2414,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Al Ahmadi Governorate": 9069550,
+          "Al Asimah Governate": 9069551,
+          "Al Farwaniyah Governorate": 9069547,
+          "Al Jahra Governorate": 9069552,
+          "Hawalli Governorate": 9069549,
+          "Mubarak Al-Kabeer Governorate": 9069548
+        }
+      }
+    ]
+  },
+  "KZ": {
+    "name": "Kazakhstan",
+    "locationCode": 2398,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Akmola Region": 9070289,
+          "Aktobe Region": 9075589,
+          "Almaty Region": 9070290,
+          "Astana": 9249890,
+          "Atyrau Region": 9070286,
+          "East Kazakhstan Region": 9075587,
+          "Jambyl Region": 9070288,
+          "Karaganda Region": 9070292,
+          "Kostanay Region": 9075586,
+          "Kyzylorda Region": 9069573,
+          "Mangystau Region": 9070291,
+          "North Kazakhstan Region": 9070287,
+          "Pavlodar Region": 9069571,
+          "Turkistan Region": 9075588,
+          "West Kazakhstan Region": 9069572
+        }
+      }
+    ]
+  },
+  "LA": {
+    "name": "Laos",
+    "locationCode": 2418,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Attapeu Province": 9070197,
+          "Bokeo Province": 9070188,
+          "Bolikhamsai Province": 9070185,
+          "Champasak Province": 9070187,
+          "Houaphanh Province": 9070186,
+          "Khammouane Province": 9070193,
+          "Luang Namtha Province": 9070196,
+          "Luang Prabang Province": 9070192,
+          "Oudomxay Province": 9070194,
+          "Phongsaly Province": 9070200,
+          "Sainyabuli Province": 9070199,
+          "Salavan Province": 9070191,
+          "Savannakhet Province": 9070189,
+          "Sekong Province": 9070198,
+          "Vientiane Prefecture": 9070201,
+          "Vientiane Province": 9070195,
+          "Xaisomboun Province": 9244352,
+          "Xiangkhouang Province": 9070190
+        }
+      }
+    ]
+  },
+  "LB": {
+    "name": "Lebanon",
+    "locationCode": 2422,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Akkar Governorate": 9259494,
+          "Baalbek-Hermel Governorate": 9243379,
+          "Beirut Governorate": 9070354,
+          "Beqaa Governorate": 9070355,
+          "Mount Lebanon Governorate": 9070351,
+          "Nabatiyeh Governorate": 9069752,
+          "North Governorate": 9070353,
+          "South Governorate": 9070352
+        }
+      }
+    ]
+  },
+  "LI": {
+    "name": "Liechtenstein",
+    "locationCode": 2438,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Schaan": 1009916
+        }
+      }
+    ]
+  },
+  "LK": {
+    "name": "Sri Lanka",
+    "locationCode": 2144,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Central Province": 9069791,
+          "Eastern Province": 9069788,
+          "North Central Province": 9069787,
+          "North Western Province": 9069789,
+          "Northern Province": 9069784,
+          "Sabaragamuwa Province": 9069786,
+          "Southern Province": 9069785,
+          "Uva Province": 9069790,
+          "Western Province": 9069783
+        }
+      }
+    ]
+  },
+  "LR": {
+    "name": "Liberia",
+    "locationCode": 2430,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Bomi": 9254174,
+          "Bong": 9252681,
+          "Grand Bassa": 9235851,
+          "Grand Cape Mount": 9262100,
+          "Grand Gedeh": 9245481,
+          "Lofa": 9226715,
+          "Margibi": 9223603,
+          "Maryland": 9255683,
+          "Montserrado": 9075594,
+          "Nimba": 9236933,
+          "Sinoe": 9242643
+        }
+      }
+    ]
+  },
+  "LT": {
+    "name": "Lithuania",
+    "locationCode": 2440,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Alytus County": 9062295,
+          "Kaunas County": 9062300,
+          "Klaipeda County": 9062296,
+          "Marijampole County": 9062299,
+          "Panevezys County": 9062301,
+          "Siauliai County": 9062298,
+          "Taurage County": 9069540,
+          "Telsiai County": 9062297,
+          "Utena County": 9062293,
+          "Vilnius County": 9062294
+        }
+      }
+    ]
+  },
+  "LU": {
+    "name": "Luxembourg",
+    "locationCode": 2442,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Capellen": 9234054,
+          "Clervaux": 9232380,
+          "Diekirch": 9235162,
+          "Echternach": 9252226,
+          "Esch-sur-Alzette": 9244975,
+          "Grevenmacher": 9248337,
+          "Luxembourg": 9255827,
+          "Mersch": 9232654,
+          "Redange": 9255603,
+          "Remich": 9242330,
+          "Vianden": 9255731,
+          "Wiltz": 9224579
+        }
+      }
+    ]
+  },
+  "MA": {
+    "name": "Morocco",
+    "locationCode": 2504,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Al Hoceima Province": 9260854,
+          "Beni Mellal-Khenifra": 9073768,
+          "Casablanca-Settat": 9073769,
+          "Chaouia-Ouardigha": 21524,
+          "Doukkala-Abda": 21525,
+          "Draa-Tafilalet": 9073771,
+          "Fes-Boulemane": 21526,
+          "Fez-Meknes": 9073776,
+          "Gharb-Chrarda-Beni Hssen": 21527,
+          "Guelmim-Es Semara": 21529,
+          "Guelmim-Oued Noun": 9073777,
+          "Laayoune": 9243909,
+          "Laayoune-Boujdour-Sakia El Hamra": 21530,
+          "Marrakesh-Safi": 9073775,
+          "Meknes-Tafilalet": 21532,
+          "Oriental": 9073770,
+          "Rabat-Sale-Kenitra": 9073772,
+          "Rabat-Sale-Zemmour-Zaer": 21534,
+          "Safi": 9248850,
+          "Souss-Massa": 9073774,
+          "Souss-Massa-Draa": 21535,
+          "Tadla-Azilal": 21536,
+          "Tangier-Tetouan-Al Hoceima": 9073773,
+          "Taza-Al Hoceima-Taounate": 21538
+        }
+      }
+    ]
+  },
+  "MD": {
+    "name": "Moldova",
+    "locationCode": 2498,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Administrative-Territorial Units of the Left Bank of the Dniester": 9069912,
+          "Gagauzia": 9069924
+        }
+      }
+    ]
+  },
+  "MG": {
+    "name": "Madagascar",
+    "locationCode": 2450,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Alaotra-Mangoro": 9225111,
+          "Analamanga": 9234919,
+          "Analanjirofo": 9264123,
+          "Anosy": 9230717,
+          "Antananarivo Province": 9070179,
+          "Antsiranana Province": 9070180,
+          "Atsimo-Andrefana": 9253427,
+          "Atsimo-Atsinanana": 9256966,
+          "Atsinanana": 9255862,
+          "Boeny": 9247702,
+          "Diana": 9223384,
+          "Fianarantsoa Province": 9070175,
+          "Haute Matsiatra": 9243951,
+          "Ihorombe": 9247370,
+          "Itasy": 9253800,
+          "Mahajanga Province": 9070178,
+          "Menabe": 9250688,
+          "Sofia": 9229948,
+          "Toamasina Province": 9070176,
+          "Toliara Province": 9070177,
+          "Vakinankaratra": 9252752
+        }
+      }
+    ]
+  },
+  "ML": {
+    "name": "Mali",
+    "locationCode": 2466,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Bamako Capital District": 9070452,
+          "Gao Region": 9070239,
+          "Kayes Region": 9070453,
+          "Kidal Region": 9070243,
+          "Koulikoro Region": 9070240,
+          "Mopti Region": 9070242,
+          "Segou Region": 9070237,
+          "Sikasso Region": 9070238,
+          "Tombouctou Region": 9070241
+        }
+      }
+    ]
+  },
+  "MM": {
+    "name": "Myanmar (Burma)",
+    "locationCode": 2104,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Bago Region": 9065350,
+          "Chin State": 9075777,
+          "Kachin": 9065345,
+          "Kayah State": 9070181,
+          "Kayin State": 9065355,
+          "Magway Region": 9065347,
+          "Mandalay Region": 9065352,
+          "Mon State": 9065354,
+          "Naypyidaw Union Territory": 9065349,
+          "Sagaing Region": 9065351,
+          "Shan": 9065356,
+          "Tanintharyi Region": 9065348,
+          "Yangon Region": 9065353
+        }
+      }
+    ]
+  },
+  "MN": {
+    "name": "Mongolia",
+    "locationCode": 2496,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Arkhangai": 9075782,
+          "Bayan-Olgii": 9075794,
+          "Bayankhongor": 9075795,
+          "Bulgan": 9075798,
+          "Darkhan-Uul": 9075786,
+          "Dornod": 9075785,
+          "Dornogovi": 9075783,
+          "Dundgovi": 9075787,
+          "Govi-Altai": 9075784,
+          "Govisumber": 9075780,
+          "Khentii": 9075779,
+          "Khovd": 9075790,
+          "Khovsgol": 9075781,
+          "Omnogovi": 9075788,
+          "Orkhon": 9075789,
+          "Ovorkhangai": 9075792,
+          "Selenge": 9075796,
+          "Sukhbaatar": 9075791,
+          "Tov": 9075778,
+          "Ulaanbaatar": 9075799,
+          "Uvs": 9075797,
+          "Zavkhan": 9075793
+        }
+      }
+    ]
+  },
+  "MR": {
+    "name": "Mauritania",
+    "locationCode": 2478,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Adrar": 9075805,
+          "Brakna": 9254601,
+          "Dakhlet Nouadhibou": 9075809,
+          "Gorgol": 9075806,
+          "Guidimakha": 9075808,
+          "Hodh El Chargi": 9075804,
+          "Inchiri": 9075810,
+          "North Nouakchott": 9230419,
+          "Nouakchott-Ouest": 9233029,
+          "South Nouakchott": 9231316,
+          "Trarza": 9075807
+        }
+      }
+    ]
+  },
+  "MW": {
+    "name": "Malawi",
+    "locationCode": 2454,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Central Region": 9075813,
+          "Northern Region": 9075812,
+          "Southern Region": 9075814
+        }
+      }
+    ]
+  },
+  "MX": {
+    "name": "Mexico",
+    "locationCode": 2484,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Aguascalientes": 20694,
+          "Baja California": 20696,
+          "Baja California Sur": 20697,
+          "Campeche": 20698,
+          "Chiapas": 20700,
+          "Chihuahua": 20699,
+          "Coahuila": 20701,
+          "Colima": 20702,
+          "Durango": 20704,
+          "Guanajuato": 20706,
+          "Guerrero": 20705,
+          "Hidalgo": 20707,
+          "Jalisco": 20708,
+          "Mexico City": 20703,
+          "Michoacan": 20710,
+          "Morelos": 20711,
+          "Nayarit": 20712,
+          "Nuevo Leon": 20713,
+          "Oaxaca": 20714,
+          "Puebla": 20715,
+          "Queretaro": 20716,
+          "Quintana Roo": 20717,
+          "San Luis Potosi": 20719,
+          "Sinaloa": 20718,
+          "Sonora": 20720,
+          "State of Mexico": 20709,
+          "Tabasco": 20721,
+          "Tamaulipas": 20722,
+          "Tlaxcala": 20723,
+          "Veracruz": 20724,
+          "Yucatan": 20725,
+          "Zacatecas": 20726
+        }
+      }
+    ]
+  },
+  "MY": {
+    "name": "Malaysia",
+    "locationCode": 2458,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Federal Territory of Kuala Lumpur": 20751,
+          "Johor": 20741,
+          "Kedah": 20742,
+          "Kelantan": 20740,
+          "Labuan Federal Territory": 20743,
+          "Malacca": 20744,
+          "Negeri Sembilan": 20745,
+          "Pahang": 20739,
+          "Penang": 20746,
+          "Perak": 20737,
+          "Perlis": 20747,
+          "Putrajaya": 21539,
+          "Sabah": 20748,
+          "Sarawak": 20749,
+          "Selangor": 20738,
+          "Terengganu": 20750
+        }
+      }
+    ]
+  },
+  "MZ": {
+    "name": "Mozambique",
+    "locationCode": 2508,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Cabo Delgado Province": 9070118,
+          "Gaza Province": 9075815,
+          "Inhambane Province": 9070115,
+          "Manica Province": 9070117,
+          "Maputo": 9075817,
+          "Maputo Province": 9070114,
+          "Nampula Province": 9070112,
+          "Niassa Province": 9070111,
+          "Sofala Province": 9070113,
+          "Tete Province": 9070116,
+          "Zambezia Province": 9075816
+        }
+      }
+    ]
+  },
+  "NA": {
+    "name": "Namibia",
+    "locationCode": 2516,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Erongo Region": 9070429,
+          "Hardap Region": 9070087,
+          "Karas Region": 9070089,
+          "Kavango East Region": 9263321,
+          "Kavango Region": 9070086,
+          "Kavango West Region": 9236631,
+          "Khomas Region": 9070080,
+          "Kunene Region": 9070088,
+          "Ohangwena Region": 9070428,
+          "Omaheke Region": 9070427,
+          "Omusati Region": 9070085,
+          "Oshana Region": 9070083,
+          "Oshikoto Region": 9070081,
+          "Otjozondjupa Region": 9070082,
+          "Zambezi Region": 9070084
+        }
+      }
+    ]
+  },
+  "NC": {
+    "name": "New Caledonia",
+    "locationCode": 2540,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Loyalty Islands Province": 9237170,
+          "North Province": 9244120,
+          "South Province": 9253941
+        }
+      }
+    ]
+  },
+  "NE": {
+    "name": "Niger",
+    "locationCode": 2562,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Agadez Region": 9070278,
+          "Diffa Region": 9070274,
+          "Dosso Region": 9070273,
+          "Maradi Region": 9070275,
+          "Niamey Urban Community": 9070454,
+          "Tahoua Region": 9070277,
+          "Tillaberi Region": 9070276,
+          "Zinder Region": 9070279
+        }
+      }
+    ]
+  },
+  "NG": {
+    "name": "Nigeria",
+    "locationCode": 2566,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Abia": 21540,
+          "Adamawa": 21542,
+          "Akwa Ibom": 21543,
+          "Anambra": 21544,
+          "Bauchi": 21545,
+          "Bayelsa": 21546,
+          "Benue": 21547,
+          "Borno": 21548,
+          "Cross River": 21549,
+          "Delta": 21550,
+          "Ebonyi": 21551,
+          "Edo": 21552,
+          "Ekiti": 21553,
+          "Enugu": 21554,
+          "Federal Capital Territory": 21541,
+          "Gombe": 21555,
+          "Imo": 21556,
+          "Jigawa": 21557,
+          "Kaduna": 21558,
+          "Kano": 21559,
+          "Katsina": 21560,
+          "Kebbi": 21561,
+          "Kogi": 21562,
+          "Kwara": 21563,
+          "Lagos": 21564,
+          "Nasarawa": 21565,
+          "Niger": 21566,
+          "Ogun State": 21567,
+          "Ondo": 21568,
+          "Osun": 21569,
+          "Oyo": 21570,
+          "Plateau": 21571,
+          "Rivers": 21572,
+          "Sokoto": 21573,
+          "Taraba": 21574,
+          "Yobe": 21575,
+          "Zamfara": 21576
+        }
+      }
+    ]
+  },
+  "NI": {
+    "name": "Nicaragua",
+    "locationCode": 2558,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Boaco": 9070003,
+          "Carazo": 9070004,
+          "Chinandega": 9070000,
+          "Chontales": 9070013,
+          "Esteli": 9070014,
+          "Granada": 9070009,
+          "Jinotega": 9070008,
+          "Leon": 9070002,
+          "Madriz": 9070015,
+          "Managua": 9070006,
+          "Masaya": 9070012,
+          "Matagalpa": 9070007,
+          "North Caribbean Coast Autonomous Region": 9070010,
+          "Nueva Segovia": 9069999,
+          "Rio San Juan": 9070001,
+          "Rivas": 9070011,
+          "South Caribbean Coast Autonomous Region": 9070005
+        }
+      }
+    ]
+  },
+  "NL": {
+    "name": "Netherlands",
+    "locationCode": 2528,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Drenthe": 20759,
+          "Flevoland": 20760,
+          "Friesland": 20761,
+          "Gelderland": 20762,
+          "Groningen": 20763,
+          "Limburg": 20764,
+          "North Brabant": 20765,
+          "North Holland": 20766,
+          "Overijssel": 20767,
+          "South Holland": 20770,
+          "Utrecht": 20768,
+          "Zeeland": 20769
+        }
+      }
+    ]
+  },
+  "NO": {
+    "name": "Norway",
+    "locationCode": 2578,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Agder": 9303832,
+          "Akershus": 20772,
+          "Buskerud": 20776,
+          "Finnmark": 20789,
+          "Innlandet": 9302906,
+          "More og Romsdal": 20784,
+          "Nordland": 20787,
+          "Oslo": 20773,
+          "Ostfold": 20771,
+          "Rogaland": 20781,
+          "Telemark": 20778,
+          "Troms": 20788,
+          "Troms og Finnmark fylke": 9303835,
+          "Trondelag": 9299019,
+          "Vestfold": 20777,
+          "Vestfold og Telemark": 9302909,
+          "Vestland": 9302903,
+          "Viken": 9303829
+        }
+      }
+    ]
+  },
+  "NP": {
+    "name": "Nepal",
+    "locationCode": 2524,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Bagmati Province": 9257408,
+          "Central Development Region": 9070016,
+          "Eastern Development Region": 9075818,
+          "Far-Western Development Region": 9070018,
+          "Gandaki Province": 9249264,
+          "Koshi Province": 9242781,
+          "Lumbini Province": 9241007,
+          "Madhesh Province": 9248927,
+          "Mid-Western Development Region": 9070017,
+          "Western Development Region": 9070019
+        }
+      }
+    ]
+  },
+  "NZ": {
+    "name": "New Zealand",
+    "locationCode": 2554,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Auckland": 20791,
+          "Bay of Plenty Region": 20792,
+          "Canterbury Region": 21302,
+          "Chatham Islands Territory": 9047106,
+          "Gisborne Region": 21303,
+          "Hawke's Bay Region": 21304,
+          "Manawatu-Whanganui Region": 21305,
+          "Marlborough Region": 21306,
+          "Nelson Region": 21307,
+          "Northland Region": 21308,
+          "Otago Region": 21309,
+          "Southland Region": 21310,
+          "Taranaki Region": 21311,
+          "Tasman Region": 21312,
+          "Waikato Region": 21313,
+          "Wellington Region": 21314,
+          "West Coast Region": 21315
+        }
+      }
+    ]
+  },
+  "OM": {
+    "name": "Oman",
+    "locationCode": 2512,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Ad Dakhiliyah Governorate": 9069727,
+          "Ad Dhahirah Governorate": 9069734,
+          "Al Batinah North Governorate": 9069731,
+          "Al Batinah South Governorate": 9069733,
+          "Al Buraimi Governorate": 9069729,
+          "Al Wusta Governorate": 9069736,
+          "Ash Sharqiyah North Governorate": 9069732,
+          "Ash Sharqiyah South Governorate": 9069728,
+          "Dhofar Governorate": 9069726,
+          "Musandam Governorate": 9069730,
+          "Muscat Governorate": 9069735
+        }
+      }
+    ]
+  },
+  "PA": {
+    "name": "Panama",
+    "locationCode": 2591,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Bocas del Toro Province": 9069740,
+          "Chiriqui Province": 9069741,
+          "Cocle Province": 9069749,
+          "Colon Province": 9069744,
+          "Darien Province": 9069747,
+          "Embera-Wounaan Comarca": 9069748,
+          "Guna Yala Comarca": 9069745,
+          "Herrera Province": 9069743,
+          "Los Santos Province": 9069750,
+          "Ngabe-Bugle Comarca": 9069746,
+          "Panama Oeste Province": 9263823,
+          "Panama Province": 9069751,
+          "Veraguas Province": 9069742
+        }
+      }
+    ]
+  },
+  "PE": {
+    "name": "Peru",
+    "locationCode": 2604,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Amazonas": 9061338,
+          "Ancash": 20796,
+          "Apurimac": 9061336,
+          "Arequipa": 20797,
+          "Ayacucho": 20798,
+          "Cajamarca": 20799,
+          "Callao Region": 20800,
+          "Cusco": 20801,
+          "Huancavelica": 20803,
+          "Huanuco": 20802,
+          "Ica": 20804,
+          "Junin": 20805,
+          "La Libertad": 20806,
+          "Lambayeque": 20807,
+          "Lima Province": 9189140,
+          "Lima Region": 20808,
+          "Loreto": 20809,
+          "Madre de Dios": 9061337,
+          "Moquegua": 20810,
+          "Pasco": 20811,
+          "Piura": 20812,
+          "Puno": 20813,
+          "San Martin": 20814,
+          "Tacna": 20815,
+          "Tumbes": 9061339,
+          "Ucayali": 20816
+        }
+      }
+    ]
+  },
+  "PG": {
+    "name": "Papua New Guinea",
+    "locationCode": 2598,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Autonomous Region of Bougainville": 9075826,
+          "Central Province": 9075822,
+          "Chimbu Province": 9075832,
+          "East New Britain Province": 9075820,
+          "East Sepik Province": 9075828,
+          "Eastern Highlands Province": 9075827,
+          "Enga Province": 9075829,
+          "Gulf Province": 9226342,
+          "Hela Province": 9230726,
+          "Jiwaka Province": 9241135,
+          "Madang Province": 9075834,
+          "Manus Province": 9263548,
+          "Milne Bay Province": 9075831,
+          "Morobe Province": 9075819,
+          "National Capital District": 9075825,
+          "New Ireland Province": 9075835,
+          "Northern Province": 9075833,
+          "Sandaun Province": 9075821,
+          "Southern Highlands Province": 9236944,
+          "West New Britain Province": 9075824,
+          "Western Highlands Province": 9075823,
+          "Western Province": 9075830
+        }
+      }
+    ]
+  },
+  "PH": {
+    "name": "Philippines",
+    "locationCode": 2608,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Bangsamoro Autonomous Region in Muslim Mindanao": 9061355,
+          "Bicol": 9061349,
+          "Cagayan Valley": 9061348,
+          "Calabarzon": 9061340,
+          "Caraga": 9061352,
+          "Central Luzon": 9061341,
+          "Central Visayas": 9061344,
+          "Cordillera Administrative Region": 9061353,
+          "Davao Region": 9061343,
+          "Eastern Visayas": 9061351,
+          "Ilocos Region": 9061345,
+          "Metro Manila": 20835,
+          "Mimaropa": 9061350,
+          "Northern Mindanao": 9061346,
+          "Region XII": 9061347,
+          "Western Visayas": 9061342,
+          "Zamboanga Peninsula": 9061354
+        }
+      }
+    ]
+  },
+  "PK": {
+    "name": "Pakistan",
+    "locationCode": 2586,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Azad Jammu and Kashmir": 9061361,
+          "Balochistan": 9061359,
+          "Gilgit-Baltistan": 9061363,
+          "Islamabad Capital Territory": 9061360,
+          "Khyber Pakhtunkhwa": 9061358,
+          "Punjab": 9061357,
+          "Sindh": 9061356
+        }
+      }
+    ]
+  },
+  "PL": {
+    "name": "Poland",
+    "locationCode": 2616,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Greater Poland Voivodeship": 20861,
+          "Kuyavian-Pomeranian Voivodeship": 20848,
+          "Lesser Poland Voivodeship": 20852,
+          "Lodz Voivodeship": 20850,
+          "Lower Silesian Voivodeship": 20847,
+          "Lublin Voivodeship": 20851,
+          "Lubusz Voivodeship": 20849,
+          "Masovian Voivodeship": 20853,
+          "Opole Voivodeship": 20854,
+          "Podkarpackie Voivodeship": 20856,
+          "Podlaskie Voivodeship": 20855,
+          "Pomeranian Voivodeship": 20857,
+          "Silesian Voivodeship": 20859,
+          "Swietokrzyskie Voivodeship": 20858,
+          "Warmian-Masurian Voivodeship": 20860,
+          "West Pomeranian Voivodeship": 20862
+        }
+      }
+    ]
+  },
+  "PT": {
+    "name": "Portugal",
+    "locationCode": 2620,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Aveiro District": 20865,
+          "Azores": 20881,
+          "Beja District": 21255,
+          "Braga": 20866,
+          "Braganca District": 20867,
+          "Castelo Branco District": 20868,
+          "Coimbra District": 20869,
+          "Evora District": 20870,
+          "Faro District": 20871,
+          "Guarda District": 20872,
+          "Leiria District": 20873,
+          "Lisbon": 20874,
+          "Madeira": 20882,
+          "Portalegre District": 20875,
+          "Porto District": 20876,
+          "Santarem District": 20877,
+          "Setubal": 20878,
+          "Viana do Castelo District": 20879,
+          "Vila Real District": 9047107,
+          "Viseu District": 20880
+        }
+      }
+    ]
+  },
+  "PW": {
+    "name": "Palau",
+    "locationCode": 2585,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Aimeliik": 9249962,
+          "Airai": 9226001,
+          "Angaur": 9224437,
+          "Koror": 9245013,
+          "Melekeok": 9238004,
+          "Ngaraard": 9230192,
+          "Ngarchelong": 9242124,
+          "Ngardmau": 9240761,
+          "Ngatpang": 9234453,
+          "Ngchesar": 9231151,
+          "Ngeremlengui": 9228836,
+          "Ngiwal": 9224569,
+          "Peleliu": 9237528
+        }
+      }
+    ]
+  },
+  "PY": {
+    "name": "Paraguay",
+    "locationCode": 2600,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Alto Paraguay Department": 9069958,
+          "Alto Parana Department": 9069969,
+          "Amambay Department": 9075838,
+          "Asuncion": 9075839,
+          "Boqueron department": 9069960,
+          "Caaguazu Department": 9069964,
+          "Caazapa Department": 9069963,
+          "Canindeyu Department": 9069961,
+          "Central Department": 9069967,
+          "Concepcion Department": 9069959,
+          "Cordillera Department": 9069956,
+          "Guaira Department": 9069965,
+          "Itapua Department": 9069962,
+          "Misiones Department": 9069966,
+          "Neembucu Department": 9069968,
+          "Paraguari Department": 9069955,
+          "Presidente Hayes Department": 9075837,
+          "San Pedro Department": 9069957
+        }
+      }
+    ]
+  },
+  "RO": {
+    "name": "Romania",
+    "locationCode": 2642,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Alba County": 21244,
+          "Arad": 20888,
+          "Arges": 20887,
+          "Bacau County": 20890,
+          "Bihor County": 20891,
+          "Bistrita-Nasaud County": 20892,
+          "Botosani County": 20894,
+          "Braila": 20893,
+          "Brasov": 20895,
+          "Bucharest": 20889,
+          "Buzau County": 20896,
+          "Calarasi County": 20898,
+          "Caras-Severin County": 21260,
+          "Cluj County": 20897,
+          "Constanta": 20899,
+          "Covasna County": 21245,
+          "Dambovita": 21246,
+          "Dolj County": 20900,
+          "Galati": 20901,
+          "Giurgiu County": 20902,
+          "Gorj County": 21261,
+          "Harghita County": 21262,
+          "Hunedoara": 21258,
+          "Ialomita County": 21263,
+          "Iasi County": 20903,
+          "Ilfov County": 9047108,
+          "Maramures": 20904,
+          "Mehedinti County": 21247,
+          "Mures": 20905,
+          "Neamt County": 20906,
+          "Olt County": 21275,
+          "Prahova": 20907,
+          "Salaj": 21301,
+          "Satu Mare": 20909,
+          "Sibiu": 20908,
+          "Suceava County": 20910,
+          "Teleorman": 21276,
+          "Timis": 20912,
+          "Tulcea": 20911,
+          "Valcea County": 21259,
+          "Vaslui County": 21264,
+          "Vrancea": 20913
+        }
+      }
+    ]
+  },
+  "RS": {
+    "name": "Serbia",
+    "locationCode": 2688,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Vojvodina": 21213
+        }
+      }
+    ]
+  },
+  "RW": {
+    "name": "Rwanda",
+    "locationCode": 2646,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Eastern Province": 9070450,
+          "Kigali City": 9070449,
+          "Northern Province": 9070184,
+          "Southern Province": 9070183,
+          "Western Province": 9070182
+        }
+      }
+    ]
+  },
+  "SA": {
+    "name": "Saudi Arabia",
+    "locationCode": 2682,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Al Bahah Province": 21455,
+          "Al Jowf Province": 21456,
+          "Al Madinah Province": 21448,
+          "Al Qassim Province": 21449,
+          "Aseer Province": 21457,
+          "Eastern Province": 20989,
+          "Hail Province": 21450,
+          "Jazan Province": 21453,
+          "Makkah Province": 20988,
+          "Najran Province": 21454,
+          "Northern Borders Province": 21452,
+          "Riyadh Province": 20987,
+          "Tabuk Province": 21451
+        }
+      }
+    ]
+  },
+  "SB": {
+    "name": "Solomon Islands",
+    "locationCode": 2090,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Capital Territory": 9241763,
+          "Guadalcanal Province": 9238011,
+          "Malaita Province": 9233623,
+          "Western Province": 9253414
+        }
+      }
+    ]
+  },
+  "SE": {
+    "name": "Sweden",
+    "locationCode": 2752,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Blekinge County": 21010,
+          "Dalarna County": 21017,
+          "Gavleborg County": 21018,
+          "Gotland County": 21009,
+          "Halland County": 21012,
+          "Jamtland County": 21020,
+          "Jonkoping County": 21006,
+          "Kalmar County": 21008,
+          "Kronoberg County": 21007,
+          "Norrbotten County": 21002,
+          "Orebro County": 21015,
+          "Ostergotland County": 21005,
+          "Skane County": 21011,
+          "Sodermanland County": 21004,
+          "Stockholm County": 21000,
+          "Uppsala County": 21003,
+          "Varmland County": 21014,
+          "Vasterbotten County": 21001,
+          "Vasternorrland County": 21019,
+          "Vastmanland County": 21016,
+          "Vastra Gotaland County": 21013
+        }
+      }
+    ]
+  },
+  "SH": {
+    "name": "Saint Helena, Ascension and Tristan da Cunha",
+    "locationCode": 2654,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Ascension": 9250102,
+          "Saint Helena": 9261547,
+          "Tristan da Cunha": 9246747
+        }
+      }
+    ]
+  },
+  "SI": {
+    "name": "Slovenia",
+    "locationCode": 2705,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Brezice": 9075869,
+          "Celje": 9075863,
+          "Cerknica": 9075887,
+          "Crnomelj": 9075851,
+          "Domzale": 9075849,
+          "Dravograd": 9075864,
+          "Gornja Radgona": 9075845,
+          "Grosuplje": 9075856,
+          "Idrija": 9075894,
+          "Ilirska Bistrica": 9075854,
+          "Izola": 9075876,
+          "Jesenice": 9075852,
+          "Kamnik": 9075859,
+          "Koper": 9075893,
+          "Kranj": 9075871,
+          "Krsko": 9075877,
+          "Lasko": 9075885,
+          "Lenart": 9075867,
+          "Lendava": 9075844,
+          "Litija": 9075873,
+          "Ljubljana": 9075874,
+          "Ljutomer": 9075878,
+          "Logatec": 9075865,
+          "Metlika": 9075850,
+          "Mozirje": 9075892,
+          "Murska Sobota": 9075862,
+          "Nova Gorica": 9075890,
+          "Novo Mesto": 9075891,
+          "Ormoz": 9075881,
+          "Pesnica": 9075882,
+          "Piran": 9075858,
+          "Postojna": 9075855,
+          "Ptuj": 9075870,
+          "Radlje ob Dravi": 9075879,
+          "Radovljica": 9075884,
+          "Ravne na Koroskem": 9075860,
+          "Ruse": 9075880,
+          "Sentjur": 9075846,
+          "Sevnica": 9075868,
+          "Sezana": 9075857,
+          "Skofja Loka": 9250063,
+          "Slovenj Gradec": 9075886,
+          "Slovenska Bistrica": 9075875,
+          "Slovenske Konjice": 9075847,
+          "Smarje pri Jelsah": 9075853,
+          "Tolmin": 9075883,
+          "Trebnje": 9075866,
+          "Trzic": 9075872,
+          "Velenje": 9075889,
+          "Vrhnika": 9075861,
+          "Zagorje ob Savi": 9075888,
+          "Zalec": 9075848
+        }
+      }
+    ]
+  },
+  "SK": {
+    "name": "Slovakia",
+    "locationCode": 2703,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Banska Bystrica Region": 9062581,
+          "Bratislava Region": 9062586,
+          "Kosice Region": 9062584,
+          "Nitra Region": 9062585,
+          "Presov Region": 9062583,
+          "Trencin Region": 9062580,
+          "Trnava Region": 9062587,
+          "Zilina Region": 9062582
+        }
+      }
+    ]
+  },
+  "SL": {
+    "name": "Sierra Leone",
+    "locationCode": 2694,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Eastern Province": 9252096,
+          "North West Province": 9246782,
+          "Northern Province": 9075896,
+          "Southern Province": 9075897,
+          "Western Area": 9075895
+        }
+      }
+    ]
+  },
+  "SN": {
+    "name": "Senegal",
+    "locationCode": 2686,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Dakar Region": 9070424,
+          "Diourbel Region": 9070425,
+          "Fatick Region": 9070068,
+          "Kaffrine Region": 9070069,
+          "Kaolack Region": 9070061,
+          "Kedougou Region": 9070062,
+          "Kolda Region": 9070064,
+          "Louga Region": 9070063,
+          "Matam Region": 9070067,
+          "Saint-Louis Region": 9070071,
+          "Sedhiou Region": 9070070,
+          "Tambacounda Region": 9070066,
+          "Thies Region": 9070065,
+          "Ziguinchor Region": 9070060
+        }
+      }
+    ]
+  },
+  "SO": {
+    "name": "Somalia",
+    "locationCode": 2706,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Awdal": 9075916,
+          "Banadir": 9075908,
+          "Bari": 9075918,
+          "Bay": 9075919,
+          "Galgaduud": 9223116,
+          "Gedo": 9075917,
+          "Lower Juba": 9075913,
+          "Lower Shabelle": 9075907,
+          "Middle Shabelle": 9257980,
+          "Mudug": 9075912,
+          "Nugaal": 9075914,
+          "Sanaag": 9075909,
+          "Sool": 9075911,
+          "Togdheer": 9075915,
+          "Woqooyi Galbeed": 9075910
+        }
+      }
+    ]
+  },
+  "ST": {
+    "name": "Sao Tome and Principe",
+    "locationCode": 2678,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Principe": 9244399
+        }
+      }
+    ]
+  },
+  "SV": {
+    "name": "El Salvador",
+    "locationCode": 2222,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Ahuachapan Department": 9069903,
+          "Cabanas Department": 9070387,
+          "Chalatenango Department": 9070388,
+          "Cuscatlan Department": 9069905,
+          "La Libertad Department": 9069896,
+          "La Paz Department": 9069904,
+          "La Union Department": 9070389,
+          "Morazan Department": 9069901,
+          "San Miguel Department": 9069899,
+          "San Salvador Department": 9069897,
+          "San Vicente Department": 9069902,
+          "Santa Ana Department": 9069900,
+          "Sonsonate Department": 9075924,
+          "Usulutan Department": 9069898
+        }
+      }
+    ]
+  },
+  "SX": {
+    "name": "Sint Maarten",
+    "locationCode": 2534,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Sint Maarten": 9198321
+        }
+      }
+    ]
+  },
+  "SZ": {
+    "name": "Eswatini",
+    "locationCode": 2748,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Hhohho Region": 9070267,
+          "Lubombo Region": 9070266,
+          "Manzini": 9070268,
+          "Shiselweni Region": 9070265
+        }
+      }
+    ]
+  },
+  "TD": {
+    "name": "Chad",
+    "locationCode": 2148,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Batha": 9256536,
+          "Borkou": 9075927,
+          "Chari-Baguirmi": 9075925,
+          "Ennedi-Est": 9229460,
+          "Ennedi-Ouest": 9241399,
+          "Guera": 9241523,
+          "Hadjer-Lamis": 9075926,
+          "Kanem": 9244183,
+          "Lac": 9233868,
+          "Logone Occidental": 9252179,
+          "Logone Oriental": 9246163,
+          "Mandoul": 9225717,
+          "Mayo-Kebbi Est": 9260166,
+          "Mayo-Kebbi Ouest": 9247979,
+          "Moyen-Chari": 9246930,
+          "Ouaddai": 9225546,
+          "Salamat": 9244384,
+          "Sila": 9248061,
+          "Tandjile": 9230418,
+          "Tibesti": 9238457,
+          "Wadi Fira": 9258480
+        }
+      }
+    ]
+  },
+  "TG": {
+    "name": "Togo",
+    "locationCode": 2768,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Centrale Region": 9070261,
+          "Kara Region": 9070262,
+          "Maritime Region": 9070263,
+          "Plateaux Region": 9070264,
+          "Savanes Region": 9070260
+        }
+      }
+    ]
+  },
+  "TH": {
+    "name": "Thailand",
+    "locationCode": 2764,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Amnat Charoen": 9047110,
+          "Ang Thong": 9047111,
+          "Bangkok": 21025,
+          "Bueng Kan": 9047112,
+          "Buri Ram": 9047113,
+          "Chachoengsao": 21031,
+          "Chai Nat": 9047114,
+          "Chaiyaphum": 9047115,
+          "Chanthaburi": 9047116,
+          "Chiang Mai": 21036,
+          "Chiang Rai": 21039,
+          "Chon Buri": 21030,
+          "Chumphon": 9047117,
+          "Kalasin": 9047118,
+          "Kamphaeng Phet": 9047119,
+          "Kanchanaburi": 9047120,
+          "Khon Kaen": 21035,
+          "Krabi": 9047121,
+          "Lampang": 21037,
+          "Lamphun": 9047122,
+          "Loei": 9047123,
+          "Lopburi": 9047124,
+          "Mae Hong Son": 9047125,
+          "Maha Sarakham": 9047126,
+          "Mukdahan": 9047127,
+          "Nakhon Nayok": 9047128,
+          "Nakhon Pathom": 21488,
+          "Nakhon Phanom": 9047129,
+          "Nakhon Ratchasima": 21032,
+          "Nakhon Sawan": 9047130,
+          "Nakhon Si Thammarat": 21041,
+          "Nan": 9047131,
+          "Narathiwat": 9047132,
+          "Nong Bua Lam Phu": 9047133,
+          "Nong Khai": 9047134,
+          "Nonthaburi": 21026,
+          "Pathum Thani": 21027,
+          "Pattani": 21046,
+          "Phang Nga": 9047135,
+          "Phatthalung": 9047136,
+          "Phayao": 9047137,
+          "Phetchabun": 9047138,
+          "Phetchaburi": 9047139,
+          "Phichit": 9047140,
+          "Phitsanulok": 21040,
+          "Phra Nakhon Si Ayutthaya": 21028,
+          "Phrae": 21038,
+          "Phuket": 21042,
+          "Prachin Buri": 9047141,
+          "Prachuap Khiri Khan": 21486,
+          "Ranong": 21043,
+          "Ratchaburi": 9047142,
+          "Rayong": 9047143,
+          "Roi Et": 9047144,
+          "Sa Kaeo": 9047145,
+          "Sakon Nakhon": 9047146,
+          "Samut Prakan": 9047147,
+          "Samut Sakhon": 21487,
+          "Samut Songkhram": 9047148,
+          "Saraburi": 21029,
+          "Satun": 9047149,
+          "Si Sa Ket": 9047150,
+          "Sing Buri": 9047151,
+          "Songkhla": 21044,
+          "Sukhothai": 9047152,
+          "Suphan Buri": 9047153,
+          "Surat Thani": 9047154,
+          "Surin": 9047155,
+          "Tak": 9047156,
+          "Trang": 21045,
+          "Trat": 9047157,
+          "Ubon Ratchathani": 21033,
+          "Udon Thani": 9047158,
+          "Uthai Thani": 9047159,
+          "Uttaradit": 9047160,
+          "Yala": 21047,
+          "Yasothon": 21034
+        }
+      }
+    ]
+  },
+  "TJ": {
+    "name": "Tajikistan",
+    "locationCode": 2762,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Districts of Republican Subordination": 9070272,
+          "Dushanbe": 9208982,
+          "Gorno-Badakhshan Autonomous Province": 9070271,
+          "Khatlon Province": 9070269,
+          "Sughd Province": 9070270
+        }
+      }
+    ]
+  },
+  "TM": {
+    "name": "Turkmenistan",
+    "locationCode": 2795,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Ahal": 9075930,
+          "Ashgabat": 9075932,
+          "Balkan": 9075931,
+          "Dasoguz Region": 9230761,
+          "Lebap": 9075934,
+          "Mary": 9075933
+        }
+      }
+    ]
+  },
+  "TN": {
+    "name": "Tunisia",
+    "locationCode": 2788,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Ariana Governorate": 9075935,
+          "Beja Governorate": 9075947,
+          "Ben Arous Governorate": 9075942,
+          "Bizerte Governorate": 9075945,
+          "Gabes Governorate": 9075940,
+          "Gafsa Governorate": 9075938,
+          "Jendouba Governorate": 9075950,
+          "Kairouan Governorate": 9075936,
+          "Le Kef Governorate": 9075944,
+          "Mahdia Governorate": 9075939,
+          "Medenine Governorate": 9075937,
+          "Monastir Governorate": 9075943,
+          "Nabeul Governorate": 9075941,
+          "Sfax Governorate": 9075948,
+          "Sousse Governorate": 9075949,
+          "Tunis Governorate": 9075946
+        }
+      }
+    ]
+  },
+  "TO": {
+    "name": "Tonga",
+    "locationCode": 2776,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Ha'apai": 9259920,
+          "Tongatapu": 9235556,
+          "Vava'u": 9263108
+        }
+      }
+    ]
+  },
+  "TR": {
+    "name": "Turkiye",
+    "locationCode": 2792,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Adana": 21052,
+          "Adiyaman": 21354,
+          "Afyonkarahisar": 21053,
+          "Agri": 21054,
+          "Aksaray": 21377,
+          "Amasya": 21355,
+          "Ankara": 21055,
+          "Antalya": 21056,
+          "Ardahan": 21382,
+          "Artvin": 21356,
+          "Aydin": 21057,
+          "Balikesir": 21058,
+          "Bartin": 21381,
+          "Batman": 21379,
+          "Bayburt": 21378,
+          "Bilecik": 21357,
+          "Bingol": 21358,
+          "Bitlis": 21359,
+          "Bolu": 21059,
+          "Burdur": 21360,
+          "Bursa": 21060,
+          "Canakkale": 21061,
+          "Cankiri": 21361,
+          "Corum": 21362,
+          "Denizli": 21363,
+          "Diyarbakir": 21062,
+          "Duzce": 21577,
+          "Edirne": 21364,
+          "Elazig": 21063,
+          "Erzincan": 21287,
+          "Erzurum": 21064,
+          "Eskisehir": 21065,
+          "Gaziantep": 21066,
+          "Giresun": 21365,
+          "Gumushane": 21366,
+          "Hakkari": 21367,
+          "Hatay": 21067,
+          "Igdir": 21383,
+          "Isparta": 21248,
+          "Istanbul": 21069,
+          "Izmir": 21070,
+          "Kahramanmaras": 21079,
+          "Karabuk": 21578,
+          "Karaman": 21092,
+          "Kars": 21071,
+          "Kastamonu": 21072,
+          "Kayseri": 21073,
+          "Kilis": 21579,
+          "Kirikkale": 21093,
+          "Kirklareli": 21368,
+          "Kirsehir": 21369,
+          "Kocaeli": 21074,
+          "Konya": 21075,
+          "Kutahya": 21076,
+          "Malatya": 21077,
+          "Manisa": 21078,
+          "Mardin": 21370,
+          "Mersin": 21068,
+          "Mugla": 21080,
+          "Mus": 21081,
+          "Nevsehir": 21082,
+          "Nigde": 21083,
+          "Ordu": 21371,
+          "Osmaniye": 21384,
+          "Rize": 21372,
+          "Sakarya": 21084,
+          "Samsun": 21085,
+          "Sanliurfa": 21089,
+          "Siirt": 21373,
+          "Sinop": 21374,
+          "Sirnak": 21380,
+          "Sivas": 21086,
+          "Tekirdag": 21087,
+          "Tokat": 21249,
+          "Trabzon": 21088,
+          "Tunceli": 21375,
+          "Usak": 21376,
+          "Van": 21090,
+          "Yalova": 21094,
+          "Yozgat": 21257,
+          "Zonguldak": 21091
+        }
+      }
+    ]
+  },
+  "TT": {
+    "name": "Trinidad and Tobago",
+    "locationCode": 2780,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Couva-Tabaquite-Talparo Regional Corporation": 9075954,
+          "Diego Martin Regional Corporation": 9075956,
+          "Mayaro Rio Claro Regional Corporation": 9075953,
+          "Penal/Debe Regional Corporation": 9075951,
+          "Princes Town Regional Corporation": 9075960,
+          "San Juan-Laventille Regional Corporation": 9075952,
+          "Sangre Grande Regional Corporation": 9075958,
+          "Siparia Regional Corporation": 9075961,
+          "Tobago": 9210978,
+          "Tunapuna/Piarco Regional Corporation": 9075957
+        }
+      }
+    ]
+  },
+  "TZ": {
+    "name": "Tanzania",
+    "locationCode": 2834,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Arusha Region": 9070385,
+          "Dar es Salam": 9252906,
+          "Dodoma Region": 9069885,
+          "Iringa Region": 9069889,
+          "Kagera Region": 9069890,
+          "Kigoma Region": 9069880,
+          "Kilimanjaro Region": 9069877,
+          "Lindi Region": 9070383,
+          "Manyara Region": 9069878,
+          "Mara Region": 9069881,
+          "Mbeya Region": 9069879,
+          "Mjini Magharibi Region": 9069882,
+          "Morogoro Region": 9069894,
+          "Mtwara Region": 9070384,
+          "Mwanza Region": 9069891,
+          "Pemba North Region": 9075968,
+          "Pwani Region": 9069895,
+          "Rukwa Region": 9069887,
+          "Ruvuma Region": 9069893,
+          "Shinyanga Region": 9069892,
+          "Singida Region": 9069884,
+          "Songwe Region": 9237080,
+          "Tabora Region": 9069888,
+          "Tanga Region": 9069886,
+          "Unguja North Region": 9070382,
+          "Unguja South Region": 9069883
+        }
+      }
+    ]
+  },
+  "UA": {
+    "name": "Ukraine",
+    "locationCode": 2804,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Cherkasy Oblast": 21128,
+          "Chernihiv Oblast": 21129,
+          "Chernivtsi Oblast": 21130,
+          "Dnipropetrovsk Oblast": 21112,
+          "Ivano-Frankivsk Oblast": 21117,
+          "Kharkiv Oblast": 21125,
+          "Kherson Oblast": 21126,
+          "Khmelnytskyi Oblast": 21127,
+          "Kirovohrad Oblast": 21119,
+          "Kyiv Oblast": 21580,
+          "Kyiv city": 21118,
+          "Lviv Oblast": 21121,
+          "Mykolaiv Oblast": 21581,
+          "Odesa Oblast": 21122,
+          "Poltava Oblast": 21123,
+          "Rivne Oblast": 21582,
+          "Sumy Oblast": 21124,
+          "Ternopil Oblast": 21292,
+          "Vinnytsia Oblast": 21109,
+          "Volyn Oblast": 21110,
+          "Zakarpattia Oblast": 21115,
+          "Zaporizhia Oblast": 21116,
+          "Zhytomyr Oblast": 21114
+        }
+      }
+    ]
+  },
+  "UG": {
+    "name": "Uganda",
+    "locationCode": 2800,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Central Region": 9069985,
+          "Eastern Region": 9069988,
+          "Northern Region": 9069987,
+          "Western Region": 9069986
+        }
+      }
+    ]
+  },
+  "US": {
+    "name": "United States",
+    "locationCode": 2840,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Alabama": 21133,
+          "Alaska": 21132,
+          "Arizona": 21136,
+          "Arkansas": 21135,
+          "California": 21137,
+          "Colorado": 21138,
+          "Connecticut": 21139,
+          "Delaware": 21141,
+          "District of Columbia": 21140,
+          "Florida": 21142,
+          "Georgia": 21143,
+          "Hawaii": 21144,
+          "Idaho": 21146,
+          "Illinois": 21147,
+          "Indiana": 21148,
+          "Iowa": 21145,
+          "Kansas": 21149,
+          "Kentucky": 21150,
+          "Louisiana": 21151,
+          "Maine": 21154,
+          "Maryland": 21153,
+          "Massachusetts": 21152,
+          "Michigan": 21155,
+          "Minnesota": 21156,
+          "Mississippi": 21158,
+          "Missouri": 21157,
+          "Montana": 21159,
+          "Nebraska": 21162,
+          "Nevada": 21166,
+          "New Hampshire": 21163,
+          "New Jersey": 21164,
+          "New Mexico": 21165,
+          "New York": 21167,
+          "North Carolina": 21160,
+          "North Dakota": 21161,
+          "Ohio": 21168,
+          "Oklahoma": 21169,
+          "Oregon": 21170,
+          "Pennsylvania": 21171,
+          "Rhode Island": 21172,
+          "South Carolina": 21173,
+          "South Dakota": 21174,
+          "Tennessee": 21175,
+          "Texas": 21176,
+          "Utah": 21177,
+          "Vermont": 21179,
+          "Virginia": 21178,
+          "Washington": 21180,
+          "West Virginia": 21183,
+          "Wisconsin": 21182,
+          "Wyoming": 21184
+        }
+      }
+    ]
+  },
+  "UY": {
+    "name": "Uruguay",
+    "locationCode": 2858,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Artigas Department": 9069673,
+          "Canelones Department": 9069670,
+          "Cerro Largo Department": 9070302,
+          "Colonia Department": 9070303,
+          "Durazno Department": 9069680,
+          "Flores Department": 9069669,
+          "Florida Department": 9069671,
+          "Lavalleja Department": 9069679,
+          "Maldonado Department": 9070300,
+          "Montevideo Department": 9209637,
+          "Paysandu Department": 9069676,
+          "Rio Negro Department": 9069672,
+          "Rivera Department": 9075969,
+          "Rocha Department": 9069677,
+          "Salto Department": 9070301,
+          "San Jose Department": 9069674,
+          "Soriano Department": 9069675,
+          "Tacuarembo Department": 9069668,
+          "Treinta y Tres Department": 9069678
+        }
+      }
+    ]
+  },
+  "UZ": {
+    "name": "Uzbekistan",
+    "locationCode": 2860,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Andijan region": 9075972,
+          "Bukhara Region": 9075970,
+          "Fergana Region": 9075982,
+          "Jizzakh Region": 9075971,
+          "Namangan Region": 9075977,
+          "Navoiy Region": 9075978,
+          "Qashqadaryo Region": 9075973,
+          "Republic of Karakalpakstan": 9075975,
+          "Samarqand Region": 9075980,
+          "Sirdaryo Region": 9075979,
+          "Surxondaryo Region": 9075976,
+          "Tashkent Region": 9075981,
+          "Xorazm Region": 9075974
+        }
+      }
+    ]
+  },
+  "VC": {
+    "name": "Saint Vincent and the Grenadines",
+    "locationCode": 2670,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Charlotte": 9075985,
+          "Grenadines": 9075983,
+          "Saint David": 9238964,
+          "St. Andrew": 9075986,
+          "St. George": 9075987,
+          "St. Patrick": 9075984
+        }
+      }
+    ]
+  },
+  "VE": {
+    "name": "Venezuela",
+    "locationCode": 2862,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing",
+          "yahoo"
+        ],
+        "regions": {
+          "Amazonas": 9069667,
+          "Anzoategui": 21189,
+          "Apure": 21190,
+          "Aragua": 21191,
+          "Barinas": 21192,
+          "Bolivar": 21193,
+          "Capital District": 21188,
+          "Carabobo": 21194,
+          "Cojedes": 9069665,
+          "Delta Amacuro": 9069666,
+          "Falcon": 21195,
+          "Federal Dependencies of Venezuela": 9069664,
+          "Guarico": 21196,
+          "La Guaira": 9075988,
+          "Lara": 21197,
+          "Merida": 21198,
+          "Miranda": 21199,
+          "Monagas": 21200,
+          "Nueva Esparta": 21201,
+          "Portuguesa": 21202,
+          "Sucre": 21203,
+          "Tachira": 21204,
+          "Trujillo": 21205,
+          "Yaracuy": 21293,
+          "Zulia": 21206
+        }
+      }
+    ]
+  },
+  "VN": {
+    "name": "Vietnam",
+    "locationCode": 2704,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "An Giang": 9040324,
+          "Bac Ninh": 9047164,
+          "Ca Mau": 9047168,
+          "Cao Bang": 9047169,
+          "Dak Lak": 9040370,
+          "Dien Bien": 9047172,
+          "Dong Nai City": 9040372,
+          "Dong Thap": 9040326,
+          "Gia Lai": 9040359,
+          "Ha Tinh": 9040342,
+          "Hung Yen": 9047177,
+          "Khanh Hoa": 9040364,
+          "Lai Chau": 9047178,
+          "Lam Dong": 9040368,
+          "Lang Son": 9047179,
+          "Lao Cai": 9047180,
+          "Nghe An": 9040345,
+          "Ninh Binh": 9040338,
+          "Phu Tho": 9047182,
+          "Quang Ngai": 9040355,
+          "Quang Ninh": 9075989,
+          "Quang Tri": 9040347,
+          "Son La": 9047184,
+          "Tay Ninh": 9047185,
+          "Thai Nguyen": 9040330,
+          "Thanh Hoa": 9040340,
+          "Tuyen Quang": 9047187,
+          "Vinh Long": 9047188
+        }
+      }
+    ]
+  },
+  "VU": {
+    "name": "Vanuatu",
+    "locationCode": 2548,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Sanma Province": 9227382,
+          "Shefa Province": 9228751,
+          "Tafea Province": 9251104
+        }
+      }
+    ]
+  },
+  "WF": {
+    "name": "Wallis and Futuna",
+    "locationCode": 2876,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "Wallis": 9238122
+        }
+      }
+    ]
+  },
+  "YE": {
+    "name": "Yemen",
+    "locationCode": 2887,
+    "groups": [
+      {
+        "engines": [
+          "google"
+        ],
+        "regions": {
+          "'Adan Governorate": 9070204,
+          "'Amran Governorate": 9070220,
+          "Abyan Governorate": 9070213,
+          "Ad Dali' Governorate": 9070214,
+          "Al Bayda' Governorate": 9070211,
+          "Al Hudaydah Governorate": 9070205,
+          "Al Jawf Governorate": 9070208,
+          "Al Mahrah Governorate": 9070206,
+          "Al Mahwit Governorate": 9070221,
+          "Dhamar Governorate": 9070210,
+          "Hadhramaut Governorate": 9070207,
+          "Hajjah Governorate": 9070212,
+          "Ibb Governorate": 9070219,
+          "Lahij Governorate": 9070215,
+          "Ma'rib Governorate": 9070218,
+          "Raymah Governorate": 9070202,
+          "Saada Governorate": 9070217,
+          "Sana'a Governorate": 9070209,
+          "Shabwah Governorate": 9070203,
+          "Ta'izz Governorate": 9070216
+        }
+      }
+    ]
+  },
+  "ZA": {
+    "name": "South Africa",
+    "locationCode": 2710,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Eastern Cape": 21214,
+          "Free State": 21215,
+          "Gauteng": 21216,
+          "KwaZulu-Natal": 21219,
+          "Limpopo": 21220,
+          "Mpumalanga": 21217,
+          "North West": 21221,
+          "Northern Cape": 21218,
+          "Western Cape": 21222
+        }
+      }
+    ]
+  },
+  "ZM": {
+    "name": "Zambia",
+    "locationCode": 2894,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Central Province": 9070047,
+          "Copperbelt Province": 9070042,
+          "Eastern Province": 9075995,
+          "Luapula Province": 9070043,
+          "Lusaka Province": 9070044,
+          "Muchinga Province": 9240313,
+          "Northern Province": 9075996,
+          "Northwestern Province": 9070045,
+          "Southern Province": 9070048,
+          "Western Province": 9070046
+        }
+      }
+    ]
+  },
+  "ZW": {
+    "name": "Zimbabwe",
+    "locationCode": 2716,
+    "groups": [
+      {
+        "engines": [
+          "google",
+          "bing"
+        ],
+        "regions": {
+          "Bulawayo Province": 9070026,
+          "Harare Province": 9070024,
+          "Manicaland Province": 9070022,
+          "Mashonaland Central Province": 9070020,
+          "Mashonaland East Province": 9070028,
+          "Mashonaland West Province": 9070025,
+          "Masvingo Province": 9070021,
+          "Matabeleland North Province": 9070023,
+          "Matabeleland South Province": 9070027,
+          "Midlands Province": 9070029
+        }
+      }
+    ]
+  }
+}

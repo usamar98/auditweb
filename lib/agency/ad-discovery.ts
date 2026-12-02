@@ -1,4 +1,5 @@
-import { searchAdEngine, type AdCity, type AdSearchInput } from "./ad-source";
+import { searchAdEngine, type AdSearchInput } from "./ad-source";
+import type { AdLocation } from "./ad-location";
 import { searchAdTransparency } from "./ad-transparency";
 import type {
   AdBusiness,
@@ -46,21 +47,33 @@ function groupAdvertisers(groups: SponsoredAd[][]): AdBusiness[] {
   });
 }
 
-export async function searchAdPlatforms(input: AdSearchInput, city: AdCity) {
+export async function searchAdPlatforms(
+  input: AdSearchInput,
+  location: AdLocation,
+) {
   let requests = 0;
   const countedFetch: typeof fetch = (...args) => {
     requests++;
     return fetch(...args);
   };
   const search = await Promise.allSettled(
-    engines.map((engine) => searchAdEngine(engine, input, city, countedFetch)),
+    engines.map((engine) => {
+      if (location.kind === "state" && !location.engines.includes(engine))
+        return null;
+      return searchAdEngine(engine, input, location, countedFetch);
+    }),
   );
   const sources: AdSourceStatus[] = search.map((result, i) => ({
     platform: engines[i],
-    status: result.status === "fulfilled" ? "ok" : "unavailable",
+    status:
+      result.status === "rejected"
+        ? "unavailable"
+        : result.value
+          ? "ok"
+          : "skipped",
   }));
   const successful = search.flatMap((r) =>
-    r.status === "fulfilled" ? [r.value] : [],
+    r.status === "fulfilled" && r.value ? [r.value] : [],
   );
   const sponsored = successful.map((engine) => engine.ads);
   const sponsoredDomains = interleave(sponsored).map((ad) => ad.domain);
@@ -74,7 +87,7 @@ export async function searchAdPlatforms(input: AdSearchInput, city: AdCity) {
   ].slice(0, maxArchiveDomains);
   const archive = await Promise.allSettled(
     domains.map((domain) =>
-      searchAdTransparency(domain, input.country, city, countedFetch),
+      searchAdTransparency(domain, input.country, location, countedFetch),
     ),
   );
   const previews = archive.flatMap((r) =>

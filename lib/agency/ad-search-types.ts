@@ -39,6 +39,7 @@ export type AdSearchCard = AdBusiness & {
 
 export type AdSearchResponse = {
   location: string;
+  locationKind: "city" | "state";
   searchedAt: string;
   sources: AdSourceStatus[];
   results: AdSearchCard[];

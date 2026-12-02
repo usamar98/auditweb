@@ -11,7 +11,7 @@ import {
 } from "../lib/server/ad-search";
 import type { Workspace } from "../lib/server/session";
 
-const sourceUrl = "https://www.google.com/search?q=roofers+Austin";
+const sourceUrl = "https://www.google.com/search?q=Roofers+Austin";
 const adUrl = "https://www.google.com/aclk?sa=L&ai=fixture";
 const creative =
   "https://adstransparency.google.com/advertiser/AR123/creative/CR456?region=US";
@@ -77,6 +77,11 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
   const queries: string[] = [],
     archiveDomains: string[] = [],
     saves: string[] = [];
+  const providerTargets: {
+    platform: string;
+    name?: string;
+    coordinates?: string;
+  }[] = [];
   const observedAt = new Date().toISOString();
   t.mock.method(
     globalThis,
@@ -86,9 +91,16 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
       const body = JSON.parse(String(options?.body || "null"));
       if (url.hostname === "api.dataforseo.com") {
         assert.equal(options?.method, "POST");
-        if (url.pathname === "/v3/serp/google/ads_search/live/advanced") {
+        const archive =
+          url.pathname === "/v3/serp/google/ads_search/live/advanced";
+        const engine = url.pathname.split("/")[3];
+        providerTargets.push({
+          platform: archive ? "transparency" : engine,
+          name: body[0].location_name,
+          coordinates: body[0].location_coordinate,
+        });
+        if (archive) {
           archiveDomains.push(body[0].target);
-          assert.match(body[0].location_coordinate, /^30\.\d+,-97\.\d+$/);
           if (body[0].target === "candidate1.example.org")
             return new Response(null, { status: 503 });
           if (/^candidate[2-9]/.test(body[0].target))
@@ -121,15 +133,16 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
             ],
           });
         }
-        const engine = url.pathname.split("/")[3];
         assert.ok(["google", "bing", "yahoo"].includes(engine));
-        const searchPage =
+        const keyword = String(body[0].keyword);
+        const searchPage = new URL(
           engine === "google"
             ? sourceUrl
             : engine === "bing"
-              ? "https://www.bing.com/search?q=roofers+Austin"
-              : "https://search.yahoo.com/search?p=roofers+Austin";
-        const keyword = String(body[0].keyword);
+              ? "https://www.bing.com/search"
+              : "https://search.yahoo.com/search",
+        );
+        searchPage.searchParams.set(engine === "yahoo" ? "p" : "q", keyword);
         queries.push(keyword);
         if (
           keyword.startsWith("All unavailable") ||
@@ -144,7 +157,7 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
               result: [
                 {
                   datetime: observedAt,
-                  check_url: searchPage,
+                  check_url: searchPage.href,
                   items: [
                     ...(keyword.startsWith("Archive only")
                       ? Array.from({ length: 6 }, (_, i) => ({
@@ -226,7 +239,7 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
       ...input,
       city: "Unknown city in the example",
     }),
-    /City not found/i,
+    /City or state not found/i,
   );
   assert.equal(queries.length, 0);
   const [view, concurrent] = await Promise.all([
@@ -236,8 +249,14 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
   assert.deepEqual(view, concurrent);
   assert.equal(queries.length, 3);
   assert.deepEqual(archiveDomains, ["roofer.example.org"]);
+  assert.match(
+    providerTargets.find((request) => request.platform === "transparency")
+      ?.coordinates ?? "",
+    /^30\.\d+,-97\.\d+$/,
+  );
   assert.ok(view.sources.every((source) => source.status === "ok"));
   assert.equal(view.location, "Austin, TX, US");
+  assert.equal(view.locationKind, "city");
   assert.equal(view.results.length, 1);
   const ad = view.results[0];
   assert.equal(ad.business, "Fixture Roofing");
@@ -369,6 +388,83 @@ test("city advertiser discovery gates paid calls, shares the Discovery budget an
     ),
     11,
   );
+
+  await t.test(
+    "state searches validate the location before charging, share cached aliases and save the statewide evidence",
+    async () => {
+      const stateWorkspace = await workspace(true);
+      process.env.DATAFORSEO_LICENSE_CONFIRMED = "true";
+      const firstCall = providerTargets.length;
+      const bucket = "discovery:" + stateWorkspace.id + ":" + month;
+      const monthlyHits = () =>
+        value<number>(
+          "select coalesce(sum(hits),0)::int as result from private.rate_limits where key=$1",
+          [bucket],
+        );
+      await assert.rejects(
+        discoverAdvertisers(stateWorkspace, {
+          ...input,
+          city: "New York",
+          locationKind: "auto",
+        }),
+        /choose the city or the state/i,
+      );
+      assert.equal(await monthlyHits(), 0);
+      assert.equal(providerTargets.length, firstCall);
+
+      const byCode = await discoverAdvertisers(stateWorkspace, {
+        ...input,
+        city: "TX",
+        locationKind: "auto",
+      });
+      const byName = await discoverAdvertisers(stateWorkspace, {
+        ...input,
+        city: "Texas",
+        locationKind: "state",
+      });
+      assert.deepEqual(byName, byCode);
+      assert.equal(byName.locationKind, "state");
+      assert.equal(byName.location, "Texas, US");
+      assert.equal(await monthlyHits(), 1);
+      const expected = [
+        ["google", "Texas,United States"],
+        ["bing", "Texas,United States"],
+        ["yahoo", "Texas,United States"],
+        ["transparency", "United States"],
+      ];
+      const tasks = providerTargets.slice(firstCall);
+      assert.deepEqual(
+        tasks.map(({ platform, name }) => [platform, name]),
+        expected,
+      );
+      assert.ok(tasks.every((task) => task.coordinates === undefined));
+      assert.deepEqual(queries.slice(-3), [
+        "Roofers Texas",
+        "Roofers Texas",
+        "Roofers Texas",
+      ]);
+      assert.equal(
+        await value<number>(
+          "select sum(units)::int as result from api_usage where workspace_id=$1",
+          [stateWorkspace.id],
+        ),
+        tasks.length,
+      );
+
+      const result = byName.results[0];
+      assert.ok(result.saveToken);
+      const saved = await saveAdvertiser(stateWorkspace, {
+        token: result.saveToken,
+      });
+      assert.equal(
+        await value<string>(
+          "select opportunity->>'location' as result from discovery_saved where workspace_id=$1 and prospect_id=$2",
+          [stateWorkspace.id, saved.prospectId],
+        ),
+        "Ad shown in Texas, US (statewide search)",
+      );
+    },
+  );
 });
 
 test("reviewing sponsored ads sends only genuine advertiser destinations to the lightweight checker", async (t) => {
@@ -395,7 +491,7 @@ test("reviewing sponsored ads sends only genuine advertiser destinations to the 
   const results = await reviewAds(
     "workspace",
     input,
-    "Austin, TX, US",
+    { kind: "city", label: "Austin, TX, US" },
     [
       { ...ad, placements: [ad] },
       { ...ad, id: "tracking-only", landingUrl: null, placements: [ad] },

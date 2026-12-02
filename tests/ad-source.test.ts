@@ -4,9 +4,10 @@ import { test } from "node:test";
 import {
   adSearchConfigured,
   parseAdEngine,
-  resolveAdCity,
   searchAdEngine,
 } from "../lib/agency/ad-source";
+import { resolveAdLocation } from "../lib/agency/ad-location";
+import { searchAdPlatforms } from "../lib/agency/ad-discovery";
 import type { SearchAdPlatform } from "../lib/agency/ad-search-types";
 
 const observed = "2026-12-03 11:10:09 +00:00";
@@ -136,7 +137,7 @@ test("provider failures, stale observations and invalid search evidence cannot b
   );
 });
 
-test("each search engine uses the city in the keyword and the engine's coordinate format", async (t) => {
+test("each engine targets city coordinates or a named state, including abbreviated input", async (t) => {
   const env = {
     DATAFORSEO_ADS_ENABLED: "true",
     DATAFORSEO_LOGIN: "fixture",
@@ -154,12 +155,14 @@ test("each search engine uses the city in the keyword and the engine's coordinat
   Object.assign(process.env, env);
   assert.equal(adSearchConfigured(), true);
   const input = { city: "Austin, TX", country: "US", niche: "roof repairs" };
-  await assert.rejects(resolveAdCity("Austin", "US"), /Austin, TX/);
+  await assert.rejects(resolveAdLocation("Austin", "US", "city"), /Austin, TX/);
   await assert.rejects(
-    resolveAdCity("Austin, TX, Other", "US"),
+    resolveAdLocation("Austin, TX, Other", "US", "city"),
     /country separately/,
   );
-  const city = await resolveAdCity(input.city, input.country);
+  const city = await resolveAdLocation(input.city, input.country);
+  const state = await resolveAdLocation("TX", input.country, "state");
+  assert.equal(state.kind, "state");
   assert.equal(city.label, "Austin, TX, US");
   let requests = 0;
   for (const platform of ["google", "bing", "yahoo"] as const) {
@@ -176,6 +179,7 @@ test("each search engine uses the city in the keyword and the engine's coordinat
       assert.equal(tasks.length, 1);
       assert.equal(tasks[0].depth, 10);
       assert.equal(tasks[0].keyword, "roof repairs Austin");
+      assert.equal(tasks[0].location_name, undefined);
       assert.match(
         tasks[0].location_coordinate,
         platform === "bing" ? /^30\.\d+,-97\.\d+$/ : /^30\.\d+,-97\.\d+,200$/,
@@ -187,7 +191,43 @@ test("each search engine uses the city in the keyword and the engine's coordinat
     const result = await searchAdEngine(platform, input, city, fake);
     assert.equal(result.ads[0]?.platform, platform);
     assert.equal(result.ads[0]?.adUrlKind, "destination");
+    await searchAdEngine(
+      platform,
+      { ...input, city: "TX" },
+      state,
+      async (_url, init) => {
+        requests++;
+        const [task] = JSON.parse(String(init?.body));
+        assert.equal(task.keyword, "roof repairs Texas");
+        assert.equal(task.location_name, "Texas,United States");
+        assert.equal(task.location_coordinate, undefined);
+        return Response.json(
+          page([], new Date().toISOString(), searchSources[platform]),
+        );
+      },
+    );
   }
+  // Geographic coverage is engine-specific. Never broaden a missing regional target.
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL) => {
+    assert.match(String(url), /\/serp\/google\/organic\/live\/advanced$/);
+    return Response.json(
+      page([], new Date().toISOString(), searchSources.google),
+    );
+  });
+  const limited = await searchAdPlatforms(input, {
+    ...state,
+    engines: ["google"],
+  });
+  assert.equal(limited.requests, 1);
+  assert.deepEqual(
+    limited.sources.map((s) => [s.platform, s.status]),
+    [
+      ["google", "ok"],
+      ["bing", "skipped"],
+      ["yahoo", "skipped"],
+      ["transparency", "skipped"],
+    ],
+  );
   process.env.DATAFORSEO_ADS_ENABLED = "false";
   await assert.rejects(
     searchAdEngine("bing", input, city, () =>
@@ -195,7 +235,7 @@ test("each search engine uses the city in the keyword and the engine's coordinat
     ),
     /configured/,
   );
-  assert.equal(requests, 3);
+  assert.equal(requests, 6);
 });
 
 test("Yahoo Microsoft click links use the advertiser breadcrumb and an explicit matching destination", () => {

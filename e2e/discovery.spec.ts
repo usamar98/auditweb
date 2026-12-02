@@ -43,7 +43,7 @@ test.beforeAll(async () => {
   css = bundle.outputFiles.find((file) => file.path.endsWith(".css"))!.text;
 });
 
-test("advertiser search finds sponsored placements, checks the linked page and saves the prospect", async ({ page }) => {
+test("advertiser search by city or state finds sponsored placements, checks the linked page and saves the prospect", async ({ page, isMobile }) => {
   const stamp = "2026-12-03T12:45:00Z";
   const sourceUrl = "https://www.google.com/search?q=roofing";
   const landingUrl = "https://fixture.example.com/inspection";
@@ -73,7 +73,14 @@ test("advertiser search finds sponsored placements, checks the linked page and s
     if (path === "/bundle.css") return route.fulfill({contentType:"text/css",body:css});
     if (path === "/dashboard/ads") return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/bundle.css"><style>*{box-sizing:border-box}body{margin:0}</style><div id="root"></div><script src="/bundle.js"></script>'});
     if (path === "/api/workspace") return ok({workspace:{name:"Fixture agency",plan:"agency"},preferences:{industries:["Roofing"],cities:["Austin"],countries:["United States"]},prospects:[],credits:{allowance:1,extra:0}});
-    if (path === "/api/workspace/discovery-cities") return ok({cities:["Austin, TX","Austin, MN"]});
+    if (path === "/api/workspace/ad-opportunities/locations") {
+      const {searchParams} = new URL(route.request().url());
+      if (searchParams.get("q")?.toLowerCase().startsWith("new")) return ok({items:[
+        {kind:"city",value:"New York City, NY",label:"New York City, NY"},
+        {kind:"state",value:"New York",label:"New York"},
+      ]});
+      return ok({items:[{kind:"city",value:"Austin, TX",label:"Austin, TX"}]});
+    }
     if (path === "/api/workspace/ad-opportunities/save") {
       expect(route.request().postDataJSON()).toEqual({token:"signed-fixture"});
       return ok({prospectId:"roof-fixture"});
@@ -83,8 +90,9 @@ test("advertiser search finds sponsored placements, checks the linked page and s
     const body = route.request().postDataJSON();
     submits.push(body);
     if (body.city === "Austin") return route.fulfill({status:422,json:{error:"Choose Austin, TX or Austin, MN."}});
-    return ok({location:body.city,searchedAt:stamp,sources:[
-      {platform:"google",status:"ok"},{platform:"bing",status:"ok"},{platform:"yahoo",status:"ok"},
+    const statewide = body.locationKind === "state" || body.city === "TX";
+    return ok({location:body.city === "TX" ? "Texas, US" : body.city, locationKind:statewide ? "state" : "city", searchedAt:stamp,sources:[
+      {platform:"google",status:"ok"},{platform:"bing",status:"ok"},{platform:"yahoo",status:statewide ? "skipped" : "ok"},
       {platform:"transparency",status:body.niche === "No ads" ? "skipped" : "partial"},
     ],results:body.niche === "No ads" ? [] : [
       {...google,id:"a",business:"Roof Company",domain:"fixture.example.com",placements:[google,bing,archive],saveToken:"signed-fixture",
@@ -99,11 +107,12 @@ test("advertiser search finds sponsored placements, checks the linked page and s
   expect(submits).toHaveLength(0);
   await search.click();
   await expect(page.getByRole("alert")).toContainText("Austin, TX");
-  await page.getByLabel("City",{exact:true}).fill("Austin, TX");
+  const location = page.getByRole("combobox",{name:"City or state",exact:true});
+  await location.fill("Austin, TX");
   await search.click();
   await expect(page.getByRole("heading",{name:"Advertiser results for Austin, TX"})).toBeVisible();
   await expect(page.getByRole("list",{name:"Source availability"})).toContainText("Some lookups were unavailable");
-  expect(submits[1]).toEqual({niche:"Roofing",city:"Austin, TX",country:"US"});
+  expect(submits[1]).toEqual({niche:"Roofing",city:"Austin, TX",country:"US",locationKind:"auto"});
   const ad = page.getByRole("article",{name:"Roof Company"});
   const googleRow = ad.getByRole("listitem").filter({has:page.getByRole("heading",{name:"Google Search"})});
   await expect(googleRow.getByRole("link",{name:"View search source"})).toHaveAttribute("href",sourceUrl);
@@ -125,6 +134,28 @@ test("advertiser search finds sponsored placements, checks the linked page and s
   await expect(unavailable.getByText("Landing page check unavailable")).toBeVisible();
   await expect(unavailable.getByRole("link")).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await location.fill("New");
+  await expect(page.getByRole("option",{name:"New York City, NY City"})).toBeVisible();
+  const stateOption = page.getByRole("option",{name:"New York State / province"});
+  if (isMobile) await stateOption.tap();
+  else await stateOption.click();
+  await expect(location).toHaveValue("New York");
+  await search.click();
+  await expect(page.getByRole("heading",{name:"Statewide advertiser results for New York",exact:true})).toBeVisible();
+  await expect(page.getByRole("list",{name:"Source availability"})).toContainText("Location targeting unavailable for this area");
+  expect(submits.at(-1)).toEqual({niche:"Roofing",city:"New York",country:"US",locationKind:"state"});
+  await location.fill("New");
+  await expect(page.getByRole("listbox",{name:"Matching locations"})).toBeVisible();
+  await location.press("ArrowDown");
+  await location.press("Enter");
+  await expect(location).toHaveValue("New York City, NY");
+  await search.click();
+  await expect(page.getByRole("heading",{name:"Advertiser results for New York City, NY"})).toBeVisible();
+  expect(submits.at(-1)).toEqual({niche:"Roofing",city:"New York City, NY",country:"US",locationKind:"city"});
+  await location.fill("TX");
+  await search.click();
+  await expect(page.getByRole("heading",{name:"Statewide advertiser results for Texas, US"})).toBeVisible();
+  expect(submits.at(-1)).toEqual({niche:"Roofing",city:"TX",country:"US",locationKind:"auto"});
   await page.getByLabel("Business niche").fill("No ads");
   await search.click();
   await expect(page.getByRole("heading",{name:"No matching ads found"})).toBeVisible();

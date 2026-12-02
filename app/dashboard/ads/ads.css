@@ -6,6 +6,43 @@
 .ad-market-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(95px, 0.35fr);
 }
+.ad-location-field {
+  position: relative;
+  min-width: 0;
+}
+.ad-location-field [role="listbox"] {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 5;
+  max-height: 15rem;
+  margin: 3px 0 0;
+  padding: 4px;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--wk-line);
+  border-radius: 6px;
+  background: var(--wk-surface);
+  box-shadow: 0 4px 12px #12302318;
+}
+.ad-location-field [role="option"] {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.ad-location-field [role="option"][aria-selected="true"],
+.ad-location-field [role="option"]:hover {
+  background: var(--wk-soft);
+}
+.ad-location-field [role="option"] small {
+  color: var(--wk-muted);
+  white-space: nowrap;
+}
 .ad-panels .dc-search-heading .dc-compass {
   flex-shrink: 0;
 }

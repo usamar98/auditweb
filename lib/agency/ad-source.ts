@@ -1,14 +1,18 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { validatePublicUrl } from "../intelligence/network";
-import { resolveCity } from "../server/discovery-open-map";
 import { HttpError } from "../server/http";
 import { directAdLandingUrl } from "./ad-landing";
 import { requestAdData } from "./ad-dataforseo";
+import type { AdLocation } from "./ad-location";
 import type { SearchAdPlatform, SponsoredAd } from "./ad-search-types";
 
-export type AdSearchInput = { niche: string; city: string; country: string };
-export type AdCity = Awaited<ReturnType<typeof resolveCity>>;
+export type AdSearchInput = {
+  niche: string;
+  city: string;
+  country: string;
+  locationKind?: AdLocation["kind"] | "auto";
+};
 export type { SponsoredAd } from "./ad-search-types";
 
 export const adSearchConfigured = () =>
@@ -17,13 +21,6 @@ export const adSearchConfigured = () =>
     process.env.DATAFORSEO_LOGIN?.trim() &&
     process.env.DATAFORSEO_PASSWORD?.trim(),
   );
-
-export function resolveAdCity(city: string, country: string) {
-  return resolveCity(
-    { city: city.trim(), country: country.trim().toUpperCase() },
-    { requireUnique: true },
-  );
-}
 
 const unavailable = () =>
   new HttpError(
@@ -230,10 +227,22 @@ export function parseAdEngine(
   };
 }
 
+function engineLocation(platform: SearchAdPlatform, location: AdLocation) {
+  if (location.kind === "state")
+    return { location_name: location.locationName };
+  // Google and Yahoo require a third radius value; Bing accepts only latitude and longitude.
+  const coordinates = [
+    location.latitude.toFixed(6),
+    location.longitude.toFixed(6),
+  ];
+  if (platform !== "bing") coordinates.push("200");
+  return { location_coordinate: coordinates.join(",") };
+}
+
 export async function searchAdEngine(
   platform: SearchAdPlatform,
   input: AdSearchInput,
-  center: AdCity,
+  location: AdLocation,
   request: typeof fetch = fetch,
 ) {
   if (!adSearchConfigured())
@@ -241,12 +250,11 @@ export async function searchAdEngine(
       503,
       "Live advertiser search requires a configured DataForSEO SERP account.",
     );
-  // Google and Yahoo require a third radius value; Bing accepts only latitude and longitude.
-  const coordinates = [center.latitude.toFixed(6), center.longitude.toFixed(6)];
-  if (platform !== "bing") coordinates.push("200");
+  const searchName =
+    location.kind === "state" ? location.stateName : location.cityName;
   const task = {
-    keyword: input.niche.trim() + " " + input.city.split(",")[0].trim(),
-    location_coordinate: coordinates.join(","),
+    keyword: input.niche.trim() + " " + searchName,
+    ...engineLocation(platform, location),
     ...(platform === "google" ? { se_domain: "google.com" } : {}),
     language_code: "en",
     device: "desktop",

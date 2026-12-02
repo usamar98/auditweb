@@ -4,7 +4,7 @@ import { Compression, FetchSource, PMTiles, type Source } from "pmtiles";
 import { gunzipSync } from "node:zlib";
 import type { DiscoveryQuery, Opportunity } from "../discovery/types";
 import { listingOpportunity } from "./discovery-evidence";
-import { lookupCategory, type resolveCity } from "./discovery-open-map";
+import { lookupCategory, type DiscoveryCity } from "./discovery-open-map";
 import { HttpError } from "./http";
 import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
 import {
@@ -15,7 +15,6 @@ import {
 } from "./discovery-geo";
 
 type Properties = Record<string, string | number | boolean>;
-type City = Awaited<ReturnType<typeof resolveCity>>;
 const toSlug = (value: string) =>
   value
     .trim()
@@ -88,7 +87,7 @@ export function matchesOverture(p: Properties, keywords: Set<string>) {
 export function overtureListing(
   p: Properties,
   input: DiscoveryQuery,
-  city: City,
+  city: DiscoveryCity,
   checkedAt: string,
   longitude: number,
   latitude: number,
@@ -206,7 +205,7 @@ export function discoveryTiles(center: Coordinates, radiusKm: number) {
 }
 export async function searchOverture(
   input: DiscoveryQuery,
-  city: City,
+  city: DiscoveryCity,
   checkedAt: string,
 ) {
   const signal = AbortSignal.timeout(18000);

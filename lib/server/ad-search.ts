@@ -5,17 +5,14 @@ import {
   directAdLandingUrl,
   type AdLandingCheck,
 } from "../agency/ad-landing";
-import {
-  adSearchConfigured,
-  resolveAdCity,
-  type AdSearchInput,
-} from "../agency/ad-source";
+import { adSearchConfigured, type AdSearchInput } from "../agency/ad-source";
 import {
   adPlatformLabels,
   type AdBusiness,
   type AdSearchResponse,
 } from "../agency/ad-search-types";
 import { searchAdPlatforms } from "../agency/ad-discovery";
+import { resolveAdLocation, type AdLocation } from "../agency/ad-location";
 import { issueOpportunity } from "./discovery-market-proof";
 import { saveOpportunity } from "./discovery-markets";
 import { hashToken, HttpError } from "./http";
@@ -25,6 +22,8 @@ const querySchema = discoveryQuerySchema
   .pick({ city: true, country: true })
   .extend({
     niche: discoveryQuerySchema.shape.industry,
+    city: z.string().trim().min(1, "Enter a city or state.").max(120),
+    locationKind: z.enum(["city", "state", "auto"]).optional(),
   });
 const snapshotPrefix = "sponsored-ad:";
 const cache = new Map<
@@ -48,7 +47,7 @@ export function adSaveToken(
   ad: AdBusiness,
   landing: AdLandingCheck | null,
   niche: string,
-  location: string,
+  location: Pick<AdLocation, "kind" | "label">,
 ) {
   if (process.env.DATAFORSEO_LICENSE_CONFIRMED !== "true") return null;
   // The advertiser's declared domain can identify the prospect even when the
@@ -101,7 +100,15 @@ export function adSaveToken(
     }
   }
   const item: Opportunity = {
-    id: snapshotPrefix + hashToken(JSON.stringify([ad.id, location])),
+    id:
+      snapshotPrefix +
+      hashToken(
+        JSON.stringify(
+          location.kind === "state"
+            ? [ad.id, "state", location.label]
+            : [ad.id, location.label],
+        ),
+      ),
     name: ad.business,
     url: website,
     socialUrl: null,
@@ -109,7 +116,9 @@ export function adSaveToken(
     location:
       (ad.platform === "transparency"
         ? "Business found in search for "
-        : "Ad shown in ") + location,
+        : "Ad shown in ") +
+      location.label +
+      (location.kind === "state" ? " (statewide search)" : ""),
     source: "dataforseo",
     sourceUrl: ad.sourceUrl,
     checkedAt: ad.observedAt,
@@ -143,13 +152,18 @@ export async function discoverAdvertisers(
       "Advertiser search uses the paid workspace discovery allowance.",
     );
   await limit("ad-search-burst:" + w.id, 10, 60);
-  const center = await resolveAdCity(input.city, input.country);
+  const location = await resolveAdLocation(
+    input.city,
+    input.country,
+    input.locationKind,
+  );
   const key = hashToken(
     JSON.stringify([
       w.id,
       input.niche.toLowerCase(),
-      center.latitude,
-      center.longitude,
+      ...(location.kind === "city"
+        ? [location.latitude, location.longitude]
+        : ["state", location.locationName]),
       input.country,
       process.env.DATAFORSEO_LICENSE_CONFIRMED === "true",
     ]),
@@ -176,7 +190,7 @@ export async function discoverAdvertisers(
         );
       throw error;
     }
-    const found = await searchAdPlatforms(input, center);
+    const found = await searchAdPlatforms(input, location);
     const searchedAt = new Date().toISOString();
     checked(
       await service().from("api_usage").insert({
@@ -196,10 +210,11 @@ export async function discoverAdvertisers(
         "The advertising sources are currently unavailable. Try again later.",
       );
     return {
-      location: center.label,
+      location: location.label,
+      locationKind: location.kind,
       searchedAt,
       sources: found.sources,
-      results: await reviewAds(w.id, input, center.label, found.businesses),
+      results: await reviewAds(w.id, input, location, found.businesses),
     };
   };
   const result = run();
@@ -218,7 +233,7 @@ export async function discoverAdvertisers(
 export async function reviewAds(
   wid: string,
   input: AdSearchInput,
-  location: string,
+  location: Pick<AdLocation, "kind" | "label">,
   ads: AdBusiness[],
   check = checkAdLanding,
 ) {

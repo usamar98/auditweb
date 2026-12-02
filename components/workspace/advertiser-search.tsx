@@ -16,7 +16,8 @@ import {
   type AdSearchResponse,
 } from "@/lib/agency/ad-search-types";
 import { api, safeHttp } from "./client";
-import { CityField, countryCode, niches } from "./market-fields";
+import { countryCode, niches } from "./market-fields";
+import { AdLocationField } from "./ad-location-field";
 import { useWorkspace } from "./shell";
 import { Empty, Field, Loading, Panel, useResource, useTask } from "./ui";
 
@@ -219,7 +220,8 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
   }>(searchUrl);
   const preferences = data.preferences;
   const [niche, setNiche] = useState(preferences?.industries?.[0] ?? "");
-  const [city, setCity] = useState(preferences?.cities?.[0] ?? "");
+  const [location, setLocation] = useState(preferences?.cities?.[0] ?? "");
+  const [locationKind, setLocationKind] = useState<"city" | "state">();
   const [country, setCountry] = useState(() =>
     countryCode(preferences?.countries?.[0]),
   );
@@ -235,7 +237,7 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
           <div>
             <h2>Search for advertisers</h2>
             <p>
-              Search Google, Bing and Yahoo by niche and city. We also look up
+              Search Google, Bing and Yahoo by niche and city or state. We also look up
               businesses from those results in Google Ads Transparency Center
               for your selected country.
             </p>
@@ -281,7 +283,8 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
                 setResult(
                   await api<AdSearchResponse>(searchUrl, {
                     niche: niche.trim(),
-                    city: city.trim(),
+                    city: location.trim(),
+                    locationKind: locationKind ?? "auto",
                     country: country.trim().toUpperCase(),
                   }),
                 );
@@ -313,11 +316,13 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
                   <option key={option} value={option} />
                 ))}
               </datalist>
-              <CityField
-                city={city}
+              <AdLocationField
+                value={location}
                 country={country}
-                preferences={preferences?.cities ?? []}
-                onChange={setCity}
+                onChange={(value, kind) => {
+                  setLocation(value);
+                  setLocationKind(kind);
+                }}
               />
               <Field label="Country code">
                 <input
@@ -327,9 +332,10 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
                   maxLength={2}
                   placeholder="US"
                   title="Two-letter country code"
-                  onChange={(event) =>
-                    setCountry(event.target.value.toUpperCase())
-                  }
+                  onChange={(event) => {
+                    setCountry(event.target.value.toUpperCase());
+                    setLocationKind(undefined);
+                  }}
                 />
               </Field>
             </fieldset>
@@ -367,7 +373,7 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
         )}
       </section>
       {result && (
-        <Panel title={"Advertiser results for " + result.location}>
+        <Panel title={(result.locationKind === "state" ? "Statewide advertiser results for " : "Advertiser results for ") + result.location}>
           <p className="wk-note" role="status">
             {result.results.length} {result.results.length === 1 ? "business" : "businesses"} with ad evidence. Searched{" "}
             <ObservationTime value={result.searchedAt} />.
@@ -376,7 +382,9 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
             <ul className="ad-search-notices" aria-label="Source availability">
               {result.sources.map(({ platform, status }) => status !== "ok" && (
                 <li key={platform}>
-                  <strong>{adPlatformLabels[platform]}</strong> · {sourceNotices[status]}
+                  <strong>{adPlatformLabels[platform]}</strong> · {status === "skipped" && platform !== "transparency"
+                    ? "Location targeting unavailable for this area"
+                    : sourceNotices[status]}
                 </li>
               ))}
             </ul>
@@ -389,7 +397,7 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
             </div>
           ) : (
             <Empty title="No matching ads found">
-              The available sources returned no matches. Try another niche or a nearby city.
+              The available sources returned no matches. Try another niche, city or state.
             </Empty>
           )}
         </Panel>

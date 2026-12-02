@@ -29,7 +29,7 @@ export default async function Integrations() {
     [
       "Advertiser search",
       adSearchConfigured() ? "Search configured" : "Setup required",
-      "Ad Opportunities searches Google, Bing and Yahoo, then looks up advertisers in Google Ads Transparency Center using the same DataForSEO account.",
+      "Ad Opportunities finds advertisers by city or state on Google, Bing and Yahoo, and checks their recent creatives in Google Ads Transparency Center.",
       "/dashboard/ads",
     ],
     [

@@ -12,6 +12,7 @@ JSON endpoints return `{ "data": ... }` on success and `{ "error": "message" }` 
 | GET /api/workspace/proposals/{id} | Proposal, ordered sections, branding, evidence and eligible engagement events |
 | GET /api/workspace/proposals/{id}/pdf | Authenticated paid-plan PDF download |
 | GET /api/workspace/export | CSV of user-imported prospects, with spreadsheet formula escaping |
+| GET /api/workspace/ad-opportunities/locations?q=New%20York&country=US | City and state suggestions for the selected two-letter country code. Each item in `data.items` has `label`, `value` and `kind` (`city` or `state`). Suggestions use no Discover allowance or provider requests. |
 
 ## Workspace mutations
 
@@ -25,6 +26,8 @@ POST to `/api/workspace/{action}`. The verified session determines the workspace
 | audit | prospectId or url. Returns audit id and jobId |
 | bulk-audit | ids, up to 60 prospect IDs with eligible paid access |
 | discover | industry, city, two-letter country, optional radiusKm (5, 10, 15, 25 or 50; defaults to 15), optional minRating for licensed listings. Returns up to 30 matching businesses |
+| ad-opportunities/search | `niche`, `city` (city, state or province text), two-letter `country`, optional `locationKind`. Send `auto` for typed text, or the suggestion's `city` or `state` kind and value. Older callers can omit the kind to keep existing city resolution. |
+| ad-opportunities/save | `token` from a result's `saveToken`. Saves its evidence to a prospect when the installation permits storage. |
 | ad-evidence | prospectId, sourceUrl, evidence, confirmed. Records the dated observation and updates the current report for confirmed activity |
 | advertising-review | prospectId and adCopy. Compares supplied terms with the latest completed audit’s title, description and headings and saves the observation. |
 | redesign | auditId and optional structured content overrides |
@@ -67,6 +70,10 @@ Configure STRIPE_PRICE_LIFETIME with a USD $199 one-time price and STRIPE_PRICE_
 Discover opens to a niche and city search. `POST /api/workspace/discover` returns sourced opportunities within the selected radius of the city centre, with the listing URL, date checked and observed web presence. Open-data searches use Overture Places and OpenStreetMap. The free workspace includes three searches per month, each with up to 30 businesses depending on local coverage. City suggestions use bundled GeoNames data. Paid workspaces can use licensed DataForSEO Business Listings when configured. A website audit requires its own explicit action.
 
 `GET /api/workspace/discovery-hub` reads the shortlist, won clients and watched markets. Save or remove a result using `save-opportunity` or `unsave-opportunity`. `similar-opportunities` uses a won prospect as a search seed. `watch-market` and `unwatch-market` manage weekly checks. Review links and incoming owner submissions are managed under `/api/workspace/review-intake`. User-entered records remain accessible through manual entry and CSV import.
+
+For a statewide advertiser search, send `{"niche":"roofing","city":"Texas","country":"US","locationKind":"state"}` to `POST /api/workspace/ad-opportunities/search`. The response includes the canonical `location`, resolved `locationKind`, `searchedAt`, per-platform `sources` and up to 12 businesses in `results`. A typed name that resolves to both a city and a state, such as New York, returns HTTP 422 in `auto` mode. Resubmit the selected suggestion's value and kind. Location validation happens before the monthly allowance is used.
+
+A fresh advertiser search uses one paid Discover search. Google, Bing and Yahoo each receive a request when they support the selected state. An engine with no targeting for that state has status `skipped`. Google Ads Transparency Center checks up to four candidate domains for creatives observed in the selected country during the last 30 days. A creative link is evidence of advertising in that country. The response groups it with any city- or state-targeted search placements for that business.
 
 References include [Stripe subscription webhooks](https://docs.stripe.com/billing/subscriptions/webhooks) and [DataForSEO Business Listings Search](https://docs.dataforseo.com/v3/business_data/business_listings/search/live/).
 

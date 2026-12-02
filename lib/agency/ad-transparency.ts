@@ -3,6 +3,7 @@ import { z } from "zod";
 import { validatePublicUrl } from "../intelligence/network";
 import { HttpError } from "../server/http";
 import { requestAdData } from "./ad-dataforseo";
+import type { AdLocation } from "./ad-location";
 import type { SponsoredAd } from "./ad-search-types";
 
 const day = 86_400_000;
@@ -71,7 +72,7 @@ function creativeLink(item: z.infer<typeof creative>, country: string) {
 export async function searchAdTransparency(
   domain: string,
   country: string,
-  center: z.infer<typeof coordinates>,
+  location: AdLocation,
   request: typeof fetch = fetch,
 ): Promise<SponsoredAd[]> {
   const now = Date.now();
@@ -80,14 +81,20 @@ export async function searchAdTransparency(
   if (
     target !== domain ||
     !/^[A-Z]{2}$/.test(country) ||
-    !coordinates.safeParse(center).success
+    (location.kind === "city"
+      ? !coordinates.safeParse(location).success
+      : !location.countryName.trim() || location.country !== country)
   )
     throw new HttpError(422, "Choose a valid advertiser domain and location.");
   const payload = await requestAdData(
     "google/ads_search/live/advanced",
     {
       target,
-      location_coordinate: `${center.latitude.toFixed(6)},${center.longitude.toFixed(6)}`,
+      ...(location.kind === "state"
+        ? { location_name: location.countryName }
+        : {
+            location_coordinate: `${location.latitude.toFixed(6)},${location.longitude.toFixed(6)}`,
+          }),
       date_from: new Date(cutoff).toISOString().slice(0, 10),
       date_to: new Date(now).toISOString().slice(0, 10),
       depth: 40,

@@ -23,7 +23,7 @@ Both paid offers also include bulk audits, branded proposals, PDF export, detail
 | Pipeline | Switch between a searchable table and a nine-stage board. Update stages, tags and notes, review prospect history, and filter by service opportunity, technology, advertising signals or measured mobile performance. |
 | Website audits | Queue an individual website or a paid batch of up to 60 prospects. Review SEO metadata, headings, crawl signals, contact and booking paths, calls to action, forms, accessibility indicators, page weight, sampled links, technology signals, HTTPS and mixed content. View available mobile captures and mobile/desktop performance measurements. |
 | Opportunity scoring | Inspect the factors behind a score out of 100, each finding’s evidence, severity and confidence, and its recommended service. Agency service preferences affect the ranking. Rules generate recommendations by default. An optional AI provider can prioritize observed findings. |
-| Ad Opportunities | Pick a niche and city to find sponsored results on Google, Bing and Yahoo. The same search checks discovered domains in Google Ads Transparency Center for recent creatives in the selected country. Each business groups its platform links and available landing-page findings. Save the evidence to a prospect or review another ad manually. |
+| Ad Opportunities | Pick a niche and country, then enter a city such as Austin, TX, or a state such as Texas. The search finds sponsored placements on Google, Bing and Yahoo wherever the engine supports the selected area. Each business shows its platform links and available landing-page findings. Save the evidence to a prospect or review another ad manually. |
 
 ## Building and following up on a pitch
 
@@ -60,7 +60,7 @@ Both paid offers also include bulk audits, branded proposals, PDF export, detail
 | Google sign-in and transactional email | Implemented, awaiting provider configuration | Use a configured OAuth client and verified email sender. |
 | Anonymous website tools | Implemented | Rate-limited asynchronous analysis shares the runner. Reports prioritize observations for the selected tool. |
 | Sample opportunity explorer | Interactive public demonstration | Austin streets, water and parks use real geography. Business locations and findings are illustrative. An optional Google Maps browser key enables the Google basemap. |
-| Ad-transparency archives | Google automated, other archives manual | Discovered advertiser domains are matched to Google Ads Transparency Center creatives. Agencies can also submit links from other archives. |
+| Ad-transparency archives | Google automated, other archives manual | For advertiser domains found in a city or statewide search, Google Ads Transparency Center supplies links to recent creatives shown in the selected country. The archive confirms country-level activity. Agencies can also submit links from other archives. |
 | TrustMRR and official contest tracking | Account-owner configuration pending | The entrant must connect Stripe and supply the organizer-issued snippet. |
 
 ## Limits

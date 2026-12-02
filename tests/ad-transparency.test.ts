@@ -5,7 +5,13 @@ import { searchAdTransparency } from "../lib/agency/ad-transparency";
 const domain = "roofco.example.com";
 const observedAt = "2026-12-03T12:00:00Z";
 const advertiser = "AR13752565271262920705";
-const center = { latitude: 30.267153, longitude: -97.74306 };
+const center = {
+  kind: "city",
+  cityName: "Austin",
+  label: "Austin, TX, US",
+  latitude: 30.267153,
+  longitude: -97.74306,
+} as const;
 
 function creative(id: string, shown: string) {
   return {
@@ -110,6 +116,34 @@ test("archive creative links and dates must agree with the advertiser, region an
   );
 });
 
+test("state searches match recent archive creatives at country scope", async (t) => {
+  configure(t);
+  const texas = {
+    kind: "state",
+    label: "Texas, US",
+    stateName: "Texas",
+    locationName: "Texas,United States",
+    country: "US",
+    countryName: "United States",
+    locationCode: 21176,
+    engines: ["google", "bing", "yahoo"],
+  } as const;
+  const request: typeof fetch = async (_url, init) => {
+    const [task] = JSON.parse(String(init?.body));
+    assert.equal(task.location_name, "United States");
+    assert.equal(task.location_coordinate, undefined);
+    return Response.json(response([creative("CR200", "2026-12-01T08:35:00Z")]));
+  };
+  const [ad] = await searchAdTransparency(domain, "US", texas, request);
+  assert.equal(ad.platform, "transparency");
+  await assert.rejects(
+    searchAdTransparency(domain, "CA", texas, () => {
+      assert.fail("A mismatched country must not trigger a paid lookup");
+    }),
+    /valid advertiser domain and location/,
+  );
+});
+
 test("empty archive data is distinct from a provider failure or mismatched domain", async (t) => {
   configure(t);
   for (const payload of [
@@ -146,7 +180,7 @@ test("invalid city coordinates are rejected before calling the archive", async (
     { latitude: 0, longitude: Infinity },
   ]) {
     await assert.rejects(
-      searchAdTransparency(domain, "US", point, async () => {
+      searchAdTransparency(domain, "US", { ...center, ...point }, async () => {
         assert.fail("Invalid coordinates must not generate a paid request.");
       }),
       /valid advertiser domain and location/,

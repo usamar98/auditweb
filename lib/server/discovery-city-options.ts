@@ -3,6 +3,7 @@ type CityOption = {
   name: string;
   region: string;
   label: string;
+  qualifiedLabel: string | null;
   population: number;
 };
 
@@ -11,6 +12,23 @@ const fold = (value: string) =>
 const maxSuggestions = 8;
 const countryIndexes = new Map<string, CityOption[]>();
 let grouped: Promise<Map<string, City[]>> | undefined;
+
+// Some GeoNames records already include the US state code, e.g. "Washington, D.C.".
+export function cityLocalName(
+  city: Pick<City, "name" | "country" | "adminCode">,
+) {
+  const comma = city.name.lastIndexOf(",");
+  if (
+    city.country === "US" &&
+    comma >= 0 &&
+    city.name
+      .slice(comma + 1)
+      .trim()
+      .replaceAll(".", "") === city.adminCode
+  )
+    return city.name.slice(0, comma).trim();
+  return city.name;
+}
 
 function citiesByCountry() {
   return (grouped ??= import("all-the-cities")
@@ -38,16 +56,34 @@ async function sortedCities(country: string) {
   if (cached) return cached;
   const records = groups.get(country);
   if (!records) return [];
+  const names = new Map<string, number>();
+  const qualifiedNames = new Map<string, number>();
+  for (const city of records) {
+    const name = fold(cityLocalName(city));
+    const key = `${name},${city.adminCode}`;
+    names.set(name, (names.get(name) ?? 0) + 1);
+    qualifiedNames.set(key, (qualifiedNames.get(key) ?? 0) + 1);
+  }
   const index = records
     .map((city) => {
+      const localName = cityLocalName(city);
+      const name = fold(localName);
       const region =
         country === "US" && /^[A-Z]{2}$/.test(city.adminCode)
           ? city.adminCode
           : "";
+      const needsRegion = !!region || (names.get(name) ?? 0) > 1;
+      const qualifiedLabel = needsRegion
+        ? `${localName}, ${city.adminCode}`
+        : localName;
+      const selectable =
+        qualifiedNames.get(`${name},${city.adminCode}`) === 1 &&
+        (!needsRegion || !!city.adminCode);
       return {
-        name: fold(city.name),
-        region: region.toLowerCase(),
-        label: region ? city.name + ", " + region : city.name,
+        name,
+        region: fold(city.adminCode || ""),
+        label: region ? localName + ", " + region : localName,
+        qualifiedLabel: selectable ? qualifiedLabel : null,
         population: city.population,
       };
     })
@@ -61,6 +97,7 @@ async function sortedCities(country: string) {
 export async function discoveryCityOptions(
   prefix: string,
   countryCode: string,
+  disambiguate = false,
 ): Promise<string[]> {
   const country = countryCode.trim().toUpperCase();
   if (!/^[A-Z]{2}$/.test(country) || prefix.length > 120) return [];
@@ -70,23 +107,28 @@ export async function discoveryCityOptions(
   if (
     name.length < 2 ||
     extra !== undefined ||
-    (region && (country !== "US" || !/^[a-z]{1,2}$/.test(region)))
+    (region &&
+      (disambiguate
+        ? !/^[a-z0-9-]{1,8}$/.test(region)
+        : country !== "US" || !/^[a-z]{1,2}$/.test(region)))
   )
     return [];
   const options = await sortedCities(country);
   const exact = new Set<string>(),
     partial = new Set<string>();
   for (const option of options) {
+    const label = disambiguate ? option.qualifiedLabel : option.label;
     if (
+      !label ||
       !option.name.startsWith(name) ||
       (region && !option.region.startsWith(region))
     )
       continue;
     if (option.name === name) {
-      exact.add(option.label);
+      exact.add(label);
       if (exact.size === maxSuggestions) break;
     } else if (partial.size < maxSuggestions) {
-      partial.add(option.label);
+      partial.add(label);
     }
   }
   return [...exact, ...partial].slice(0, maxSuggestions);

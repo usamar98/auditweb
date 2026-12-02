@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { DiscoveryQuery, Opportunity } from "../discovery/types";
 import { HttpError } from "./http";
 import { listingOpportunity } from "./discovery-evidence";
-import { collectBusinesses, distanceKm } from "./discovery-geo";
+import { collectBusinesses, distanceKm, type Coordinates } from "./discovery-geo";
+import { cityLocalName } from "./discovery-city-options";
 import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
 
 type Category = {
@@ -136,28 +137,39 @@ export function lookupCategory(value: string) {
   };
 }
 
+export type DiscoveryCity = Coordinates & { label: string };
+
+export class CityNotFound extends HttpError {
+  constructor() {
+    super(422, "City not found in this country. Use a city name, or a US city followed by its two-letter state.");
+  }
+}
+
 export async function resolveCity(
   input: Pick<DiscoveryQuery, "city" | "country"> & Partial<DiscoveryQuery>,
   options: { requireUnique?: boolean } = {},
 ) {
-  const [requested, region, extra] = input.city.split(",").map((s) => s.trim());
-  if (options.requireUnique && extra !== undefined)
-    throw new HttpError(422, "Enter the city and region, and choose the country separately.");
+  const term = fold(input.city);
+  const lastComma = term.lastIndexOf(",");
+  const requested = lastComma < 0 ? term : term.slice(0, lastComma).trim();
+  const region = lastComma < 0 ? "" : term.slice(lastComma + 1).trim();
   const aliases: Record<string, string> = {
     "new york": "new york city",
     nyc: "new york city",
   };
   const city =
-    input.country === "US"
-      ? aliases[fold(requested)] || fold(requested)
-      : fold(requested);
+    input.country === "US" && Object.hasOwn(aliases, requested)
+      ? aliases[requested]
+      : requested;
   const { default: cities } = await import("all-the-cities");
   const matches = cities.filter(
     (c) =>
       c.country === input.country &&
-      fold(c.name) === city &&
-      (!region || fold(c.adminCode) === fold(region)),
+      ((fold(cityLocalName(c)) === city && (!region || fold(c.adminCode) === region)) ||
+        (lastComma >= 0 && fold(c.name) === term)),
   );
+  if (!matches.length && options.requireUnique && requested.includes(","))
+    throw new HttpError(422, "Enter the city and region, and choose the country separately.");
   if (options.requireUnique && matches.length > 1) {
     const alternatives = [...new Set(matches.map(m => [m.name, m.adminCode].filter(Boolean).join(", ")))];
     throw new HttpError(
@@ -168,20 +180,17 @@ export async function resolveCity(
     );
   }
   const best = matches.sort((a, b) => b.population - a.population)[0];
-  if (!best)
-    throw new HttpError(
-      422,
-      "City not found in this country. Use a city name, or a US city followed by its two-letter state.",
-    );
+  if (!best) throw new CityNotFound();
   const [longitude, latitude] = best.loc.coordinates;
+  const cityName = cityLocalName(best);
   const label = [
-    best.name,
-    (input.country === "US" || (options.requireUnique && region)) && best.adminCode,
+    cityName,
+    (input.country === "US" || (options.requireUnique && region && fold(best.adminCode) === region)) && best.adminCode,
     best.country,
   ]
     .filter(Boolean)
     .join(", ");
-  return { longitude, latitude, label };
+  return { longitude, latitude, label, cityName };
 }
 
 const elementSchema = z.object({
@@ -249,7 +258,7 @@ export function osmListing(
 
 export async function searchOpenMap(
   input: DiscoveryQuery,
-  city: Awaited<ReturnType<typeof resolveCity>>,
+  city: DiscoveryCity,
   checkedAt: string,
 ) {
   const around = `(around:${input.radiusKm * 1000},${city.latitude},${city.longitude})`;
