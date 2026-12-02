@@ -1,4 +1,4 @@
-# PitchAudit implementation
+# SiteToPitch implementation
 
 - [x] Inspect the empty workspace and establish the Next.js application structure.
 - [x] Build the public site, interactive opportunity map, sample reports and acquisition tools.

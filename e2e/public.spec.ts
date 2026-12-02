@@ -4,7 +4,7 @@ test("opportunity map, sample proposal and filtered market", async ({
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Find your next client before your competitors do.",
+    "Turn website audits into redesign proposals.",
   );
   const market = page.locator("#opportunities");
   await expect(

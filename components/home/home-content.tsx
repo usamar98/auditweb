@@ -20,6 +20,7 @@ import {
   formatOfferPrice,
   LIFETIME_ENDS_AT,
   LIFETIME_ENDS_AT_MS,
+  MONTHLY_PACKAGE_ALLOWANCE,
   type OfferId,
 } from "@/lib/pricing";
 import { Pricing } from "../offer-cards";
@@ -81,11 +82,11 @@ function Hero({ onReport }: { onReport: (item: Sample) => void }) {
         </div>
         <div className="launch-lead">
           <div className="launch-hero-tag">
-            <span /> The agency prospecting workspace
+            <span /> For web design and marketing agencies
           </div>
           <h1 id="launch-title">
-            <span>Find your next client</span>{" "}
-            <span>before your competitors do.</span>
+            <span>Turn website audits</span>{" "}
+            <span>into redesign proposals.</span>
           </h1>
           <div className="launch-service">
             Pitch{" "}
@@ -95,9 +96,9 @@ function Hero({ onReport }: { onReport: (item: Sample) => void }) {
             </span>
           </div>
           <p>
-            Find a business with a website problem you can solve. Bring the
-            owner an audit, a redesign concept and a proposal tailored to their
-            site.
+            SiteToPitch helps agencies audit a prospect’s website, show the
+            owner a redesign concept and send a proposal with a scope, price
+            and timeline.
           </p>
           <div className="launch-actions">
             <a className="launch-button launch-primary" href="#opportunities">
@@ -159,8 +160,8 @@ function OfferClock({ startedAt }: { startedAt: number }) {
 }
 const faq = [
   [
-    "What does PitchAudit look for on a prospect’s website?",
-    "The audit looks for problems a visitor can encounter, such as a missing estimate link, a long inquiry form or a service page with unclear information. You can inspect the observations and decide which problem is worth pitching.",
+    "What does SiteToPitch check in a website audit?",
+    "SiteToPitch checks the public page for headings, metadata, forms, contact links and other signals. Each finding names the source page and suggested improvement so you can verify the issue before pitching the work.",
   ],
   [
     "Can I bring my own list of businesses?",
@@ -168,19 +169,19 @@ const faq = [
   ],
   [
     "What goes into a sales package?",
-    "Each package includes one prospect’s website audit, an editable redesign concept and a proposal. You can share a proposal by link or export a PDF with paid access.",
+    "A sales package covers one prospect’s website audit, editable redesign concept and proposal. You can publish the proposal by link. Paid workspaces can add agency branding and export a PDF.",
   ],
   [
     "How do the lifetime and monthly offers work?",
-    `Lifetime access costs ${formatOfferPrice("lifetime")} once through December 16, 2026, Pakistan time. Monthly access opens December 17 at ${formatOfferPrice("monthly")} per month. Both include 60 packages per month. Lifetime buyers keep their access when the offer ends.`,
+    `Lifetime access costs ${formatOfferPrice("lifetime")} once through December 16, 2026, Pakistan time. Monthly access opens December 17 at ${formatOfferPrice("monthly")} per month. Both include ${MONTHLY_PACKAGE_ALLOWANCE} packages per month. Lifetime buyers keep their access when the offer ends.`,
   ],
   [
-    "Does PitchAudit contact prospects for me?",
-    "You decide when and how to contact the business. PitchAudit prepares findings, proposal material and outreach drafts for you to review and send.",
+    "Who sends the proposal to the prospect?",
+    "Your agency sends the pitch. SiteToPitch prepares an outreach draft you can edit and a proposal link you can share or revoke.",
   ],
   [
     "What can I try before paying?",
-    "The free workspace includes three prospects, one limited audit and a redesign preview. You can also open any sample report on this page without an account.",
+    "The free workspace includes three prospects and one limited audit. Use the audit to create a concept and publish a SiteToPitch-branded proposal. The sample reports on this page are open to everyone.",
   ],
 ] as const;
 
@@ -221,7 +222,7 @@ export function HomeContent({
             </h2>
             <p>
               From the first website check to the proposal you send. Both offers
-              include 60 sales packages a month.
+              include {MONTHLY_PACKAGE_ALLOWANCE} sales packages a month.
             </p>
           </div>
           {active === "lifetime" && <OfferClock startedAt={startedAt} />}
@@ -239,7 +240,7 @@ export function HomeContent({
             questions.
           </h2>
           <Link className="launch-text-link" href="/contact">
-            Contact PitchAudit <ArrowUpRight size={15} />
+            Contact SiteToPitch <ArrowUpRight size={15} />
           </Link>
         </div>
         <div className="launch-faq-list">

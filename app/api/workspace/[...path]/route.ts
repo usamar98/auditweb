@@ -113,7 +113,7 @@ export const GET = (req: Request, c: Context) =>
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
             "Content-Disposition":
-              'attachment; filename="pitchaudit-prospects.csv"',
+              'attachment; filename="sitetopitch-prospects.csv"',
             "Cache-Control": "no-store",
           },
         },

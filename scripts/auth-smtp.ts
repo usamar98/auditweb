@@ -21,7 +21,7 @@ function senderFields(from: string) {
     );
   return {
     smtp_admin_email: email,
-    smtp_sender_name: labelled?.[1].trim() || "PitchAudit",
+    smtp_sender_name: labelled?.[1].trim() || "SiteToPitch",
   };
 }
 
@@ -32,7 +32,7 @@ export async function configureAuthSmtp(
 ) {
   if (!/^[a-z0-9]{20}$/.test(options.projectRef))
     throw new Error(
-      "Supply the 20-character PitchAudit project reference with --project-ref.",
+      "Supply the 20-character SiteToPitch project reference with --project-ref.",
     );
   if (!options.token)
     throw new Error("Set SUPABASE_ACCESS_TOKEN in the operator environment.");

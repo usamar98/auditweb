@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Radar,
   MapPin,
   House,
   Droplets,
@@ -15,8 +14,6 @@ import {
   X,
   FileSearch,
   Target,
-  PanelTop,
-  FileText,
   ArrowUpRight,
 } from "lucide-react";
 import { examples, type Sample } from "@/lib/marketing";
@@ -344,25 +341,3 @@ export function ExampleGallery({ initialView }: { initialView?: string }) {
     </>
   );
 }
-export const flowSteps = [
-  {
-    icon: Radar,
-    name: "Discover",
-    copy: "Find businesses in your target market.",
-  },
-  {
-    icon: Target,
-    name: "Qualify",
-    copy: "Rank prospects with website evidence.",
-  },
-  {
-    icon: PanelTop,
-    name: "Pitch",
-    copy: "Build a concept and a tailored proposal.",
-  },
-  {
-    icon: FileText,
-    name: "Close",
-    copy: "Share your work and track engagement.",
-  },
-];

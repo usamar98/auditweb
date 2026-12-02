@@ -62,7 +62,7 @@ export function HomeHeader() {
       <a className="launch-skip" href="#main-home">
         Skip to content
       </a>
-      <Link href="/" aria-label="PitchAudit home">
+      <Link href="/" aria-label="SiteToPitch home">
         <Brand />
       </Link>
       <nav id="launch-nav" aria-label="Main navigation" data-open={open}>
@@ -107,7 +107,8 @@ const footerLinks = [
     label: "Product",
     links: [
       ["Opportunity directory", "#opportunities"],
-      ["How it works", "#workflow"],
+      ["How to write a redesign proposal", "/how-it-works"],
+      ["Agency workspace features", "/features"],
       ["Design studio", "/design"],
       ["Pricing", "/pricing"],
     ],
@@ -147,11 +148,11 @@ export function HomeFooter({ privacy }: { privacy: ReactNode }) {
       <div className="launch-frame">
         <div className="launch-footer-grid">
           <div>
-            <Link href="/" aria-label="PitchAudit home">
+            <Link href="/" aria-label="SiteToPitch home">
               <Brand />
             </Link>
             <p>
-              Website research and sales proposals for independent agencies.
+              Website audits and redesign proposals for independent agencies.
             </p>
           </div>
           {footerLinks.map((group) => (
@@ -166,7 +167,7 @@ export function HomeFooter({ privacy }: { privacy: ReactNode }) {
           ))}
         </div>
         <div className="launch-colophon">
-          <span>© {new Date().getFullYear()} PitchAudit</span>
+          <span>© {new Date().getFullYear()} SiteToPitch</span>
           {privacy}
         </div>
       </div>

@@ -13,7 +13,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
         <path d="m16.8 24.1 6-10.4h5.8l-6 10.4z" fill="white" />
         <path d="M11 28.4h14.2l2-3.5H13z" fill="#80DDAF" />
       </svg>
-      {!compact && <span>PitchAudit</span>}
+      {!compact && <span>SiteToPitch</span>}
     </span>
   );
 }

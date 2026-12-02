@@ -113,7 +113,7 @@ test("a new agency audits a website, edits a concept, publishes and revokes a pr
     await expect(
       page.getByRole("heading", { name: "Set up your agency" }),
     ).toBeVisible();
-    await page.getByLabel("Agency name").fill("PitchAudit QA Agency");
+    await page.getByLabel("Agency name").fill("SiteToPitch QA Agency");
     await page.getByLabel("Services offered").fill("Web design, SEO");
     await page.getByRole("button", { name: "Open my workspace" }).click();
     await expect(

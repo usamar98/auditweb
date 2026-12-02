@@ -649,7 +649,7 @@ export function Prospects({
               task.run(() =>
                 downloadFile(
                   "/api/workspace/export",
-                  "pitchaudit-prospects.csv",
+                  "sitetopitch-prospects.csv",
                 ),
               )
             }

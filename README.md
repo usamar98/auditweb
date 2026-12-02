@@ -1,6 +1,6 @@
-# PitchAudit
+# SiteToPitch
 
-PitchAudit is a Next.js application for agencies that turn website observations into sales proposals. Import a prospect, queue a bounded website audit, review its evidence, edit a redesign and publish a revocable proposal. Customer records live in PostgreSQL. The interactive Austin market on the public site uses explicitly labeled sample businesses.
+SiteToPitch is a Next.js application for agencies that turn website observations into sales proposals. Import a prospect, queue a bounded website audit, review its evidence, edit a redesign and publish a revocable proposal. Customer records live in PostgreSQL. The interactive Austin market on the public site uses explicitly labeled sample businesses.
 
 ## Run locally
 
@@ -23,6 +23,7 @@ The homepage, interactive Design Studio, sample reports, pricing cards and ROI c
 | Service boundaries and data flow | [Architecture](ARCHITECTURE.md) |
 | Local development and tests | [Development](DEVELOPMENT.md) |
 | Hosting, billing, tracking and operations | [Deployment](DEPLOYMENT.md) |
+| Production search visibility and domain checks | [Search verification](GEO-ANALYSIS.md) |
 | Vercel environment variables, sources and example values | [Environment guide](ENVIRONMENT.md) · [Copyable template](.env.example) |
 | Email confirmation, password recovery and Google sign-in | [Authentication setup](AUTH-SETUP.md) |
 | Access control and worker threat model | [Security](SECURITY.md) |

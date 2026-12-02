@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { BRAND, SITE_ORIGIN, isSearchableDeployment } from "@/lib/site";
+import { homeDescription, homeTitle } from "@/lib/seo";
 import "./globals.css";
 import "./marketing-studio.css";
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-  ),
+  metadataBase: new URL(SITE_ORIGIN),
+  applicationName: BRAND,
   title: {
-    default: "PitchAudit — Opportunity intelligence for agencies",
-    template: "%s | PitchAudit",
+    default: `${homeTitle} | ${BRAND}`,
+    template: `%s | ${BRAND}`,
   },
-  description:
-    "Discover businesses with website improvement opportunities, qualify prospects with evidence and build personalized proposals.",
+  description: homeDescription,
+  robots: isSearchableDeployment()
+    ? { index: true, follow: true, "max-image-preview": "large" }
+    : { index: false, follow: false },
   icons: { icon: "/icon.svg" },
   verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
-  openGraph: { type: "website", siteName: "PitchAudit" },
 };
 export default function RootLayout({
   children,

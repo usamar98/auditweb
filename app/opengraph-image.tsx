@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "PitchAudit — Discover. Qualify. Pitch. Close.";
+export const alt =
+  "SiteToPitch website audits and redesign proposals for agencies";
 export default function Og() {
   return new ImageResponse(
     <div
@@ -17,7 +18,7 @@ export default function Og() {
       }}
     >
       <div style={{ display: "flex", fontSize: 40, color: "#b6efa9" }}>
-        PitchAudit
+        SiteToPitch
       </div>
       <div
         style={{
@@ -28,10 +29,10 @@ export default function Og() {
           maxWidth: 980,
         }}
       >
-        Find your next client before your competitors do.
+        Turn a website audit into a redesign proposal.
       </div>
       <div style={{ display: "flex", fontSize: 26, color: "#bbcbbd" }}>
-        Discover. Qualify. Pitch. Close.
+        Website audits, redesign concepts and client proposals for agencies
       </div>
     </div>,
     size,

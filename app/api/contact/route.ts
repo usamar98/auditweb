@@ -37,7 +37,7 @@ export async function POST(req: Request) {
         from: process.env.EMAIL_FROM,
         to: [process.env.CONTACT_INBOX],
         reply_to: email,
-        subject: "PitchAudit contact request",
+        subject: "SiteToPitch contact request",
         text: message,
       }),
       signal: AbortSignal.timeout(10000),

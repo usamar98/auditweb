@@ -1010,6 +1010,34 @@ button:disabled {
 .article-copy .pa-btn {
   margin-top: 18px;
 }
+.inner-body > h2,
+.inner-body > .subsection > h2 {
+  font-size: clamp(23px, 2.5vw, 30px);
+  line-height: 1.2;
+  font-weight: 600;
+}
+.proposal-guide {
+  list-style: decimal;
+  padding-inline-start: 1.7rem;
+}
+.proposal-guide h3,
+.proposal-guide li::marker {
+  font-weight: 600;
+}
+.proposal-guide li::marker {
+  color: var(--green);
+}
+.proposal-excerpt {
+  margin-block: 12px;
+  padding: 14px 20px;
+  border-inline-start: 3px solid var(--green);
+  background: var(--pale);
+}
+.guide-source {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 .tools-grid {
   grid-template-columns: repeat(2, 1fr);
 }
@@ -1042,7 +1070,7 @@ button:disabled {
   gap: 9px;
   color: var(--green);
 }
-.tool-card-heading h3 {
+.tool-card-heading h2 {
   color: var(--ink);
 }
 .field-grid {

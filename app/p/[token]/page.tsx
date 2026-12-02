@@ -2,7 +2,7 @@ import { SharedProposal } from "@/components/workspace/proposal";
 import "../../workspace.css";
 export const metadata = {
   title: "Shared proposal",
-  robots: { index: false, follow: false, archive: false },
+  robots: { index: false, follow: false, noarchive: true },
 };
 export default async function Page({
   params,

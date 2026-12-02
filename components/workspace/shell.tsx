@@ -118,7 +118,7 @@ export function WorkspaceShell({
       )}
       <aside className={"wk-sidebar" + (open ? " open" : "")}>
         <div className="wk-sidebar-brand">
-          <Link href="/" aria-label="PitchAudit homepage">
+          <Link href="/" aria-label="SiteToPitch homepage">
             <Brand />
           </Link>
           <button

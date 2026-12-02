@@ -4,7 +4,7 @@
 
 1. Create a dedicated Supabase project and a Vercel project for this repository. Select Node 22 or a newer supported LTS, the Next.js framework preset, `npm ci`, and `npm run build`.
 2. Apply the five database migrations to your intended Supabase project. The database guide includes a single SQL file for fresh projects, a migration path for existing installations and queries to verify the result. [Database installation](DATABASE.md)
-3. Set the Supabase Site URL to `https://auditweb-snowy.vercel.app` for the current deployment. Configure the app callbacks, Resend SMTP and the existing Google Web OAuth client using the authentication guide. It includes the values to update when the site moves to its final domain. [Resend and Google setup](AUTH-SETUP.md)
+3. Set the Supabase Site URL to `https://sitetopitch.com`. Configure the production callbacks, Resend SMTP and the existing Google Web OAuth client. The authentication guide covers previously issued links on the old Vercel hostname. [Resend and Google setup](AUTH-SETUP.md)
 4. Add the app variables to the Vercel **Production** environment and redeploy. Use the supplied template and value guide to identify the credentials for each feature. Use a separate Supabase project and credentials for staging. [Environment variable guide](ENVIRONMENT.md) · [Environment template](.env.example)
 5. Deploy the web build. Verify email sign-in, workspace isolation and the private Storage bucket on a staging project. Enable database backups and establish a retention policy for reports and screenshots before onboarding customers.
 6. Provision the Vercel Sandbox snapshot used by the audit function. Supply the resulting snapshot ID to the target environment, enable the required runtime identity and run a full audit against a consenting public site. PageSpeed and AI credentials belong to trusted orchestration code. [Worker deployment and isolation](worker/README.md)
@@ -16,7 +16,7 @@ Set up Stripe in test mode first. Configure a $199 USD one-time price in STRIPE_
 
 Register `/api/billing/webhook` in Stripe. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed and charge.refunded. Set the endpoint’s signing secret in the web environment. Replay a test event and check the payment and credit ledgers. Verify purchase, cancellation, refund, failed invoice and delayed delivery before switching keys. [Stripe webhook setup](https://docs.stripe.com/webhooks)
 
-After the business has a verified eligible payment account, connect its dedicated Stripe revenue source through **Add startup** in TrustMRR. Use the scoped read-only verification credential requested there. PitchAudit does not store that credential. [TrustMRR verification](https://trustmrr.com/faq)
+After the business has a verified eligible payment account, connect its dedicated Stripe revenue source through **Add startup** in TrustMRR. Use the scoped read-only verification credential requested there. SiteToPitch does not store that credential. [TrustMRR verification](https://trustmrr.com/faq)
 
 Disable plan switching to retired products in the Stripe portal. Archive any old standalone Payment Links for retired prices. Keep the portal available to existing subscribers for cancellations and payment-method updates.
 

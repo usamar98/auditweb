@@ -6,7 +6,7 @@ The product serves agencies researching US home-service businesses. Customers ca
 
 | Access | Price and availability | Included by default |
 | --- | --- | --- |
-| Free workspace | Free signup | Three prospects and one limited audit. Use that audit to make an editable concept, draft outreach and publish a PitchAudit-branded proposal. |
+| Free workspace | Free signup | Three prospects and one limited audit. Use that audit to make an editable concept, draft outreach and publish a SiteToPitch-branded proposal. |
 | Lifetime | USD $199 once, through December 16, 2026, Pakistan time | Ongoing agency access with 60 sales packages per month. The purchase window closes at midnight as December 17 begins. |
 | Monthly | USD $199 per month, starting December 17, 2026, Pakistan time | The same agency features and 60 packages per month while subscribed. Customers manage renewal in the billing portal. |
 

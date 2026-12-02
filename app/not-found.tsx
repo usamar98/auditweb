@@ -13,7 +13,7 @@ export default function NotFound() {
           revoked.
         </p>
         <Link href="/" className="pa-btn pa-btn-primary">
-          Back to PitchAudit
+          Back to SiteToPitch
         </Link>
       </div>
     </main>

@@ -129,8 +129,9 @@ export function DesignShowcase() {
         </div>
         <div className="dc-intro-copy">
           <p>
-            Explore how a new layout, clearer copy and a focused call to action
-            can change a prospect’s homepage.
+            Compare two fictional homepages with their redesign concepts.
+            Switch between mobile and desktop to see where each design places
+            the service description and inquiry link.
           </p>
           <Link className="dc-primary" href="/dashboard/redesigns">
             Open redesign studio <ArrowUpRight size={17} />

@@ -1,4 +1,4 @@
-# PitchAudit environment configuration
+# SiteToPitch environment configuration
 
 For a working account, set the application origin, the Supabase project URL, its public key and its server secret. Apply this repository’s migrations and configure the Auth provider in that same Supabase project. Billing, audits and the public contact form have their own settings below. You can build and view the public marketing pages with the Supabase group empty.
 
@@ -9,7 +9,7 @@ For a working account, set the application origin, the Supabase project URL, its
 | Local Next.js app | Copy `.env.example` to `.env.local` in the repository root. Change `NEXT_PUBLIC_APP_URL` and, for a local native worker, `APP_URL` to `http://localhost:3000` before running `npm run dev`. | Development Supabase project, Stripe test mode, test inboxes. |
 | Vercel Development | Project → Settings → Environment Variables → **Development**. From a linked checkout use `vercel env pull .env.local --environment=development` to download available development values. | Development APIs and origin. Keep locally generated secrets in your own secret manager. |
 | Vercel Preview | Same panel → **Preview**. You can scope a value to a specific branch. Rebuild the preview with these settings. | Dedicated staging Supabase project and application origin, Stripe test prices and webhook, separate sender/keys. A stable staging hostname makes OAuth and webhook redirects repeatable. |
-| Vercel Production | Same panel → **Production**, then deploy. | Production origin `https://auditweb-snowy.vercel.app`, production Supabase project and production sender. Enable live Stripe only after a test-mode checkout and signed webhook succeed. |
+| Vercel Production | Same panel → **Production**, then deploy. | Production origin `https://sitetopitch.com`, production Supabase project and production sender. Enable live Stripe only after a test-mode checkout and signed webhook succeed. |
 | Operator machine or CI | Set variables in the runner’s secret store or supply an ignored environment file to the command. | Use credentials for the intended project. Provisioning and test variables live here. |
 
 Next.js embeds `NEXT_PUBLIC_*` variables in browser code at build time. A preview build retains those values when promoted, so build the production deployment with production public values. Vercel captures environment settings per deployment. Redeploy after edits. Public metadata, sitemap, tracker CSP and Supabase CSP also depend on build settings. Native worker and standalone Node scripts read their process environment. Use `node --env-file=.env.local --import tsx …` when running them from a file. The Playwright runner likewise takes values from its own shell/CI environment. [Vercel environment variables](https://vercel.com/docs/environment-variables) · [Next.js environment loading](https://nextjs.org/docs/app/guides/environment-variables)
@@ -20,13 +20,13 @@ In the tables, **public** means safe to expose to visitors, **server** means ope
 
 | Setting | Production value today | When changing the app hostname |
 | --- | --- | --- |
-| Vercel Production → `NEXT_PUBLIC_APP_URL`, plus `APP_URL` on any native production worker | `https://auditweb-snowy.vercel.app` | Update both applicable settings, rebuild Production and restart any native worker. |
-| Supabase Auth → Site URL and allowed app redirects | Site URL `https://auditweb-snowy.vercel.app`. The default PKCE flow returns to `https://auditweb-snowy.vercel.app/auth/callback` with a query string. Custom token-hash email templates may use `/auth/confirm`. | Add the new origin and exact callback patterns before switching. Keep the old origin available through the lifetime of outstanding email links. [Auth allowlist entries](AUTH-SETUP.md) |
-| Google OAuth → authorized JavaScript origins and redirect URI | Origin `https://auditweb-snowy.vercel.app`. Redirect URI is the exact Supabase-provided `https://<project-ref>.supabase.co/auth/v1/callback`. | Add the new app origin. The Google redirect URI changes only if the Supabase Auth hostname changes. |
-| Stripe Workbench → webhook destination | `https://auditweb-snowy.vercel.app/api/billing/webhook` | Update the destination. Copy the matching signing secret if you create a new endpoint. |
-| Google Maps browser key, Search Console and optional event tracker | HTTP referrer `https://auditweb-snowy.vercel.app/*`, corresponding Search Console property and registered tracker host | Add the new referrer and verify the new property/entry. Update their app settings if the provider issues new values. |
+| Vercel Production → `NEXT_PUBLIC_APP_URL`, plus `APP_URL` on any native production worker | `https://sitetopitch.com` | Update both applicable settings, rebuild Production and restart any native worker. |
+| Supabase Auth → Site URL and allowed app redirects | Site URL `https://sitetopitch.com`. The default PKCE flow returns to `https://sitetopitch.com/auth/callback` with a query string. Custom token-hash email templates may use `/auth/confirm`. | Add the new origin and exact callback patterns before switching. Keep the old origin available through the lifetime of outstanding email links. [Auth allowlist entries](AUTH-SETUP.md) |
+| Google OAuth → authorized JavaScript origins and redirect URI | Origin `https://sitetopitch.com`. Redirect URI is the exact Supabase-provided `https://<project-ref>.supabase.co/auth/v1/callback`. | Add the new app origin. The Google redirect URI changes only if the Supabase Auth hostname changes. |
+| Stripe Workbench → webhook destination | `https://sitetopitch.com/api/billing/webhook` | Update the destination. Copy the matching signing secret if you create a new endpoint. |
+| Google Maps browser key, Search Console and optional event tracker | HTTP referrer `https://sitetopitch.com/*`, corresponding Search Console property and registered tracker host | Add the new referrer and verify the new property/entry. Update their app settings if the provider issues new values. |
 
-For mail, use a sending domain whose DNS you control. Specify a verified sender independently in Supabase Auth and in the application email settings. The web app can stay on its Vercel hostname.
+For mail, use a sending domain whose DNS you control. Specify a verified sender independently in Supabase Auth and in the application email settings. The sender can use a verified subdomain of sitetopitch.com.
 
 ## Accounts and workspaces
 
@@ -34,7 +34,7 @@ Set these in the web app environment for each connected local, Preview or Produc
 
 | Variable | Requirement / visibility | Source, format and use |
 | --- | --- | --- |
-| `NEXT_PUBLIC_APP_URL` | Required for deployed account and billing links · public | Set Production to `https://auditweb-snowy.vercel.app`. Use your own stable staging origin in Preview and `http://localhost:3000` in local Development. Local helper defaults to the latter. Used for metadata, server-generated links, return URLs and origin checks. |
+| `NEXT_PUBLIC_APP_URL` | Required for deployed account and billing links · public | Set Production to `https://sitetopitch.com`. Use your own stable staging origin in Preview and `http://localhost:3000` in local Development. Local helper defaults to the latter. Used for server-generated links, payment return URLs and origin checks. Public search metadata uses the production domain independently. |
 | `NEXT_PUBLIC_SUPABASE_URL` | Accounts · public | Supabase project **Connect** dialog → Project URL. Typical form `https://<project-ref>.supabase.co`. Use the same project for database, Storage and Auth. |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Accounts · public | Project **Connect** or **Settings → API Keys** → publishable key, `sb_publishable_…`. This is the preferred browser key. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Alternative public key | Legacy `anon` JWT from the same project’s API Keys panel. The client accepts this name when the publishable key above is empty. |
@@ -60,7 +60,7 @@ The Node startup check expects a complete Supabase group when enabling workspace
 | `AI_MODEL` | Required when enabling AI · server | Exact model ID from the chosen provider’s model catalog. Select a model supporting Chat Completions, `max_completion_tokens` and strict JSON Schema structured output. Without a usable model, the report uses deterministic recommendations. |
 | `AI_BASE_URL` | Optional provider override · server | Trusted HTTPS API base with no embedded credentials. Default `https://api.openai.com/v1`. The app appends `/chat/completions`. |
 
-The hosted path runs one job after an enqueue. The snapshot runner receives the job and isolated runtime assets. Provider keys stay on the trusted function. Vercel Sandbox normally authenticates using project-scoped OIDC on Vercel. For local snapshot preparation, link the project and pull its development environment. The SDK can read the issued `VERCEL_OIDC_TOKEN`. Refresh the local token with another pull when it expires. For an external CI runner using an access token, provide **all three** settings below. [Sandbox authentication](https://vercel.com/docs/sandbox/concepts/authentication) · [PitchAudit worker setup](worker/README.md)
+The hosted path runs one job after an enqueue. The snapshot runner receives the job and isolated runtime assets. Provider keys stay on the trusted function. Vercel Sandbox normally authenticates using project-scoped OIDC on Vercel. For local snapshot preparation, link the project and pull its development environment. The SDK can read the issued `VERCEL_OIDC_TOKEN`. Refresh the local token with another pull when it expires. For an external CI runner using an access token, provide **all three** settings below. [Sandbox authentication](https://vercel.com/docs/sandbox/concepts/authentication) · [SiteToPitch worker setup](worker/README.md)
 
 | Variable | Target / visibility | Source and format |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ The contact route also uses Supabase and `RATE_LIMIT_SECRET`. Engagement notific
 | Variable | Requirement / visibility | Source, target and format |
 | --- | --- | --- |
 | `DATAFORSEO_LOGIN` | Licensed directory discovery · **secret** | DataForSEO dashboard → API Access login, typically an account email. Set server-side with the API password. |
-| `DATAFORSEO_PASSWORD` | Licensed directory discovery · **secret** | API password from the same API Access screen. PitchAudit calls the Business Listings Search endpoint with HTTP Basic authentication. |
+| `DATAFORSEO_PASSWORD` | Licensed directory discovery · **secret** | API password from the same API Access screen. SiteToPitch calls the Business Listings Search endpoint with HTTP Basic authentication. |
 | `DATAFORSEO_LICENSE_CONFIRMED` | Provider enablement · server | Default `false`. Set literal `true` after confirming the agreement covers the intended display, storage and export of provider data. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional native homepage map · public | Browser key from Google Cloud with billing and **Maps JavaScript API** enabled. Restrict by approved site referrers and API. Use separate local/preview restrictions. The interactive local street map works without a key. |
 | `GOOGLE_SITE_VERIFICATION` | Optional Search Console verification · public | Copy only the `content` value from the HTML verification meta tag for the intended domain/property. |
@@ -126,7 +126,7 @@ These settings apply when deliberately running a standalone worker against a loc
 
 | Variable | Location / visibility | Source, format and default |
 | --- | --- | --- |
-| `APP_URL` | Native worker · server | Required absolute destination for the worker’s API requests. Use `http://localhost:3000` for the local queue or `https://auditweb-snowy.vercel.app` for an explicitly configured production worker. HTTPS is required except for loopback in development. |
+| `APP_URL` | Native worker · server | Required absolute destination for the worker’s API requests. Use `http://localhost:3000` for the local queue or `https://sitetopitch.com` for an explicitly configured production worker. HTTPS is required except for loopback in development. |
 | `WORKER_API_TOKEN` | Native worker **and** matching web app · **secret** | Same generated 32+ character bearer on both for `/api/worker/*`. Optional on the hosted-only path. |
 | `WORKER_POLL_MS` | Native worker · server | Integer from `1000` to `60000` milliseconds. Default `5000`. |
 | `BROWSER_CAPTURE_URL` | Native worker · server | Optional capture endpoint, e.g. `http://127.0.0.1:8080/capture`. Set with the capture token to enable native screenshots. |

@@ -52,7 +52,7 @@ export async function deliverEngagementEmail(message: Pending) {
     body: JSON.stringify({
       from,
       to: [data.user.email],
-      subject: "Activity on your PitchAudit proposal",
+      subject: "Activity on your SiteToPitch proposal",
       text:
         "An anonymous visitor selected the " +
         message.event +

@@ -26,7 +26,7 @@ export function RoiCalculator() {
       <div className="tool-card">
         <div className="tool-card-heading">
           <Calculator size={20} />
-          <h3>Your assumptions</h3>
+          <h2>Your assumptions</h2>
         </div>
         <div className="field-grid">
           {inputFields.map(([key, label, step]) => (
@@ -177,7 +177,7 @@ export function PublicAuditTool({ kind }: { kind: string }) {
     <div className="tool-card">
       <div className="tool-card-heading">
         <ScanSearch size={21} />
-        <h3>Analyze a website</h3>
+        <h2>Analyze a website</h2>
       </div>
       <form onSubmit={handleSubmit(submit)}>
         <label className="tool-field">

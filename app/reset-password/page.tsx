@@ -1,7 +1,7 @@
 import { AuthPage } from "@/components/workspace/auth";
 import "../workspace.css";
 export const metadata = {
-  title: "reset password | PitchAudit",
+  title: "Reset password",
   robots: { index: false, follow: false },
 };
 export default function Page() {

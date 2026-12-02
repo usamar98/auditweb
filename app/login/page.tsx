@@ -5,7 +5,7 @@ import {
 } from "@/components/workspace/offer-selection";
 import "../workspace.css";
 export const metadata = {
-  title: "login | PitchAudit",
+  title: "Log in",
   robots: { index: false, follow: false },
 };
 export default async function Page({

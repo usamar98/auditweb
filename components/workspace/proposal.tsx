@@ -528,7 +528,7 @@ export function SharedProposal({ token }: { token: string }) {
               </a>
             )}
           {d.attribution && (
-            <Link href="/" aria-label="Powered by PitchAudit">
+            <Link href="/" aria-label="Powered by SiteToPitch">
               <Brand />
             </Link>
           )}

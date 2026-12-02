@@ -1,5 +1,9 @@
 import type { MetadataRoute } from "next";
+import { isSearchableDeployment, siteUrl } from "@/lib/site";
 export default function robots(): MetadataRoute.Robots {
+  if (!isSearchableDeployment()) {
+    return { rules: { userAgent: "*", disallow: "/" } };
+  }
   return {
     rules: {
       userAgent: "*",
@@ -10,13 +14,11 @@ export default function robots(): MetadataRoute.Robots {
         "/p/",
         "/api/",
         "/auth/",
+        "/maps/google",
         "/reset-password",
         "/onboarding",
       ],
     },
-    sitemap: new URL(
-      "/sitemap.xml",
-      process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-    ).href,
+    sitemap: siteUrl("/sitemap.xml"),
   };
 }

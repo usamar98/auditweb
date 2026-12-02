@@ -5,7 +5,7 @@ import { configureAuthSmtp } from "../scripts/auth-smtp";
 const fixture = {
   projectRef: "abcdefghijabcdefghij",
   token: "test-management-credential",
-  from: "PitchAudit <accounts@example.com>",
+  from: "SiteToPitch <accounts@example.com>",
   sendingKey: "test-resend-credential",
 };
 
@@ -65,7 +65,7 @@ test("SMTP preview, application and repeat application preserve unrelated Auth s
   assert.deepEqual(patches, [
     {
       smtp_admin_email: "accounts@example.com",
-      smtp_sender_name: "PitchAudit",
+      smtp_sender_name: "SiteToPitch",
       smtp_host: "smtp.resend.com",
       smtp_port: "465",
       smtp_user: "resend",

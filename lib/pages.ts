@@ -5,48 +5,49 @@ export const publicPages: Record<
   { title: string; description: string }
 > = {
   pricing: {
-    title: "One workspace. Two ways in",
+    title: "SiteToPitch pricing",
     description:
-      `Get the complete agency workspace for ${formatOfferPrice("lifetime")} once through December 16, 2026, or ${formatOfferPrice("monthly")} per month from December 17. Both include 60 prospect sales packages each month.`,
+      "Compare the free workspace with paid agency access. See pricing, monthly prospect limits, proposal branding and PDF export options.",
   },
   features: {
-    title: "Evidence for every pitch",
+    title: "Website audit and proposal software for agencies",
     description:
-      "Discover businesses, review their websites and turn observable problems into services your agency can deliver.",
+      "Explore prospect discovery, website audits, editable redesign concepts and proposal sharing. See how each feature fits into an agency’s sales process.",
   },
   "how-it-works": {
-    title: "From discovery to a client proposal",
+    title: "How to turn a website audit into a redesign proposal",
     description:
-      "Bring a prospect, examine the evidence and show the business what a better customer journey could look like.",
+      "Follow a prospect from the first website review to a shareable proposal. Learn what to check, how to explain each finding and where a redesign concept fits.",
   },
   examples: {
-    title: "Sample opportunity reports",
+    title: "Website audit and redesign proposal examples",
     description:
-      "Explore fictional home-service businesses in Austin. Each sample illustrates an audit, redesign concept and proposal.",
+      "Explore fictional Austin service businesses and a worked roofing proposal. See how a website finding becomes a recommended change and a scope of work.",
   },
   tools: {
-    title: "Free tools for your next pitch",
+    title: "Free website audit and proposal planning tools",
     description:
-      "Inspect a website, explore a redesign opportunity or model a conversion scenario before you create a workspace.",
+      "Audit a public URL, grade a landing page, check a redesign opportunity or estimate the revenue impact of a conversion change with four free agency tools.",
   },
   contact: {
-    title: "Contact PitchAudit",
+    title: "Contact SiteToPitch",
     description:
-      "Send a question about your workspace, billing or a website report.",
+      "Contact SiteToPitch about your agency workspace, a billing question or a website audit report. Include the relevant details in the support form.",
   },
   privacy: {
     title: "Privacy policy",
     description:
-      "How PitchAudit handles account, prospect and proposal information.",
+      "Learn how SiteToPitch handles agency account data, website audit results, shared proposals and optional analytics, and how to request access or deletion.",
   },
   terms: {
     title: "Terms of service",
     description:
-      "Conditions for using the PitchAudit platform and its generated materials.",
+      "Read the SiteToPitch terms for agency workspaces, automated website observations, sharing proposals, billing and use of generated materials.",
   },
   "refund-policy": {
     title: "Refund policy",
-    description: "How to request a review of a PitchAudit charge.",
+    description:
+      "See how to request a review of a SiteToPitch charge, what information to include and how refunds and subscription cancellations are handled.",
   },
 };
 export const policies: Record<string, string[][]> = {

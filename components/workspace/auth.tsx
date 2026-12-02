@@ -16,7 +16,7 @@ import {
 import { Field, Submit, useTask } from "./ui";
 
 const pages = {
-  login: ["Welcome back", "Sign in to your PitchAudit workspace.", "Sign in"],
+  login: ["Welcome back", "Sign in to your SiteToPitch workspace.", "Sign in"],
   register: [
     "Create your workspace",
     "Start with a free website audit and find your first opportunity.",
@@ -29,7 +29,7 @@ const pages = {
   ],
   reset: [
     "Choose a new password",
-    "Use a strong password for your PitchAudit account.",
+    "Use a strong password for your SiteToPitch account.",
     "Save new password",
   ],
 } as const;
@@ -62,7 +62,7 @@ export function AuthPage({
   return (
     <main className="wk-auth">
       <header>
-        <Link href="/" aria-label="PitchAudit homepage">
+        <Link href="/" aria-label="SiteToPitch homepage">
           <Brand />
         </Link>
         <Link className="wk-back" href="/">
@@ -233,7 +233,7 @@ export function AuthPage({
         <div className="wk-auth-footer">
           {mode === "login" ? (
             <>
-              New to PitchAudit?{" "}
+              New to SiteToPitch?{" "}
               <Link href={offerPath("/register", intent)}>
                 Create an account
               </Link>

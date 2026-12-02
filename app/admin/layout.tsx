@@ -3,7 +3,7 @@ import { getAdmin } from "@/lib/server/session";
 import "../workspace.css";
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Administration | PitchAudit",
+  title: "Administration",
   robots: { index: false, follow: false },
 };
 export default async function Layout({

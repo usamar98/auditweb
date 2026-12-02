@@ -28,7 +28,7 @@ export function Header() {
   return (
     <header className="site-header" ref={ref}>
       <div className="frame nav-inner">
-        <Link href="/" aria-label="PitchAudit home">
+        <Link href="/" aria-label="SiteToPitch home">
           <Brand />
         </Link>
         <button
@@ -115,7 +115,7 @@ export function Footer({ privacy }: { privacy?: React.ReactNode }) {
           <Link href="/">
             <Brand />
           </Link>
-          <p>Discover. Qualify. Pitch. Close.</p>
+          <p>Website audits and redesign proposals for agencies.</p>
         </div>
         <div>
           <b>Product</b>
@@ -138,7 +138,7 @@ export function Footer({ privacy }: { privacy?: React.ReactNode }) {
         </div>
       </div>
       <div className="frame footer-end">
-        <span>© {new Date().getFullYear()} PitchAudit</span>
+        <span>© {new Date().getFullYear()} SiteToPitch</span>
         {privacy}
         <button onClick={toggle} aria-label="Switch color theme">
           <SunMoon size={16} />

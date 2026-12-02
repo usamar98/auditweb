@@ -1,7 +1,36 @@
-"use client";
 import Link from "next/link";
-import { ChevronDown, ScanLine } from "lucide-react";
-import { flowSteps } from "./opportunity-demo";
+import {
+  ChevronDown,
+  FileText,
+  PanelTop,
+  Radar,
+  ScanLine,
+  Target,
+} from "lucide-react";
+
+const flowSteps = [
+  {
+    icon: Radar,
+    name: "Add a prospect",
+    copy: "Enter a public website or bring a list of prospective clients into your workspace.",
+  },
+  {
+    icon: Target,
+    name: "Audit the page",
+    copy: "Review the source page and evidence for each finding. Pick an issue your agency can fix.",
+  },
+  {
+    icon: PanelTop,
+    name: "Show the redesign",
+    copy: "Edit the headline, layout and call to action in a homepage concept for the prospect.",
+  },
+  {
+    icon: FileText,
+    name: "Share a proposal",
+    copy: "Set the project scope, price and timeline. Publish a proposal link you can revoke.",
+  },
+];
+
 export function Workflow() {
   return (
     <div className="flow-grid">
@@ -15,25 +44,7 @@ export function Workflow() {
     </div>
   );
 }
-export const questions = [
-  [
-    "Can I start with my own prospects?",
-    "Yes. Enter a website, paste a list of URLs or import a CSV into your workspace. Bring your own list even when a discovery provider is unavailable.",
-  ],
-  [
-    "How does PitchAudit score opportunities?",
-    "The score combines observable website needs, conversion opportunities, commercial signals, service fit and evidence quality. Each audit includes a breakdown.",
-  ],
-  [
-    "Does a tracking pixel mean a company is running ads?",
-    "A detected tag is recorded as a technology signal. Confirmed advertising requires separate evidence.",
-  ],
-  [
-    "Can I try PitchAudit before buying?",
-    "The free plan includes three prospects, one limited website audit and a redesign preview. You can also explore the illustrated reports or use a free tool.",
-  ],
-];
-export function Faq({ items = questions }: { items?: string[][] }) {
+export function Faq({ items }: { items: string[][] }) {
   return (
     <div className="faq-list">
       {items.map(([q, a]) => (

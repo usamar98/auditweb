@@ -8,6 +8,10 @@ import {
 } from "@/components/workspace/offer-selection";
 import "../workspace.css";
 export const dynamic = "force-dynamic";
+export const metadata = {
+  title: "Set up your workspace",
+  robots: { index: false, follow: false },
+};
 export default async function Page({
   searchParams,
 }: {

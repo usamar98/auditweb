@@ -1,6 +1,6 @@
 # Hosted audit runtime
 
-PitchAudit dispatches audits from Next.js Node.js functions on Vercel. Supabase owns the queue, leases, retry schedule, credit ledger and results. A successful enqueue registers a post-response task through Next.js after(). Each invocation claims at most one job. The authenticated GET /api/cron/audits route handles queued work after interruptions and retries. The browser and website collector execute outside the application function.
+SiteToPitch dispatches audits from Next.js Node.js functions on Vercel. Supabase owns the queue, leases, retry schedule, credit ledger and results. A successful enqueue registers a post-response task through Next.js after(). Each invocation claims at most one job. The authenticated GET /api/cron/audits route handles queued work after interruptions and retries. The browser and website collector execute outside the application function.
 
 ## Provision the hosted runtime
 

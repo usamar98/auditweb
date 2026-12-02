@@ -9,7 +9,7 @@ import { WorkspaceShell } from "@/components/workspace/shell";
 import "../workspace.css";
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Workspace | PitchAudit",
+  title: "Workspace",
   robots: { index: false, follow: false },
 };
 export default async function Layout({
