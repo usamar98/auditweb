@@ -42,4 +42,29 @@ test('signed-out requests cannot access customer or admin APIs',async({request})
  }
 })
 
+test("a client can confirm a reviewed service package and open its external deposit link",async({page})=>{
+  const token="q".repeat(43),version="8".repeat(32),events:string[]=[];
+  const offer={revision:version,decision:null,packageName:null,depositUrl:null,
+    offer:{title:"Service proposal",currency:"USD",price:null,timeline:"Two weeks",terms:"Delivery after scope approval.",
+      packages:[{name:"Good",scope:"Repair the inquiry form",price:500}],sections:[{key:"pricing",title:"Investment",body:"A fixed fee."}]}};
+  await page.route("**/api/p/"+token,r=>{
+    if(r.request().method()==="POST"){events.push(r.request().postDataJSON().event);return r.fulfill({json:{data:{recorded:true}}});}
+    return r.fulfill({json:{data:{proposal:{title:"Service proposal",currency:"USD"},sections:[{key:"pricing",title:"Investment",body:"A fixed fee.",enabled:true}],offer}}});
+  });
+  await page.route("**/api/sales/response/"+token,r=>{
+    expect(r.request().postDataJSON()).toEqual({revision:version,decision:"accepted",packageName:"Good",confirmed:true});
+    return r.fulfill({json:{data:{...offer,decision:"accepted",packageName:"Good",depositUrl:"https://agency.example/checkout"}}});
+  });
+  await page.goto("/p/"+token);
+  await page.getByRole("button",{name:"Decline",exact:true}).click();
+  const accept=page.getByRole("button",{name:"Accept proposal"});
+  await expect(accept).toBeDisabled();
+  await expect(page.getByRole("link",{name:"Open agency deposit checkout"})).toHaveCount(0);
+  await page.getByRole("radio",{name:/Good/}).check();
+  await accept.click();
+  await page.getByRole("button",{name:"Confirm acceptance"}).click();
+  await expect(page.getByRole("link",{name:"Open agency deposit checkout"})).toHaveAttribute("href","https://agency.example/checkout");
+  expect(events).toEqual([]);
+});
+
 

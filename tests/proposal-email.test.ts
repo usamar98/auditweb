@@ -76,7 +76,7 @@ test("an opted-in proposal survives an ambiguous provider response and a fresh b
       "utf8",
     ),
   );
-  await db.exec("set role authenticated");
+  await db.exec("alter table public.proposal_email_requests add column message_version smallint not null default 2; set role authenticated");
   await assert.rejects(
     db.query("select * from public.proposal_email_requests"),
     /permission denied/,
@@ -94,6 +94,7 @@ test("an opted-in proposal survives an ambiguous provider response and a fresh b
         assert.equal(url.pathname, "/emails");
         assert.deepEqual(values.to, [input.email]);
         assert.ok(values.text.includes(published.url));
+        assert.ok(values.text.includes("/api/sales/unsubscribe/"));
         providerKeys.push(
           new Headers(init?.headers).get("Idempotency-Key") || "",
         );

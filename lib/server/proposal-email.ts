@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { hashToken, HttpError, uuid } from "./http";
 import { service } from "./session";
+import { contactDigest } from "@/lib/research/contacts-server";
+import { optOutToken } from "@/lib/sales/opt-out";
 
 export const proposalEmailInput = z.object({
   proposalId: uuid.toLowerCase(),
@@ -17,8 +19,9 @@ type Receipt = {
   fingerprint: string;
   created_at: string;
   accepted_at: string | null;
+  message_version: number;
 };
-const columns = "fingerprint,created_at,accepted_at";
+const columns = "fingerprint,created_at,accepted_at,message_version";
 const uncertain = "Email acceptance is unconfirmed. Retry the same request.";
 
 function receiptError(code?: string) {
@@ -103,6 +106,18 @@ export async function sendProposalEmail(
       "This earlier email request is unconfirmed. Check Resend activity before publishing a new link to send again.",
     );
 
+  const optOut =
+    receipt.message_version === 2
+      ? "\n\nStop proposal emails from this agency: " +
+        new URL(
+          "/api/sales/unsubscribe/" +
+            optOutToken(
+              workspaceId,
+              contactDigest(workspaceId, "email", input.email),
+            ),
+          published.url,
+        ).href
+      : "";
   let response: Response;
   try {
     response = await fetch("https://api.resend.com/emails", {
@@ -119,7 +134,8 @@ export async function sendProposalEmail(
         text:
           "Your proposal is ready to view on SiteToPitch.\n\n" +
           published.url +
-          "\n\nYou received this email because the sender confirmed you asked for this proposal or agreed to receive it.",
+          "\n\nYou received this email because the sender confirmed you asked for this proposal or agreed to receive it." +
+          optOut,
       }),
       signal: AbortSignal.timeout(10000),
       redirect: "error",

@@ -9,5 +9,6 @@ export const GET = (req: Request) =>
     const queued = checked(await service().rpc("schedule_monitors"));
     if (queued > 0) scheduleAuditWork();
     const marketsChecked = await refreshDiscoveryMarkets();
-    return ok({ queued, marketsChecked });
+    const reminders=checked(await service().rpc("dispatch_research_reminders",{wid:null}));
+    return ok({ queued, marketsChecked,reminders });
   });

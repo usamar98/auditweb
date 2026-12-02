@@ -41,6 +41,10 @@ npx supabase@3.5.0 migration list --remote
 | [20261202150000_proposal_share_recovery.sql](supabase/migrations/20261202150000_proposal_share_recovery.sql) | Recover a published proposal URL in its owner's editor |
 | [20261202150010_proposal_email.sql](supabase/migrations/20261202150010_proposal_email.sql) | Email consent attestations and duplicate-send protection |
 | [20261202150020_proposal_telegram.sql](supabase/migrations/20261202150020_proposal_telegram.sql) | Single-use Telegram invitations, private chat connections and delivery attempts |
+| [20261203100000_buyer_radar.sql](supabase/migrations/20261203100000_buyer_radar.sql) | Procurement records, source state, private intake, saved searches and alerts |
+| [20261203100100_prospect_research.sql](supabase/migrations/20261203100100_prospect_research.sql) | Contact provenance and suppression, competitor reports, prospect research and reminders |
+| [20261203100200_studio_proposals.sql](supabase/migrations/20261203100200_studio_proposals.sql) | Concept sharing, service templates, reviewed offers and version-specific acceptance |
+| [20261203100300_agency_packages.sql](supabase/migrations/20261203100300_agency_packages.sql) | Bulk package and contact jobs, plan allowances and private video storage |
 
 The timestamped files are the migration source of truth. The project configuration disables seeding. The base migration installs the plan catalog, and public demo businesses stay in application code. [CLI configuration](supabase/config.toml) · [Seed file](supabase/seed.sql)
 
@@ -49,10 +53,10 @@ The timestamped files are the migration source of truth. The project configurati
 1. In a **fresh, dedicated** hosted project, open **SQL Editor → New query**. Open the [SQL installer](supabase/install-fresh.sql) as raw text and paste the entire file, including its outer `begin;` and `commit;`.
 2. Run the complete file once. The installer checks for managed Supabase prerequisites, existing application relations, a preexisting `private` schema, Auth users, the PitchAudit bucket and existing CLI migration history. All migration bodies run in one transaction. If it fails, inspect the first error and use the existing-project process if the target already contains application objects.
 3. Run the [verification query](#verify-the-installation). Record the project reference and the exact repository revision used to install it.
-4. Before **any subsequent CLI migration push**, align the CLI history. SQL Editor executes the SQL directly and leaves the versions unrecorded. After a successful full install from this revision, log in and link as above. Run `migration list --remote` and mark only the installed versions missing from the remote column. If all eleven are absent, run the following commands. [Supabase migration history and repair](https://supabase.com/docs/reference/cli/supabase-migration-repair)
+4. Before **any subsequent CLI migration push**, align the CLI history. SQL Editor executes the SQL directly and leaves the versions unrecorded. After a successful full install from this revision, log in and link as above. Run `migration list --remote` and mark only the installed versions missing from the remote column. If all fifteen are absent, run the following commands. [Supabase migration history and repair](https://supabase.com/docs/reference/cli/supabase-migration-repair)
 
 ```sh
-npx supabase@3.5.0 migration repair 20261201150035 20261201151852 20261201153141 20261201153944 20261201193117 20261202112710 20261202112754 20261202123849 20261202150000 20261202150010 20261202150020 --status applied --remote
+npx supabase@3.5.0 migration repair 20261201150035 20261201151852 20261201153141 20261201153944 20261201193117 20261202112710 20261202112754 20261202123849 20261202150000 20261202150010 20261202150020 20261203100000 20261203100100 20261203100200 20261203100300 --status applied --remote
 npx supabase@3.5.0 migration list --remote
 npx supabase@3.5.0 db push --remote --dry-run
 ```
@@ -60,6 +64,8 @@ npx supabase@3.5.0 db push --remote --dry-run
 The repair records version numbers only. The dry run should have nothing pending for this revision. Leave the generated installer outside `supabase/migrations` so future pushes apply each source file once.
 
 ## Existing projects
+
+**For an installation through `20261202150020`**, run [upgrade-client-acquisition.sql](supabase/upgrade-client-acquisition.sql) in SQL Editor as a single transaction. When applying via CLI, use the four individual migrations instead. See the [release and rollback guide](ACQUISITION-RELEASE.md).
 
 **To enable proposal delivery on an existing SiteToPitch installation**, open Supabase → SQL Editor → New query and run the full [proposal delivery upgrade](supabase/upgrade-proposal-delivery.sql). It adds link recovery, email receipts and Telegram invitations in one transaction. Earlier public proposal links continue to work. Owners can paste an existing link into its editor to reuse it across sessions. When reconciling CLI history, this bundle covers versions `20261202150000`, `20261202150010` and `20261202150020`. [Provider setup](ENVIRONMENT.md#proposal-delivery)
 

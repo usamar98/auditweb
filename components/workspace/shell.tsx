@@ -25,6 +25,14 @@ import {
   Moon,
   Palette,
   Radar,
+  Telescope,
+  ContactRound,
+  Megaphone,
+  Layers,
+  Columns3,
+  Film,
+  PanelsTopLeft,
+  Plug,
   Search,
   Settings2,
   Sprout,
@@ -52,20 +60,32 @@ export function useWorkspace() {
 }
 const groups = [
   {
-    title: "Workspace",
+    title: "Discovery",
     items: [
       ["Overview", "", LayoutDashboard],
       ["Discover", "discover", Radar],
+      ["Active Buyer Radar", "radar", Telescope],
+      ["Ad opportunities", "ads", Megaphone],
+      ["Research & contacts", "research", ContactRound],
       ["Opportunities", "opportunities", Gauge],
-      ["Prospects", "prospects", Users],
     ],
   },
   {
     title: "Sales studio",
     items: [
       ["Website audits", "audits", FileChartColumnIncreasing],
+      ["Competitor gaps", "competitors", Columns3],
       ["Redesigns", "redesigns", LayoutTemplate],
+      ["Video pitches", "videos", Film],
+      ["Outreach studio", "outreach", PanelsTopLeft],
       ["Proposals", "proposals", FileText],
+      ["Bulk packages", "batches", Layers],
+    ],
+  },
+  {
+    title: "Workspace",
+    items: [
+      ["Prospects", "prospects", Users],
       ["Monitoring", "monitoring", Activity],
       ["Analytics", "analytics", BarChart3],
     ],
@@ -75,6 +95,7 @@ const groups = [
     items: [
       ["Branding", "branding", Palette],
       ["Settings", "settings", Settings2],
+      ["Integrations", "integrations", Plug],
       ["Billing", "billing", CreditCard],
     ],
   },
@@ -100,6 +121,10 @@ export function WorkspaceShell({
     {
       "/dashboard/opportunities": "prospects",
       "/dashboard/prospects": "prospects",
+      "/dashboard/batches": "prospects",
+      "/dashboard/ads": "prospects",
+      "/dashboard/videos": "audits",
+      "/dashboard/outreach": "audits",
       "/dashboard/audits": "audits",
       "/dashboard/proposals": "proposals",
       "/dashboard/redesigns": "redesigns",

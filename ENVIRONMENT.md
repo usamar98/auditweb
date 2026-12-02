@@ -122,6 +122,16 @@ The contact route also uses Supabase and `RATE_LIMIT_SECRET`. Engagement notific
 
 ## Discovery, maps and public-site integrations
 
+| Acquisition feature | Server-side environment | Behavior |
+| --- | --- | --- |
+| UK procurement | `RADAR_UK_ENABLED` | Enabled by default. Set to `false` to pause the UK feed. Scheduled runs authenticate using the existing `CRON_SECRET`. |
+| Private request verification | `RADAR_AUTHORIZED_SOURCE_HOSTS` | Optional comma-separated exact hostnames for which the operator has permission to fetch and use opportunity listings. Empty gives private intake without automatic verification of imported pages. |
+| Radar AI | `RADAR_AI_ENABLED`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` | Off by default. The model can interpret permitted source evidence. Verified source state and scoring are checked independently. |
+| Radar emails | `RESEND_API_KEY`, `EMAIL_FROM`, `NEXT_PUBLIC_APP_URL` | Optional confirmed-owner email digests and signed unsubscribe links. In-app saved searches work independently. |
+| Video narration | `PITCH_TTS_API_KEY`, `PITCH_TTS_MODEL` | Optional OpenAI Speech API credential and enabled speech model, e.g. `gpt-4o-mini-tts`. Captions and browser video recording work independently. Audio is requested only when the user chooses narration. [Speech API](https://developers.openai.com/api/docs/guides/text-to-speech) |
+
+The research, comparisons, designer, proposal acceptance and bulk package queue use the existing hosted application configuration. The integration screen reports configured capabilities. [Active Buyer Radar providers](RADAR.md) · [Acquisition release](ACQUISITION-RELEASE.md)
+
 | Variable | Requirement / visibility | Source, target and format |
 | --- | --- | --- |
 | `DISCOVERY_OVERPASS_URL` | Optional open-data discovery endpoint · server | Search uses Overture Places. Leave blank to use the default public Overpass interpreter for the OpenStreetMap fallback. For a dedicated service, supply its complete HTTPS interpreter URL. City coordinates are bundled. |

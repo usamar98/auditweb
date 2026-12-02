@@ -54,6 +54,12 @@ export const opportunitySchema = z.object({
     .max(10),
   rating: z.number().min(0).max(5).nullable(),
   reviewCount: z.number().int().nonnegative().nullable(),
+  pageSignals: z.object({
+    technologies:z.array(z.string().max(120)).max(20),
+    contact:z.boolean(),booking:z.boolean(),viewport:z.boolean(),
+    mobileScore:z.number().min(0).max(100).nullable(),
+    inspectedUrl:webLink, checkedAt,
+  }).optional(),
 });
 
 export type Opportunity = z.infer<typeof opportunitySchema> & {

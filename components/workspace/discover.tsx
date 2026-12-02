@@ -24,6 +24,8 @@ import {
   DISCOVERY_RESULT_LIMIT,
 } from "@/lib/discovery/limits";
 import { DiscoveryInbound } from "./discovery-inbound";
+import {emptyResearchFilters,discoveryPresets,matchesResearchFilters,type ResearchFilters} from "@/lib/discovery/research-filters";
+import type {ProspectSignals} from "./types";
 import { action, api, dateLabel } from "./client";
 import { OpportunityCard, Attribution } from "./opportunity-card";
 import { ProspectImport } from "./prospect-import";
@@ -234,6 +236,8 @@ export function Discover() {
   >(DEFAULT_DISCOVERY_RADIUS_KM);
   const [seed, setSeed] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [researchFilters,setResearchFilters]=useState<ResearchFilters>(emptyResearchFilters);
+  const [region,setRegion]=useState("");
   const [result, setResult] = useState<{
     search: DiscoveryQuery;
     response: DiscoverySearchResult;
@@ -253,6 +257,9 @@ export function Discover() {
   const stored = hub.data;
   const saved = new Map(Object.entries(stored?.membership ?? {}));
   stored?.saved.forEach((item) => saved.set(item.id, item));
+  const ids=(result?.response.results||[]).map(r=>saved.get(r.id)?.prospectId).filter(Boolean);
+  const known=useResource<Record<string,ProspectSignals>>("/api/prospect-intelligence?ids="+ids.join(","));
+  const changeFilter=(key:keyof ResearchFilters,value:string)=>setResearchFilters(current=>({...current,[key]:value}));
   const watch =
     result &&
     stored?.markets.find(
@@ -268,6 +275,8 @@ export function Discover() {
     setCountry(market.country ?? "US");
     setRadiusKm(market.radiusKm ?? DEFAULT_DISCOVERY_RADIUS_KM);
     setSeed("");
+    setRegion("");
+    setResearchFilters(emptyResearchFilters);
     setResult(null);
     setSection("Find opportunities");
   };
@@ -298,7 +307,7 @@ export function Discover() {
     ) : null;
   const visible =
     result?.response.results.filter(
-      (item) => filter === "all" || item.websiteStatus === filter,
+      (item) => (filter === "all" || item.websiteStatus === filter) && matchesResearchFilters(item,researchFilters,known.data?.[saved.get(item.id)?.prospectId||""]),
     ) ?? [];
   return (
     <>
@@ -339,7 +348,7 @@ export function Discover() {
                 e.preventDefault();
                 const query = {
                   industry: industry.trim(),
-                  city: city.trim(),
+                  city: region.trim()&&!city.includes(",")?city.trim()+", "+region.trim():city.trim(),
                   country: country.trim().toUpperCase(),
                   radiusKm,
                 };
@@ -418,6 +427,11 @@ export function Discover() {
                   </select>
                 </Field>
               </fieldset>
+              <details><summary>Service presets and region</summary><div className="wk-two">
+                <Field label="Service preset"><select defaultValue="" onChange={e=>{const preset=discoveryPresets.find(x=>x.name===e.target.value);if(preset){setIndustry(preset.industry);setResearchFilters({...emptyResearchFilters,...preset.filters});setResult(null);}else setResearchFilters(emptyResearchFilters);}}>
+                  <option value="">Custom search</option>{discoveryPresets.map(p=><option key={p.name}>{p.name}</option>)}</select></Field>
+                <Field label="State or region code" hint="Optional, for cities with the same name."><input value={region} maxLength={12} placeholder="e.g. TX" onChange={e=>setRegion(e.target.value)}/></Field>
+              </div></details>
               {Boolean(stored?.wins.length) && (
                 <Field label="Find more like a won client">
                   <select
@@ -533,6 +547,16 @@ export function Discover() {
                     ))}
                   </div>
                   {showStorage()}
+                  <details><summary>Research filters</summary><p className="wk-note">Measured filters use checked homepages and existing audits. Listings with unknown evidence are excluded while a filter is active.</p>
+                    <div className="wk-two">{([
+                      ["technology","Platform",["WordPress","Shopify","WooCommerce","Webflow","Wix","Squarespace"]],
+                      ["minReviews","Minimum public review count",["10","25","50","100"]],
+                      ["performance","Measured mobile score below",["50","70","90"]],
+                      ["contact","Observed inquiry path",["present","absent"]],
+                      ["issue","Page issue",["booking","viewport","Form fields need labels","Page title missing"]],
+                      ["activity","Business activity",["Confirmed advertising activity"]],
+                    ] as [keyof ResearchFilters,string,string[]][]).map(([key,label,options])=><Field key={key} label={label}><select value={researchFilters[key]} onChange={e=>changeFilter(key,e.target.value)}><option value="">Any</option>{options.map(o=><option key={o} value={o}>{o==="booking"?"Booking link absent from checked page":o==="viewport"?"Mobile viewport missing":o}</option>)}</select></Field>)}</div>
+                    <button type="button" className="wk-text-link" onClick={()=>setResearchFilters(emptyResearchFilters)}>Clear research filters</button></details>
                 </>
               )}
               {visible.length ? (

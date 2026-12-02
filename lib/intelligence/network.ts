@@ -87,6 +87,7 @@ export interface SafeResponse {
   bytes: Buffer;
   declaredBytes: number | null;
   location?: string;
+  retryAfter?: string;
 }
 export interface SafeOptions {
   bytes?: number;
@@ -151,6 +152,7 @@ async function getOnce(
               ? headerSize
               : null,
           location: response.headers.location,
+          retryAfter: response.headers["retry-after"],
         };
         if (method === "HEAD" || [301, 302, 303, 307, 308].includes(status)) {
           resolve({ ...meta, bytes: Buffer.alloc(0) });

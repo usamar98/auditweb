@@ -134,15 +134,15 @@ test("a new agency audits a website, edits a concept, publishes and revokes a pr
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Set up your workspace" }),
+      page.getByRole("heading", { name: "Who would you like to pitch?" }),
     ).toBeVisible();
     await expect(page.getByLabel("Workspace type")).toHaveValue("agency");
     await page.getByLabel("Workspace type").selectOption("solo");
     await page.getByLabel("Workspace name").fill("SiteToPitch QA Studio");
     await page.getByLabel("Services offered").fill("Web design, SEO");
-    await page.getByRole("button", { name: "Open my workspace" }).click();
+    await page.getByRole("button", { name: "Find my first prospect" }).click();
     await expect(
-      page.getByRole("heading", { name: "Workspace overview" }),
+      page.getByRole("heading", { name: "Discover", exact:true }),
     ).toBeVisible();
     await expect(page.locator(".wk-space-id small")).toHaveText("Solo workspace");
     await page.goto("/dashboard/settings");

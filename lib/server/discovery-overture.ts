@@ -22,6 +22,7 @@ const toSlug = (value: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_");
 const categories: Record<string, string[]> = {
+  clothing_store:["clothing_store","clothing","clothing_shop"],
   roofing_contractor: ["roofing", "roofer"],
   hvac_contractor: [
     "heating_and_air_conditioning",

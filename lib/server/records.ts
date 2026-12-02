@@ -184,7 +184,13 @@ export async function proposalDetail(wid: string, id: string, shared = false) {
       service().rpc("active_plan", { wid }).then(checked),
     ]);
   const p = Array.isArray(plan) ? plan[0] : plan;
-  const active = shared ? sections.filter((s) => s.enabled) : sections;
+  let hasPitchVideo = false;
+  if (!shared || sections.some(s=>s.enabled && s.key==="video")) {
+    const clip=await service().from("pitch_clips").select("audit_id").eq("workspace_id",wid)
+      .eq("audit_id",proposal.audit_id).not("asset","is",null).maybeSingle();
+    if(clip.error?.code!=="PGRST205" && clip.error?.code!=="42P01")hasPitchVideo=!!checked(clip);
+  }
+  const active = shared ? sections.filter((s) => s.enabled && (s.key!=="video" || hasPitchVideo)) : sections;
   const enabled = (pattern: RegExp) =>
     !shared || active.some((s) => pattern.test(s.key));
   return {
@@ -196,9 +202,11 @@ export async function proposalDetail(wid: string, id: string, shared = false) {
           timeline: enabled(/timeline/i) ? proposal.timeline : null,
           roi: enabled(/roi/i) ? proposal.roi : null,
           status: proposal.status,
+          acceptsResponse: proposal.sales_terms?.enabled === true && active.some((s) => s.key === "pricing"),
         }
       : proposal,
     sections: active,
+    ...(!shared?{hasPitchVideo}:{}),
     branding: enabled(/^contact$/i)
       ? brand
       : { ...brand, contact_email: null, booking_url: null },

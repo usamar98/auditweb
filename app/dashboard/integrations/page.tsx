@@ -1,0 +1,76 @@
+import Link from "next/link";
+import { Heading, Panel, Badge } from "@/components/workspace/ui";
+import { requireWorkspace } from "@/lib/server/session";
+import { telegramConfig } from "@/lib/server/proposal-telegram";
+import { voiceConfigured } from "@/lib/server/pitch-video";
+export default async function Integrations() {
+  await requireWorkspace();
+  const directory = !!(
+    process.env.DATAFORSEO_LOGIN &&
+    process.env.DATAFORSEO_PASSWORD &&
+    process.env.DATAFORSEO_LICENSE_CONFIRMED === "true"
+  );
+  const providers = [
+    [
+      "UK Find a Tender",
+      process.env.RADAR_UK_ENABLED === "false" ? "Disabled" : "Enabled",
+      "Shared public procurement feed. Last successful sync appears in Buyer Radar.",
+      "/dashboard/radar",
+    ],
+    [
+      "Business discovery",
+      directory
+        ? "Licensed and open sources configured"
+        : "Open sources enabled",
+      "OpenStreetMap and Overture Places power geographic discovery.",
+      "/dashboard/discover",
+    ],
+    [
+      "Audit interpretation",
+      process.env.AI_API_KEY && process.env.AI_MODEL
+        ? "AI configured"
+        : "Evidence rules enabled",
+      "Recommendations use the issues recorded in the audit.",
+      "/dashboard/audits",
+    ],
+    [
+      "Proposal email",
+      process.env.RESEND_API_KEY && process.env.EMAIL_FROM
+        ? "Sender configured"
+        : "Setup required",
+      "Send a requested proposal from a verified domain.",
+      "/dashboard/proposals",
+    ],
+    [
+      "Telegram",
+      telegramConfig() ? "Bot configured" : "Manual sharing available",
+      "Direct delivery requires the client to start the connected bot.",
+      "/dashboard/proposals",
+    ],
+    [
+      "Video narration",
+      voiceConfigured() ? "Provider configured" : "Captions available",
+      "Recording runs in the browser. Optional AI narration uses the approved script.",
+      "/dashboard/videos",
+    ],
+  ];
+  return (
+    <>
+      <Heading
+        title="Integrations"
+        description="Configuration for this installation. Each workspace keeps its own prospects, drafts and consent records."
+      />
+      <div className="wk-two">
+        {providers.map(([name, state, copy, url]) => (
+          <Panel key={name} title={name}>
+            <Badge>{state}</Badge>
+            <p>{copy}</p>
+            <Link className="wk-text-link" href={url}>
+              Open tool
+            </Link>
+          </Panel>
+        ))}
+      </div>
+    </>
+  );
+}

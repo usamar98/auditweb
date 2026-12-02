@@ -43,6 +43,41 @@ export function Overview() {
           New audit
         </Link>
       </Heading>
+      {m.proposals === 0 && (
+        <Panel title="Your first pitch">
+          <div className="growth-steps">
+            {[
+              [
+                "Find prospects",
+                "/dashboard/discover",
+                data.prospects.length > 0,
+              ],
+              [
+                "Choose a business",
+                "/dashboard/prospects",
+                data.audits.length > 0,
+              ],
+              [
+                "Review the audit",
+                "/dashboard/audits",
+                data.audits.some((a) => a.status === "completed"),
+              ],
+              [
+                "Create a redesign",
+                "/dashboard/redesigns",
+                data.redesigns.length > 0,
+              ],
+              ["Prepare the pitch", "/dashboard/proposals", false],
+            ].map(([name, href, done]) => (
+              <Link key={String(href)} href={String(href)}>
+                {done ? "✓ " : ""}
+                {name}
+                <ArrowRight size={14} />
+              </Link>
+            ))}
+          </div>
+        </Panel>
+      )}
       <div className="wk-metrics">
         <Metric
           label="Discovered prospects"
@@ -129,8 +164,7 @@ export function Overview() {
               href="/dashboard/audits/new"
               cta="Analyze a website"
             >
-              Run an audit to identify prospects that fit your
-              services.
+              Run an audit to identify prospects that fit your services.
             </Empty>
           )}
         </Panel>

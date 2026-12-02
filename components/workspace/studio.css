@@ -207,3 +207,5 @@
     flex-direction: column;
   }
 }
+.dws-phone-preview{max-width:390px;margin-inline:auto;border:1px solid #c9d7ce;border-radius:14px;overflow:hidden}
+.dws-phone-preview .wk-concept-cards{grid-template-columns:1fr}

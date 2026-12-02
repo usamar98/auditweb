@@ -29,13 +29,26 @@ export async function authClient() {
     },
   });
 }
-export function service() {
+export function service(signal?: AbortSignal) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
     key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key)
     throw new HttpError(503, "The workspace database needs configuration.");
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    ...(signal
+      ? {
+          global: {
+            fetch: (input, init) =>
+              fetch(input, {
+                ...init,
+                signal: init?.signal
+                  ? AbortSignal.any([signal, init.signal])
+                  : signal,
+              }),
+          },
+        }
+      : {}),
   });
 }
 type DbError = { message: string; code?: string };

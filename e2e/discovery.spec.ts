@@ -102,6 +102,7 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
         body: '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/bundle.css"><style>*{box-sizing:border-box}body{margin:0}</style></head><body><div id="root"></div><script src="/bundle.js"></script></body></html>',
       });
     const ok = (data: unknown) => route.fulfill({ json: { data } });
+    if (pathname === "/api/prospect-intelligence") return ok({});
     if (pathname === "/api/workspace/discovery-cities")
       return ok({ cities: ["Austin, TX"] });
     if (pathname === "/api/workspace")
@@ -283,4 +284,104 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
   await expect(page).toHaveURL(/\/dashboard\/audits\/confirmed$/);
   expect(posts.filter((post) => post === "audit")).toHaveLength(1);
   expect(errors).toEqual([]);
+});
+
+test("a prospect workspace keeps contact sources, competitor reports and draft attachments together",async({page})=>{
+  const pid="11111111-1111-4111-8111-111111111111",peer="22222222-2222-4222-8222-222222222222",date="2026-12-02T12:00:00.000Z";
+  const prospect={id:pid,name:"Fixture Roofing",url:"https://fixture.example.com/",status:"Qualified",tags:[]};
+  const contact={id:"fixture-contact",kind:"email",value:"info@fixture.example.com",source_url:prospect.url,verification:"Published business mailbox · deliverability untested",observed_at:date};
+  const report={sites:[{id:pid,name:prospect.name,url:prospect.url,date},{id:peer,name:"Peer Roofing",url:"https://peer.example.com",date}],rows:[{label:"Mobile performance",values:[null,91]}],advantages:[],weaknesses:[],recommendations:[],packages:[],pitch:"Compare the observed enquiry paths."};
+  let enriched=false,compared=false,attached=false;
+  await page.route(origin+"/**",async route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==="/bundle.js")return route.fulfill({contentType:"application/javascript",body:script});
+    if(path==="/bundle.css")return route.fulfill({contentType:"text/css",body:css});
+    if(path.startsWith("/dashboard/"))return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/bundle.css"><main id="root"></main><script src="/bundle.js"></script>'});
+    const ok=(data:unknown)=>route.fulfill({json:{data}});
+    if(path==="/api/workspace")return ok({workspace:{plan:"agency",name:"Fixture agency"},preferences:{},credits:{allowance:1,extra:0},prospects:[]});
+    if(path==="/api/research")return ok({items:[{id:peer,name:"Peer Roofing",url:"https://peer.example.com"}]});
+    if(path!=="/api/research/"+pid)return ok({});
+    if(route.request().method()==="GET")return ok({prospect,source:"import",contacts:enriched?[contact]:[],radar:[],scores:[],technologies:[],findings:[],audits:[],designs:[],drafts:[],notes:[],observedAt:null,reviewedUrl:null,proposals:[{id:"draft",title:"Existing draft",status:"draft",created_at:date}],reports:compared?[{id:"report",created_at:date,report}]:[]});
+    const input=route.request().postDataJSON();
+    if(input.action==="enrich"){enriched=true;return ok({count:1});}
+    if(input.action==="compare"){expect(input.peers).toEqual([peer]);compared=true;return ok({id:"report"});}
+    if(input.action==="attach"){expect(input).toEqual({action:"attach",reportId:"report",proposalId:"draft"});attached=true;return ok({id:"draft"});}
+    if(input.action==="remove"){expect(input.suppress).toBe(true);enriched=false;return ok({saved:true});}
+    throw new Error("Unexpected action");
+  });
+  await page.goto(origin+"/dashboard/prospects/"+pid+"#contacts");
+  await page.getByRole("button",{name:"Check business website"}).click();
+  await expect(page.getByText(contact.value,{exact:true})).toBeVisible();
+  await page.getByLabel("Peer Roofing",{exact:true}).check();
+  await page.getByRole("button",{name:"Compare websites"}).click();
+  await expect(page.getByText(report.pitch)).toBeVisible();
+  await page.getByRole("button",{name:"Include in proposal"}).click();
+  await expect(page.getByText("Comparison added to the draft.")).toBeVisible();
+  expect(attached).toBe(true);
+  await page.getByRole("button",{name:"Suppress across workspace"}).click();
+  await expect(page.getByText(contact.value,{exact:true})).toHaveCount(0);
+});
+
+test("bulk screening shows dated evidence, audit reuse and an explicit credit ceiling before generation", async ({page})=>{
+  const ids=["a","b","c"].map((_,i)=>"a0000000-0000-4000-8000-00000000000"+i);
+  const names=["Acme","Brook","Cedar"];
+  const candidates=ids.map((id,i)=>({id,name:names[i],score:null}));
+  const observedAt="2026-12-02T09:00:00Z";
+  const calls:{action:string;id:string;ids:string[];maxCredits:number}[]=[];
+  const pageErrors:string[]=[];
+  page.on("pageerror",e=>pageErrors.push(e.message));
+  let batchId="";
+  let credit=1;
+  let generated=false;
+  await page.route(origin+"/**", async route=>{
+    const url=new URL(route.request().url()), path=url.pathname;
+    if(path==="/bundle.js")return route.fulfill({contentType:"application/javascript",body:script});
+    if(path==="/bundle.css")return route.fulfill({contentType:"text/css",body:css});
+    if(path==="/dashboard/batches")return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/bundle.css"><div id="root"></div><script src="/bundle.js"></script>'});
+    const ok=(data:unknown)=>route.fulfill({json:{data}});
+    if(path==="/api/workspace")return ok({workspace:{name:"Fixture agency",plan:"agency"},credits:{allowance:credit,extra:0},prospects:candidates,audits:[]});
+    if(path!=="/api/workspace/batches")return ok({});
+    if(route.request().method()==="POST"){
+      const body=route.request().postDataJSON();
+      calls.push(body);
+      if(body.action==="start")batchId=body.id;
+      if(body.action==="generate"){generated=true;credit--;}
+      return ok({id:batchId,changed:true});
+    }
+    if(url.searchParams.get("view")==="candidates")return ok({candidates,hasNext:false});
+    const rows=candidates.map((p,i)=>({
+      id:"item-"+i,prospect_id:p.id,prospects:p,audit_id:i===1?"prior":null,
+      website_audits:i===1?{status:"completed",updated_at:observedAt}:null,
+      status:generated && i!==2?"queued":"review",enrichment:"idle",
+      screen_score:i===0?70:null,screen_status:"done",screened_at:observedAt,
+      screen_evidence:{source:["homepage","completed_audit","unknown"][i],url:"https://business.example.com/",observedAt,
+        summary:["Two homepage opportunities","Evidence from the existing completed audit.","Public HTML unavailable"][i],findings:i===0?["No mobile viewport declaration in the page HTML (+25)."]:[]}
+    }));
+    return ok({cap:50,remainingScreens:250,screenAllowance:250,contactAllowance:60,batches:batchId?[{id:batchId,created_at:observedAt,cancelled:false}]:[],selected:batchId,items:batchId?rows:[]});
+  });
+  await page.goto(origin+"/dashboard/batches?prospect="+ids[0]);
+  await expect(page.getByRole("checkbox",{name:/Acme/})).toBeChecked();
+  expect(calls).toHaveLength(0);
+  await page.getByRole("button",{name:"Select top matches on this page"}).click();
+  await page.getByRole("button",{name:"Run preliminary checks"}).click();
+  await expect(page.getByText("No mobile viewport declaration in the page HTML (+25).")).toBeVisible();
+  expect(calls.map(c=>c.action)).toEqual(["start"]);
+  expect(calls[0].maxCredits).toBe(0);
+  const primary=page.getByRole("article",{name:"Acme review"});
+  const reused=page.getByRole("article",{name:"Brook review"});
+  const unavailable=page.getByRole("article",{name:"Cedar review"});
+  await expect(primary.getByRole("link",{name:"Source page"})).toHaveAttribute("href","https://business.example.com/");
+  await expect(primary.getByRole("link",{name:"Open full audit"})).toHaveCount(0);
+  await expect(reused.getByText(/Existing full audit/)).toBeVisible();
+  await expect(unavailable.getByText(/Homepage score unknown/)).toBeVisible();
+  for(const item of [primary,reused,unavailable])await item.getByRole("checkbox").check();
+  await expect(page.getByText(/Reduce the selection/)).toBeVisible();
+  const generate=page.getByRole("button",{name:"Generate selected packages"});
+  await expect(generate).toBeDisabled();
+  await unavailable.getByRole("checkbox").uncheck();
+  await expect(page.getByText("Up to 1 audit credit",{exact:true})).toBeVisible();
+  await generate.click();
+  await expect.poll(()=>calls.map(c=>c.action)).toEqual(["start","generate"]);
+  expect(calls[1]).toMatchObject({maxCredits:1,ids:["item-0","item-1"]});
+  expect(pageErrors).toEqual([]);
 });

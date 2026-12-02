@@ -1,5 +1,7 @@
 # Product and integration status
 
+The [client acquisition release](ACQUISITION-RELEASE.md) extends the workflows below with Active Buyer Radar, sourced contact research, competitor reports, recorded pitches, client acceptance and batch generation. It includes the feature inventory, activation steps and limits.
+
 The product serves agencies researching US home-service businesses. Customers can expand their own prospect lists to other industries and locations. A sales package groups one audit with its concept and proposal. A score ranks observed opportunities. Its points and service-fit factors are visible to the agency.
 
 ## Plans and allowances

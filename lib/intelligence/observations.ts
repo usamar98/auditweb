@@ -4,7 +4,11 @@ import type { AuditRaw, Finding, Category } from "./types";
 const patterns: [string, RegExp][] = [
   ["WordPress", /(?:wp-content|wp-includes)\//i],
   ["Shopify", /cdn\.shopify\.com|Shopify\.shop\b/i],
+  ["WooCommerce", /(?:plugins\/woocommerce\/|woocommerce(?:-blocks)?\.min\.js)/i],
   ["Webflow", /data-wf-(?:site|page)|website-files\.com/i],
+  ["Next.js", /\/_next\/static\//i],
+  ["Nuxt", /\/_nuxt\/[\w.-]+\.(?:js|css)/i],
+  ["Astro", /\/_astro\/[\w.-]+\.(?:js|css)/i],
   ["Wix", /wixstatic\.com|wix-code-sdk/i],
   ["Squarespace", /squarespace-cdn\.com|static\d*\.squarespace\.com/i],
   ["Google Tag Manager", /googletagmanager\.com\/gtm\.js|GTM-[A-Z0-9]+/],
@@ -104,7 +108,7 @@ export function inspectHtml(bytes: Buffer, url: string) {
     .join("\n");
   const technologies = patterns.flatMap(([name, re]) => {
     const match = sourceStrings.match(re);
-    return match ? [{ name, evidence: trim(match[0], 100) }] : [];
+    return match ? [{ name, evidence: trim(match[0], 100), confidence: "medium" as const }] : [];
   });
   const actionTexts = $("a,button,input[type=submit]")
     .map((_, el) =>
@@ -117,7 +121,11 @@ export function inspectHtml(bytes: Buffer, url: string) {
       ),
     )
     .get();
+  const themeColor = $('meta[name="theme-color"]').first().attr("content")?.trim();
   const raw: AuditRaw = {
+    servicePageCount: [...internal].filter(link=>/\/(?:services?|solutions|treatments)\/[^/?#]+/i.test(new URL(link).pathname)).length,
+    localBusinessMarkup: /["']@type["']\s*:\s*["'](?:LocalBusiness|HomeAndConstructionBusiness|Dentist|Restaurant|Store|Plumber|RoofingContractor|HVACBusiness)["']/i.test($('script[type="application/ld+json"]').map((_,el)=>$(el).text()).get().join(" ")),
+    brandColor: themeColor && /^#[\da-f]{6}$/i.test(themeColor) ? themeColor : undefined,
     title: trim($("title").first().text()),
     description: trim(
       $('meta[name="description" i]').first().attr("content"),
@@ -220,6 +228,11 @@ export function deriveFindings(raw: AuditRaw, url: string) {
         source: "observed",
       });
   }
+  add(raw.localBusinessMarkup===false && raw.links.phone && raw.links.quote,"local-business",
+    "Local business details could be clearer to search engines","SEO","low",
+    "The page contains a phone link and a quote action. A recognized LocalBusiness JSON-LD type was not observed.",
+    "Explicit business information can help search engines interpret a local service page.",
+    "Review the business identity and location, then add accurate structured data where applicable.","Local SEO","medium");
   add(
     !raw.title,
     "title",

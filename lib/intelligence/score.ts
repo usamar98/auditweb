@@ -25,12 +25,7 @@ export function scoreOpportunity(
         service.toLowerCase() === f.service.toLowerCase(),
     ),
   );
-  const commercial =
-    status === "Confirmed advertising activity"
-      ? 20
-      : status === "Advertising technology detected"
-        ? 6
-        : 0;
+  const commercial = status === "Confirmed advertising activity" ? 20 : 0;
   const factors: ScoreFactor[] = [
     {
       name: "Website improvement needs",
@@ -52,13 +47,12 @@ export function scoreOpportunity(
       reason: conversion.length + " conversion findings in the inspected page.",
     },
     {
-      name: "Commercial intent",
+      name: "Dated advertising activity",
       points: commercial,
       max: 20,
       reason:
-        status === "Advertising activity unknown"
-          ? "No verified advertising evidence available."
-          : status + ".",
+        commercial ? "Advertising activity has dated, confirmed evidence." :
+          "No dated confirmation of advertising activity. Tracking technology alone earns no points.",
     },
     {
       name: "Agency service fit",
@@ -90,7 +84,7 @@ export function scoreOpportunity(
           : total >= 40
             ? "Moderate opportunity"
             : "Low priority",
-    version: "evidence-v1",
+    version: "evidence-v2",
     factors,
   };
 }

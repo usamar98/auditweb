@@ -78,18 +78,19 @@ export const GET = (req: Request, c: Context) =>
     }
     if (type === "export" && !id) {
       const rows = [];
+      const selected=new URL(req.url).searchParams.getAll("id");
+      if(selected.length>100)throw new HttpError(400,"Choose up to 100 prospects.");
+      selected.forEach(value=>uuid.parse(value));
       for (let start = 0; start < 25000; start += 1000) {
-        const next = required(
-          await service()
+        let exportQuery = service()
             .from("prospects")
             .select(
               "name,url,industry,location,status,score,businesses!inner(source)",
             )
             .eq("workspace_id", w.id)
-            .eq("businesses.source", "import")
-            .order("id")
-            .range(start, start + 999),
-        );
+            .eq("businesses.source", "import");
+        if(selected.length)exportQuery=exportQuery.in("id",selected);
+        const next=required(await exportQuery.order("id").range(start,start+999));
         rows.push(...next);
         if (next.length < 1000) break;
       }

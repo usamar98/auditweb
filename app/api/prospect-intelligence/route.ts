@@ -12,6 +12,7 @@ type AuditSignals = {
   technology: Array<{ name: string }> | null;
   findings: Array<{ category: string; service: string }> | null;
   advertising: string | null;
+  advertisingObservedAt: string | null;
   performance: number | null;
 };
 
@@ -30,7 +31,7 @@ export const GET = (request: Request) =>
     const query = service()
       .from("prospects")
       .select(
-        "id,website_audits(technology:result->technologies,findings:result->findings,advertising:result->advertising->>status,performance:result->raw->performance->mobile->score)",
+        "id,website_audits(technology:result->technologies,findings:result->findings,advertising:result->advertising->>status,advertisingObservedAt:result->advertising->>observedAt,performance:result->raw->performance->mobile->score)",
       )
       .eq("workspace_id", workspace.id)
       .in("id", ids)
@@ -52,6 +53,7 @@ export const GET = (request: Request) =>
         category: [...new Set((audit.findings || []).map((f) => f.category))],
         service: [...new Set((audit.findings || []).map((f) => f.service))],
         advertising: audit.advertising,
+        advertisingObservedAt: audit.advertisingObservedAt,
         performance: audit.performance,
       };
     }

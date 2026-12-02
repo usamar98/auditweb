@@ -34,6 +34,9 @@ import {
 } from "./ui";
 import { ConceptPreview } from "./studio";
 import { ProposalDelivery, RestoreProposalLink } from "./proposal-delivery";
+import { OfferResponse, TermsEditor } from "@/components/sales/proposal-terms";
+import { ProposalVideoPlayer } from "@/components/workspace/pitch-video-player";
+import type { OfferView, SalesTerms } from "@/lib/sales/types";
 import { Findings } from "./audits";
 import type { ProposalDetail, Section } from "./types";
 type Scenario = {
@@ -101,9 +104,16 @@ function ScenarioView({ s, currency }: { s: Scenario; currency?: string }) {
   );
 }
 type Detail = ProposalDetail & {
-  proposal: ProposalDetail["proposal"] & { roi?: Scenario | null };
+  proposal: ProposalDetail["proposal"] & {
+    roi?: Scenario | null;
+    sales_terms?: SalesTerms | null;
+  };
+  offer?: OfferView | null;
 };
-type EditorDetail = Detail & { shareUrl?: string | null };
+type EditorDetail = Detail & {
+  shareUrl?: string | null;
+  hasPitchVideo?: boolean;
+};
 export function ProposalEditor({ id }: { id: string }) {
   const view = useResource<EditorDetail>("/api/workspace/proposals/" + id);
   return view.data ? (
@@ -231,6 +241,36 @@ function Edit({
             </Field>
           </div>
           <h2>Proposal sections</h2>
+          <div className="wk-inline">
+            <Link
+              className="wk-text-link"
+              href={
+                "/dashboard/videos?auditId=" + encodeURIComponent(p.audit_id)
+              }
+            >
+              Prepare a video pitch
+            </Link>
+            {detail.hasPitchVideo &&
+              !sections.some((s) => s.key === "video") && (
+                <button
+                  className="wk-secondary"
+                  type="button"
+                  onClick={() =>
+                    setSections((old) => [
+                      ...old,
+                      {
+                        key: "video",
+                        title: "Video walkthrough",
+                        body: "A short presentation of the website review and proposed design.",
+                        enabled: true,
+                      },
+                    ])
+                  }
+                >
+                  Include video pitch
+                </button>
+              )}
+          </div>
           {sections.map((s, i) => (
             <div className="wk-section-edit" key={s.id || s.key || i}>
               <div className="wk-inline">
@@ -335,6 +375,15 @@ function Edit({
           )}
         </form>
       </Panel>
+      {data.workspace.plan !== "free" && (
+        <TermsEditor
+          id={p.id}
+          prospectId={p.prospect_id}
+          currency={p.currency || "USD"}
+          initial={p.sales_terms}
+          refresh={refresh}
+        />
+      )}
       {share ? (
         <ProposalDelivery
           key={share}
@@ -459,6 +508,18 @@ function Edit({
             Recent meeting CTA clicks ·{" "}
             {detail.events.filter((e) => e.event === "meeting").length}
           </p>
+          {[
+            "redesign_opened",
+            "pricing_viewed",
+            "video_played",
+            "accepted",
+            "declined",
+          ].map((event) => (
+            <p key={event}>
+              {label(event)} ·{" "}
+              {detail.events?.filter((e) => e.event === event).length}
+            </p>
+          ))}
         </Panel>
       )}
     </>
@@ -484,6 +545,22 @@ export function SharedProposal({ token }: { token: string }) {
     );
     return () => window.clearTimeout(t);
   }, [token, consent, d]);
+  useEffect(() => {
+    if (!d || consent !== "yes" || typeof IntersectionObserver === "undefined")
+      return;
+    const el = document.querySelector("[data-proposal-pricing]");
+    if (!el) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        observer.disconnect();
+        void api("/api/p/" + encodeURIComponent(token), {
+          event: "pricing_viewed",
+        }).catch(() => undefined);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [d, token, consent]);
   if (!d)
     return (
       <main className="wk-public">
@@ -525,7 +602,10 @@ export function SharedProposal({ token }: { token: string }) {
         {d.sections
           .filter((s) => s.enabled)
           .map((s) => (
-            <section key={s.id || s.key || s.title}>
+            <section
+              key={s.id || s.key || s.title}
+              data-proposal-pricing={s.key === "pricing" ? "" : undefined}
+            >
               <h2>{s.title}</h2>
               <p>{s.body}</p>
               {s.key === "screenshot" && d.screenshot && (
@@ -542,10 +622,23 @@ export function SharedProposal({ token }: { token: string }) {
                 <Findings items={d.findings} />
               )}
               {s.key === "redesign" && d.redesign?.content && (
-                <ConceptPreview content={d.redesign.content} />
+                <details
+                  onToggle={(e) => {
+                    if (e.currentTarget.open) track("redesign_opened");
+                  }}
+                >
+                  <summary>Open redesign preview</summary>
+                  <ConceptPreview content={d.redesign.content} />
+                </details>
               )}
               {s.key === "roi" && p.roi && (
                 <ScenarioView s={p.roi} currency={p.currency} />
+              )}
+              {s.key === "video" && (
+                <ProposalVideoPlayer
+                  token={token}
+                  onPlay={() => track("video_played")}
+                />
               )}
               {consent === "yes" && (
                 <button
@@ -561,6 +654,13 @@ export function SharedProposal({ token }: { token: string }) {
               )}
             </section>
           ))}
+        {d.offer && (
+          <OfferResponse
+            key={d.offer.revision}
+            token={token}
+            initial={d.offer}
+          />
+        )}
         <footer>
           {d.sections.some((s) => s.enabled && s.key === "contact") &&
             safeHttp(b.booking_url) && (

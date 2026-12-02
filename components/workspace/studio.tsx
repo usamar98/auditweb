@@ -26,6 +26,9 @@ import {
   Badge,
 } from "./ui";
 import type { Concept, Redesign } from "./types";
+import { templates } from "@/lib/sales/types";
+import { DesignTools } from "@/components/sales/design-tools";
+import { TemplateLibrary } from "@/components/sales/template-library";
 import "./studio.css";
 
 export function StudioList({ proposals = false }: { proposals?: boolean }) {
@@ -68,6 +71,7 @@ export function StudioList({ proposals = false }: { proposals?: boolean }) {
                             redesignId: data.redesigns.find(
                               (r) => r.audit_id === auditId,
                             )?.id,
+                            template: f.get("template"),
                           }
                         : {}),
                     },
@@ -91,6 +95,15 @@ export function StudioList({ proposals = false }: { proposals?: boolean }) {
                 </select>
               </Field>
               {task.feedback}
+              {proposals && (
+                <Field label="Service template">
+                  <select name="template">
+                    {templates.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </Field>
+              )}
               <div>
                 <Submit busy={task.busy}>
                   <Plus size={15} />
@@ -128,6 +141,7 @@ export function StudioList({ proposals = false }: { proposals?: boolean }) {
         )}
       </div>
       <Panel title={proposals ? "Your proposals" : "Your concepts"}>
+        {proposals && <TemplateLibrary />}
         {!proposals && data.redesigns.length > 0 ? (
           <div className="dws-saved">
             {data.redesigns.map((r) => (
@@ -323,6 +337,7 @@ function RedesignForm({
   const [preview, setPreview] = useState<"Compare" | "Current" | "Proposed">(
     screenshot ? "Compare" : "Proposed",
   );
+  const [mobile, setMobile] = useState(false);
   const change = (key: keyof Concept, v: unknown) =>
     setC((x) => ({ ...x, [key]: v }));
   return (
@@ -346,6 +361,22 @@ function RedesignForm({
               {item}
             </button>
           ))}
+        </div>
+        <div role="group" aria-label="Concept viewport">
+          <button
+            type="button"
+            aria-pressed={!mobile}
+            onClick={() => setMobile(false)}
+          >
+            Desktop
+          </button>
+          <button
+            type="button"
+            aria-pressed={mobile}
+            onClick={() => setMobile(true)}
+          >
+            Mobile
+          </button>
         </div>
       </div>
       <div
@@ -375,10 +406,19 @@ function RedesignForm({
         )}
         {preview !== "Current" && (
           <Panel title="Proposed concept">
-            <ConceptPreview content={c} name={name} />
+            <div className={mobile ? "dws-phone-preview" : undefined}>
+              <ConceptPreview content={c} name={name} />
+            </div>
           </Panel>
         )}
       </div>
+      <DesignTools
+        id={redesign.id}
+        auditId={redesign.audit_id}
+        name={name || redesign.title || "Website concept"}
+        content={c}
+        onChoose={setC}
+      />
       <Panel title="Customize concept">
         <form
           className="wk-form"

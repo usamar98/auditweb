@@ -17,6 +17,9 @@ The homepage, interactive Design Studio, sample reports, pricing cards and ROI c
 
 ## Guides
 
+- [Client acquisition release, deployment and rollback](ACQUISITION-RELEASE.md)
+- [Active Buyer Radar sources, verification and alerts](RADAR.md)
+
 | Subject | Guide |
 | --- | --- |
 | Product scope, plan boundaries and integration status | [Product](PRODUCT.md) |

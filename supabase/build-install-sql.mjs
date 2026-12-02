@@ -4,6 +4,7 @@ const source = new URL("./migrations/", import.meta.url);
 const output = new URL("./install-fresh.sql", import.meta.url);
 const discoveryOutput = new URL("./upgrade-discover.sql", import.meta.url);
 const deliveryOutput = new URL("./upgrade-proposal-delivery.sql", import.meta.url);
+const acquisitionOutput = new URL("./upgrade-client-acquisition.sql", import.meta.url);
 const names = readdirSync(source)
   .filter((name) => name.endsWith(".sql"))
   .sort();
@@ -78,6 +79,19 @@ const discoverySql = [
 ].join("\n");
 
 const args = process.argv.slice(2);
+const acquisitionMigrations = [
+  "20261203100000_buyer_radar.sql",
+  "20261203100100_prospect_research.sql",
+  "20261203100200_studio_proposals.sql",
+  "20261203100300_agency_packages.sql",
+];
+const acquisitionSql = [
+  "-- SiteToPitch client acquisition upgrade. Existing projects with migration 20261202150020 installed.",
+  "-- Run once in Supabase SQL Editor as one transaction. See ACQUISITION-RELEASE.md.",
+  "begin;",
+  ...acquisitionMigrations.map((name) => `-- Migration ${name}\n${readSql(new URL(name,source))}`),
+  "commit;\n",
+].join("\n");
 const deliveryMigrations = [
   "20261202150000_proposal_share_recovery.sql",
   "20261202150010_proposal_email.sql",
@@ -94,11 +108,12 @@ if (!args.length) {
   writeFileSync(output, sql, "utf8");
   writeFileSync(discoveryOutput, discoverySql, "utf8");
   writeFileSync(deliveryOutput, deliverySql, "utf8");
+  writeFileSync(acquisitionOutput, acquisitionSql, "utf8");
   console.log(
     `Built supabase/install-fresh.sql from ${names.length} migrations.`,
   );
 } else if (args.length === 1 && args[0] === "--check") {
-  if (readSql(output) !== sql || readSql(discoveryOutput) !== discoverySql || readSql(deliveryOutput) !== deliverySql) {
+  if (readSql(output) !== sql || readSql(discoveryOutput) !== discoverySql || readSql(deliveryOutput) !== deliverySql || readSql(acquisitionOutput)!==acquisitionSql) {
     throw new Error(
       "Refresh the SQL bundle with node supabase/build-install-sql.mjs.",
     );

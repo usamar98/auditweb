@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { proposalDetail, owned } from "./records";
 import { service } from "./session";
+import type {SalesTerms} from "@/lib/sales/types";
 export async function proposalPdf(wid: string, id: string) {
   const data = await proposalDetail(wid, id),
     pdf = await PDFDocument.create(),
@@ -67,6 +68,14 @@ export async function proposalPdf(wid: string, id: string) {
       );
     if (part.key === "timeline" && data.proposal.timeline)
       write(data.proposal.timeline, 11);
+    const terms:SalesTerms|undefined=data.proposal.sales_terms;
+    if(part.key==="pricing" && terms?.enabled){
+      write(terms.terms,10);
+      for(const pkg of terms.packages){
+        write(pkg.name+" · "+new Intl.NumberFormat("en",{style:"currency",currency:data.proposal.currency}).format(pkg.price),11,true);
+        write(pkg.scope,10);
+      }
+    }
     if (part.key === "screenshot" && data.screenshot) {
       const p = await owned("proposals", wid, id),
         a = await owned("website_audits", wid, p.audit_id);

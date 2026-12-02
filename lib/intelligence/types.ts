@@ -31,6 +31,9 @@ export interface RenderedObservation {
   visiblePrimaryAction: boolean;
 }
 export interface AuditRaw {
+  brandColor?: string;
+  servicePageCount?: number;
+  localBusinessMarkup?: boolean;
   title: string;
   description: string;
   canonical: string;
@@ -51,7 +54,7 @@ export interface AuditRaw {
     actions: number;
     navigation: boolean;
   };
-  technologyEvidence: { name: string; evidence: string }[];
+  technologyEvidence: { name: string; evidence: string; confidence?: Confidence }[];
   trustContent: boolean;
   mixedContent: number;
   viewport: boolean;

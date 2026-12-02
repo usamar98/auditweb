@@ -1259,3 +1259,7 @@
 .wk-subtitle {
   margin: 22px 0 10px !important;
 }
+.growth-picks {display:grid;gap:.5rem;max-height:15rem;overflow:auto;padding:.5rem 0}
+.growth-batch-row,.growth-steps {display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;padding:.65rem 0}
+.growth-batch-row {border-bottom:1px solid var(--wk-line,#cdd6ce)}
+.growth-steps a {display:inline-flex;gap:.4rem;align-items:center}

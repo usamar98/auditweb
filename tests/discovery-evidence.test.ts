@@ -95,7 +95,10 @@ test("only directly observed presentation checks change the ranking", () => {
     website.url!,
     timestamp,
   );
-  assert.equal(ordinary, website);
+  assert.equal(ordinary.priority, website.priority);
+  assert.deepEqual(ordinary.evidence, website.evidence);
+  assert.equal(ordinary.pageSignals?.viewport,true);
+  assert.equal(ordinary.pageSignals?.checkedAt,timestamp);
   assert.equal(rankOpportunities([ordinary, checked])[0], checked);
 });
 

@@ -22,20 +22,11 @@ import {
   Table,
   Empty,
 } from "./ui";
-import { action, dateLabel, downloadFile, label, safeHttp } from "./client";
+import { action, api, dateLabel, downloadFile, label, safeHttp } from "./client";
+import {supportedStages} from "@/lib/research/intelligence";
 import type { Prospect, ProspectSignals } from "./types";
 
-export const stages = [
-  "Discovered",
-  "Qualified",
-  "Audit completed",
-  "Proposal generated",
-  "Contacted",
-  "Interested",
-  "Meeting booked",
-  "Won",
-  "Lost",
-];
+export const stages = [...supportedStages];
 function ProspectEditor({ p, close }: { p: Prospect; close: () => void }) {
   const [relevance,setRelevance]=useState<{matched:string[];absent:string[];observedAt:string;pageUrl:string;summary:string}|null>(null);
   const comparison=useTask();
@@ -44,7 +35,7 @@ function ProspectEditor({ p, close }: { p: Prospect; close: () => void }) {
     router = useRouter();
   return (
     <Panel
-      title={p.name || p.url}
+      title={p.name || p.url || "Prospect"}
       accessory={
         <button className="wk-text-link" onClick={close}>
           Close details
@@ -52,9 +43,10 @@ function ProspectEditor({ p, close }: { p: Prospect; close: () => void }) {
       }
     >
       <div className="wk-inline">
-        <a href={safeHttp(p.url)} target="_blank" rel="noreferrer">
+        <Link className="wk-primary" href={"/dashboard/prospects/"+p.id}>Open prospect workspace</Link>
+        {p.url && <a href={safeHttp(p.url)} target="_blank" rel="noreferrer">
           {p.url} <ArrowUpRight size={13} />
-        </a>
+        </a>}
         <Badge>{p.industry || "Industry unspecified"}</Badge>
         {p.location && <span>{p.location}</span>}
       </div>
@@ -108,7 +100,7 @@ function ProspectEditor({ p, close }: { p: Prospect; close: () => void }) {
           <button
             type="button"
             className="wk-secondary"
-            disabled={task.busy}
+            disabled={task.busy || !p.url}
             onClick={() =>
               task.run(async () => {
                 const r = await action<{ id: string }>("audit", {
@@ -290,7 +282,7 @@ export function Prospects({
       sort === "score"
         ? (b.score ?? -1) - (a.score ?? -1)
         : sort === "name"
-          ? (a.name || a.url).localeCompare(b.name || b.url)
+          ? (a.name || a.url || "").localeCompare(b.name || b.url || "")
           : b.created_at.localeCompare(a.created_at),
     );
   const [initial] = useState(() =>
@@ -317,10 +309,10 @@ export function Prospects({
           />
         </td>
         <td>
-          <button className="wk-record" onClick={() => setSelected(r.id)}>
+          <Link className="wk-record" href={"/dashboard/prospects/"+r.id}>
             {r.name || r.url}
             <small>{r.url}</small>
-          </button>
+          </Link>
         </td>
         <td>{r.location || "—"}</td>
         <td>{r.score ?? "—"}</td>
@@ -501,9 +493,19 @@ export function Prospects({
           </div>
         </details>
         {chosen.length > 0 && (
+          <form className="wk-inline wk-form" onSubmit={e=>{e.preventDefault();const tag=String(new FormData(e.currentTarget).get("tag"));void task.run(async()=>{await api("/api/research",{ids:chosen,tag});reload();return "Tag added.";});}}>
+            <Field label="Tag selected prospects"><input name="tag" required maxLength={80}/></Field><Submit busy={task.busy}>Add tag</Submit>
+            <button type="button" className="wk-secondary" disabled={task.busy} onClick={()=>task.run(()=>downloadFile("/api/workspace/export?"+new URLSearchParams(chosen.map(id=>["id",id])),"selected-prospects.csv"))}>Export selected imports</button>
+          </form>
+        )}
+        {chosen.length > 0 && data.workspace.plan === "agency" && (
+          <div className="wk-inline">
+          {chosen.length <= 50 && <Link className="wk-primary" href={"/dashboard/batches?" + new URLSearchParams(chosen.map(id => ["prospect", id]))}>
+            Screen {chosen.length} selected before pitching
+          </Link>}
           <button
             className="wk-secondary"
-            disabled={task.busy}
+            disabled={task.busy || chosen.length > 60 || data.prospects.some(p => chosen.includes(p.id) && !p.url)}
             onClick={() =>
               task.run(async () => {
                 await action("bulk-audit", { ids: chosen });
@@ -513,8 +515,9 @@ export function Prospects({
               })
             }
           >
-            Analyze {chosen.length} selected
+            Run full audits · up to {chosen.length} credit{chosen.length === 1 ? "" : "s"}
           </button>
+          </div>
         )}
         {task.feedback}
         {filtered.length ? (

@@ -1,10 +1,64 @@
 import { test, expect } from "@playwright/test";
+
+test("the acquisition demo and campaign attribution work through the public homepage", async ({
+  page,
+}) => {
+  const organizer = "https://tracker.example.test/organizer.js";
+  let requests = 0;
+  await page.route(organizer, async (route) => {
+    requests++;
+    await route.fulfill({
+      contentType: "application/javascript",
+      body: "document.documentElement.dataset.testOrganizer = 'loaded'",
+    });
+  });
+  await page.goto("/?utm_source=ship-or-die");
+  const demo = page.getByRole("region", {
+    name: "From an opportunity to a client proposal",
+  });
+  await demo.getByRole("button", { name: "Competitor gap" }).click();
+  await expect(demo).toContainText("two nearby peers", { ignoreCase: true });
+  await demo.getByRole("button", { name: "Sales package" }).click();
+  await expect(demo).toContainText("selects two to pitch");
+  await expect(
+    page.getByRole("link", { name: "Find My Next Client" }).first(),
+  ).toHaveAttribute("href", /register|dashboard/);
+  const preferences = page.getByRole("button", {
+    name: "Analytics preferences",
+  });
+  await preferences.click();
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("pitchaudit-attribution")),
+  ).toBeNull();
+  expect(requests).toBe(0);
+  await page.getByRole("button", { name: "Allow analytics" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => sessionStorage.getItem("pitchaudit-attribution")),
+    )
+    .toContain("ship-or-die");
+  if (process.env.SHIP_OR_DIE_SCRIPT_SRC === organizer) {
+    await expect.poll(() => requests).toBe(1);
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-test-organizer",
+      "loaded",
+    );
+  }
+  await preferences.click();
+  await page.getByRole("button", { name: "Decline" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => sessionStorage.getItem("pitchaudit-attribution")),
+    )
+    .toBeNull();
+});
+
 test("opportunity map, sample proposal and filtered market", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Turn website audits into redesign proposals.",
+    "Find clients. Show them what’s possible. Win more projects.",
   );
   const market = page.locator("#opportunities");
   await expect(

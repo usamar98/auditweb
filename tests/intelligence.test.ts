@@ -137,9 +137,9 @@ test("scores are capped, reproducible and respond to the agency’s selected ser
     scoreOpportunity(audit.findings, [], "Advertising activity unknown"),
   );
   const pixel = audit.score.factors.find(
-    (f) => f.name === "Commercial intent",
+    (f) => f.name === "Dated advertising activity",
   )!;
-  assert.ok(pixel.points > 0 && pixel.points < pixel.max);
+  assert.equal(pixel.points, 0);
 });
 test("AI priorities accept only known finding IDs, unique selections and approved discussion roles", () => {
   const f = fixture().findings;

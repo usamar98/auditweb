@@ -266,9 +266,10 @@ export async function unwatchMarket(w: Workspace, raw: unknown) {
 export async function saveOpportunity(w: Workspace, raw: unknown) {
   const { opportunity } = z.object({ opportunity: signedItem }).parse(raw);
   const item = storageSnapshot(w.id, opportunity);
-  return checkMutation(
-    await service().rpc("save_discovery_opportunity", { wid: w.id, item }),
-  ) as { id: string; prospectId: string | null };
+  const db=service(), args={wid:w.id,item};
+  const result=await db.rpc("save_researched_opportunity",args);
+  if(result.error?.code==="23505")throw new HttpError(409,"The newly listed website belongs to another prospect. Review both business profiles.");
+  return checkMutation(result.error?.code==="PGRST202" ? await db.rpc("save_discovery_opportunity",args):result) as {id:string;prospectId:string|null};
 }
 
 export async function unsaveOpportunity(w: Workspace, raw: unknown) {

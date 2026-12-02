@@ -1,0 +1,124 @@
+.radar-page {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.radar-stats,
+.radar-cards,
+.radar-grid,
+.radar-details {
+  display: grid;
+  gap: 0.85rem;
+}
+.radar-stats {
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+}
+.radar-stats > div,
+.radar-card,
+.radar-fold {
+  border: 1px solid var(--wk-line, #d5e2da);
+  border-radius: 12px;
+  background: var(--wk-surface, #fff);
+  padding: 1rem;
+  min-width: 0;
+}
+.radar-stats strong,
+.radar-stats span,
+.radar-table small {
+  display: block;
+}
+.radar-stats strong {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+.radar-stats span,
+.radar-kicker,
+.radar-meta,
+.radar-details dt,
+.radar-table small {
+  font-size: 0.81rem;
+  color: var(--wk-muted, #4a6257);
+}
+.radar-source {
+  padding: 0.3rem 0;
+}
+.radar-fold summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.radar-fold summary svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 0.4rem;
+}
+.radar-fold[open] > form,
+.radar-fold[open] > div,
+.radar-fold[open] > .wk-field {
+  margin-top: 0.85rem;
+}
+.radar-grid,
+.radar-details {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.radar-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  margin-top: 1rem;
+  align-items: start;
+}
+.radar-card h3 {
+  font-size: 1.05rem;
+  margin: 0.4rem 0;
+}
+.radar-card p,
+.radar-evidence p {
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+.radar-meta,
+.radar-saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.radar-meta {
+  margin: 0.8rem 0;
+}
+.radar-evidence {
+  display: grid;
+  gap: 0.75rem;
+  border-top: 1px solid var(--wk-line, #d5e2da);
+  margin-top: 0.8rem;
+  padding-top: 0.8rem;
+}
+.radar-details {
+  margin: 0;
+}
+.radar-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.radar-scroll {
+  overflow-x: auto;
+}
+.radar-table {
+  width: 100%;
+  min-width: 650px;
+  text-align: left;
+  border-collapse: collapse;
+}
+.radar-table td,
+.radar-table th {
+  padding: 0.65rem;
+  border-bottom: 1px solid var(--wk-line, #d5e2da);
+}
+.radar-controls,
+.radar-pager {
+  margin: 0.8rem 0;
+}
+.radar-pager {
+  justify-content: space-between;
+}
+.radar-controls [aria-pressed="true"] {
+  outline: 2px solid currentColor;
+}

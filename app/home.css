@@ -767,3 +767,12 @@ html[data-theme="dark"] .launch-theme svg:nth-child(2) {
     transition: none;
   }
 }
+.acquisition-example {display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:clamp(1.5rem,5vw,5rem);padding-block:4rem}
+.acquisition-example h2 {font-size:clamp(2rem,4vw,3.4rem);line-height:1.08;letter-spacing:-.045em}
+.acquisition-example h3 {margin-block:1rem .4rem;font-size:1.25rem}
+.acquisition-options {display:flex;gap:.4rem;flex-wrap:wrap;margin-block:1.25rem}
+.acquisition-options button {border:1px solid #a3b7ae;border-radius:2rem;padding:.5rem .8rem;background:transparent;color:inherit;cursor:pointer}
+.acquisition-options button[aria-pressed=true]{background:#174f3f;color:white}
+.acquisition-sample {border:1px solid #849d90;border-radius:1rem;padding:clamp(1.25rem,3vw,2rem)}
+.acquisition-sample p {margin-block:.6rem 1rem}
+@media(max-width:700px){.acquisition-example{grid-template-columns:1fr;padding-block:2.5rem}}

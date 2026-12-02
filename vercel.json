@@ -1,4 +1,10 @@
 {
-  "framework":"nextjs",
-  "crons":[{"path":"/api/cron/audits","schedule":"* * * * *"},{"path":"/api/cron/monitoring","schedule":"0 * * * *"},{"path":"/api/cron/email","schedule":"10 8 * * *"}]
+  "framework": "nextjs",
+  "crons": [
+    { "path": "/api/cron/audits", "schedule": "* * * * *" },
+    { "path": "/api/cron/monitoring", "schedule": "0 * * * *" },
+    { "path": "/api/cron/email", "schedule": "10 8 * * *" },
+    { "path": "/api/radar/sync", "schedule": "19 * * * *" },
+    { "path": "/api/cron/packages", "schedule": "*/5 * * * *" }
+  ]
 }

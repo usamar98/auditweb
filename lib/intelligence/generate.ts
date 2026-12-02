@@ -5,6 +5,7 @@ import type {
   Recommendations,
   RedesignSpec,
 } from "./types";
+import type { SalesTemplate } from "../sales/types";
 
 type Input = { businessName: string; audit: AuditResult; agencyName?: string };
 const verticals = [
@@ -106,30 +107,57 @@ const verticals = [
   },
 ];
 export function makeRedesign(
-  input: Input & { industry?: string },
+  input: Input & {
+    industry?: string;
+    location?: string;
+    direction?: "inquiry" | "services";
+    audience?: string;
+    service?: string;
+    conversion?: string;
+    brandColor?: string;
+  },
 ): RedesignSpec {
   const v = verticals.find((entry) => entry.match.test(input.industry ?? ""))!;
   const relevant = input.audit.findings.some(
     (f) => f.category === "Conversion",
   );
+  const selected = input.service?.trim();
+  const business =
+    input.businessName +
+    (input.location?.trim() ? " in " + input.location.trim() : "");
+  const serviceFirst = input.direction
+    ? input.direction === "services"
+    : !relevant;
   return {
     industry: v.name,
-    headline: "Let’s plan your " + v.noun + ".",
+    headline:
+      serviceFirst && input.direction
+        ? "Explore " +
+          (selected || v.name.toLowerCase()) +
+          " with " +
+          input.businessName
+        : "Let’s plan your " + (selected || v.noun) + ".",
     description:
       "Tell " +
-      input.businessName +
-      " what you need and connect with the team to discuss the next step.",
-    cta: v.cta,
-    services: [...v.services],
+      business +
+      " what you need and connect with the team to discuss the next step." +
+      (input.audience?.trim()
+        ? " This concept is designed for " + input.audience.trim() + "."
+        : ""),
+    cta: input.conversion?.trim() || v.cta,
+    services: selected ? [selected, ...v.services.slice(1)] : [...v.services],
     benefits: [
       "A clear starting point",
       "Information in one place",
       "A direct way to get in touch",
     ],
     contact: "Contact " + input.businessName + " to discuss your request.",
-    color: v.color,
+    color:
+      input.brandColor && /^#[\da-f]{6}$/i.test(input.brandColor)
+        ? input.brandColor
+        : v.color,
     font: "DM Sans",
-    layout: relevant ? "contact-first" : "service-first",
+    layout: serviceFirst ? "service-first" : "contact-first",
   };
 }
 const serviceOrder = (f: Finding) =>
@@ -170,7 +198,12 @@ export function defaultRecommendations(
   };
 }
 export function makeOutreach(
-  input: Input & { format?: string; tone?: string },
+  input: Input & {
+    format?: string;
+    tone?: string;
+    service?: string;
+    length?: "Short" | "Standard" | "Detailed";
+  },
 ): string {
   const {
     businessName,
@@ -182,21 +215,29 @@ export function makeOutreach(
   const sorted = [...audit.findings].sort(
     (a, b) => serviceOrder(b) - serviceOrder(a),
   );
+  const priority =
+    audit.recommendations.opportunities?.map((x) => x.findingId) || [];
+  const ordered = [
+    ...priority
+      .map((id) => sorted.find((f) => f.id === id))
+      .filter((f): f is Finding => !!f),
+    ...sorted.filter((f) => !priority.includes(f.id)),
+  ];
+  const requestedService = input.service?.toLowerCase().trim();
   const f =
-    sorted.find((f) =>
+    (requestedService
+      ? ordered.find((item) =>
+          item.service.toLowerCase().includes(requestedService),
+        )
+      : undefined) ??
+    ordered.find((f) =>
       /seo/i.test(format)
         ? f.category === "SEO"
         : /ppc/i.test(format)
           ? f.category === "Conversion"
           : true,
-    ) ?? sorted[0];
-  if (!f)
-    return (
-      "Hello " +
-      businessName +
-      " team,\n\nWhat are your priorities for your website this quarter?\n\n" +
-      agencyName
-    );
+    ) ??
+    sorted[0];
   const greeting = /direct/i.test(tone)
     ? businessName + " team,"
     : /friendly/i.test(tone)
@@ -207,32 +248,95 @@ export function makeOutreach(
     : /direct/i.test(tone)
       ? "Would you like a short proposal?"
       : "Would it be useful to explore this together?";
+  if (!f) {
+    const questions = /rfp/i.test(format)
+      ? "Confirm the original request, scope, application requirements and deadline. Add only verified qualifications and agency-approved pricing."
+      : "What are your priorities for " +
+        (input.service?.trim() || "your website") +
+        " this quarter?";
+    return [greeting, questions, agencyName].join("\n\n");
+  }
+  const short = input.length === "Short",
+    detailed = input.length === "Detailed";
+  const next = detailed ? ordered.find((item) => item.id !== f.id) : undefined;
+  const supporting = next
+    ? "A further observation on " +
+      next.pageUrl +
+      ": " +
+      next.evidence +
+      " " +
+      next.recommendation
+    : detailed
+      ? "Evidence source: " + f.pageUrl + " · " + audit.observedAt.slice(0, 10)
+      : "";
+  if (/rfp/i.test(format))
+    return [
+      "Response outline for " + businessName,
+      short
+        ? "1. Verify the request and deadline."
+        : "1. Confirm the original request, eligibility, deadline and required response format.",
+      "2. Relevant website observation: " + f.evidence + " (" + f.pageUrl + ")",
+      "3. Proposed approach: " + f.recommendation,
+      short
+        ? ""
+        : "4. Supply your team's verified qualifications, deliverables, price and timeline before submitting.",
+      supporting,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  if (/meeting intro/i.test(format))
+    return [
+      greeting,
+      short
+        ? ""
+        : "For today's discussion, let's start with the goal of " +
+          audit.url +
+          ".",
+      f.evidence,
+      "I'd like to review " +
+        f.recommendation +
+        " What would a successful project look like for you?",
+      supporting,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
   if (/call/i.test(format))
     return [
-      "Ask about the website’s main business goal.",
+      short ? "" : "Ask about the website’s main business goal.",
       "Share the observed evidence: " + f.evidence,
       "Discuss this possible next step: " + f.recommendation,
       ask,
-    ].join("\n");
+      supporting,
+    ]
+      .filter(Boolean)
+      .join("\n");
   if (/linkedin/i.test(format))
     return (
       greeting +
-      " I reviewed " +
-      audit.url +
-      " and noticed this: " +
+      (short ? " " : " I reviewed " + audit.url + " and noticed this: ") +
       f.evidence +
       " " +
-      ask
+      ask +
+      (supporting ? " " + supporting : "")
     );
-  const intro = /follow/i.test(format)
-    ? "Following up on the website review"
-    : /redesign/i.test(format)
-      ? "I have a homepage concept to discuss"
-      : /seo/i.test(format)
-        ? "I reviewed the search presentation of your site"
-        : /ppc/i.test(format)
-          ? "I reviewed the path from landing page to inquiry"
-          : "I took a look at your website";
+  const intro = /proposal follow/i.test(format)
+    ? "I wanted to check whether you have questions about the proposed scope"
+    : /follow/i.test(format)
+      ? "Following up on the website review"
+      : /redesign/i.test(format)
+        ? "I have a homepage concept to discuss"
+        : /seo/i.test(format)
+          ? "I reviewed the search presentation of your site"
+          : /ppc/i.test(format)
+            ? "I reviewed the path from landing page to inquiry"
+            : "I took a look at your website";
+  if (input.length === "Short")
+    return [
+      greeting,
+      f.evidence + " (" + f.pageUrl + ")",
+      ask,
+      agencyName,
+    ].join("\n");
   return (
     greeting +
     "\n\n" +
@@ -243,6 +347,7 @@ export function makeOutreach(
     f.evidence +
     "\n\n" +
     f.recommendation +
+    (supporting ? "\n\n" + supporting : "") +
     " " +
     ask +
     "\n\n" +
@@ -257,6 +362,7 @@ export function makeProposal(
     contactEmail?: string;
     price?: number;
     timeline?: string;
+    template?: SalesTemplate;
   },
 ): { title: string; sections: ProposalSection[] } {
   const { audit, businessName, agencyName = "Agency", redesign } = input;
@@ -337,8 +443,55 @@ export function makeProposal(
     [input.contactEmail, input.bookingUrl].filter(Boolean).join("\n") ||
       "Contact " + agencyName + " to discuss this proposal.",
   );
+  if (input.template) {
+    const deliverables: Record<SalesTemplate, string[]> = {
+      "Website redesign": [
+        "Review the audit with the team",
+        "Agree a design direction and page list",
+        "Build and check the approved pages",
+      ],
+      "New website development": [
+        "Confirm the audience and content inventory",
+        "Approve the sitemap and working design",
+        "Build, test and hand over the website",
+      ],
+      "SEO services": [
+        "Prioritize issues supported by the audit",
+        "Agree a search visibility baseline",
+        "Implement and verify the agreed changes",
+      ],
+      "Landing-page optimization": [
+        "Confirm the landing-page goal",
+        "Prototype the inquiry flow",
+        "Measure completed inquiries with client approval",
+      ],
+      "Shopify optimization": [
+        "Review the storefront and product journey",
+        "Agree on theme and product-page changes",
+        "Verify the approved changes before release",
+      ],
+      "WordPress maintenance": [
+        "Confirm platform access and backup ownership",
+        "Agree a maintenance window",
+        "Document approved updates and restoration steps",
+      ],
+      "Business automation": [
+        "Map the current business process",
+        "Agree the data boundaries and handoffs",
+        "Pilot the approved workflow and document ownership",
+      ],
+    };
+    add(
+      "deliverables",
+      "Proposed deliverables",
+      deliverables[input.template].map((x) => "• " + x).join("\n"),
+    );
+  }
   return {
-    title: "Website improvement proposal for " + businessName,
+    title:
+      (input.template || "Website improvement") +
+      " proposal for " +
+      businessName,
     sections,
   };
 }

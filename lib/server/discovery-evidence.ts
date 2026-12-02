@@ -1,4 +1,5 @@
 import { inspectHtml } from "../intelligence/observations";
+import {isBusinessResearchHost} from "../research/business-host";
 import { safeFetch, validatePublicUrl } from "../intelligence/network";
 import { crawlPolicy } from "../../worker/policy";
 import type { Opportunity } from "../discovery/types";
@@ -137,7 +138,8 @@ export function homepageEvidence(
       url: pageUrl,
       checkedAt,
     });
-  if (!findings.length) return row;
+  const pageSignals={technologies:raw.technologyEvidence.map(t=>t.name),contact:raw.links.phone||raw.links.email||raw.forms.total>0,booking:raw.links.booking,viewport:raw.viewport,mobileScore:raw.performance.mobile?.score??null,inspectedUrl:pageUrl,checkedAt};
+  if (!findings.length) return {...row,pageSignals};
   const angles: Record<string, string> = {
     "Mobile viewport missing":
       "Show how a mobile layout could make this page easier to read and use.",
@@ -148,6 +150,7 @@ export function homepageEvidence(
   };
   return {
     ...row,
+    pageSignals,
     evidence: [...findings, ...row.evidence],
     priority: findings.length >= 2 ? "high" : "medium",
     pitchAngle: angles[findings[0].label],
@@ -178,6 +181,7 @@ export async function checkLinkedSites(rows: Opportunity[]) {
         try {
           const page = await safeFetch(row.url!, {
             ...policy.options,
+            beforeRequest:async url=>{if(!isBusinessResearchHost(url))throw new Error("Unsupported website source");await policy.authorize(url);},
             bytes: 300_000,
             timeout: 3200,
             redirects: 2,

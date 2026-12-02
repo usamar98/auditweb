@@ -85,8 +85,8 @@ function Hero({ onReport }: { onReport: (item: Sample) => void }) {
             <span /> For web design and marketing agencies
           </div>
           <h1 id="launch-title">
-            <span>Turn website audits</span>{" "}
-            <span>into redesign proposals.</span>
+            <span>Find clients.</span> <span>Show them what’s possible.</span>{" "}
+            <span>Win more projects.</span>
           </h1>
           <div className="launch-service">
             Pitch{" "}
@@ -96,14 +96,14 @@ function Hero({ onReport }: { onReport: (item: Sample) => void }) {
             </span>
           </div>
           <p>
-            SiteToPitch helps agencies audit a prospect’s website, show the
-            owner a redesign concept and send a proposal with a scope, price
-            and timeline.
+            Discover public requests for digital services, uncover website
+            improvements, and turn the evidence into a redesign and a proposal
+            from one workspace.
           </p>
           <div className="launch-actions">
-            <a className="launch-button launch-primary" href="#opportunities">
-              Explore opportunities <ArrowRight size={16} />
-            </a>
+            <Link className="launch-button launch-primary" href="/register">
+              Find My Next Client <ArrowRight size={16} />
+            </Link>
             <a className="launch-button launch-secondary" href="#workflow">
               <CirclePlay size={17} /> See how it works
             </a>
@@ -185,6 +185,75 @@ const faq = [
   ],
 ] as const;
 
+const acquisitionExamples = [
+  {
+    tab: "Buying request",
+    title: "A buyer has asked for a website partner",
+    description:
+      "Active Buyer Radar separates open procurement notices from businesses that simply have room to improve. Follow the original notice and check its deadline.",
+    example: "A local council requests a new accessible website.",
+    detail: "Evidence to check",
+    result: "Published tender, submission deadline and requested service",
+  },
+  {
+    tab: "Competitor gap",
+    title: "Show the owner a difference they can see",
+    description:
+      "Compare up to three audited competitors, inspect the underlying evidence and attach the comparison to the prospect’s proposal.",
+    example:
+      "A roofer’s homepage offers a phone number. Two nearby peers also offer online estimates.",
+    detail: "Pitch opportunity",
+    result: "Show how a short quote form could fit the prospect’s mobile page",
+  },
+  {
+    tab: "Sales package",
+    title: "Choose which businesses deserve a pitch",
+    description:
+      "Review ranked prospects before generating a batch of private redesigns, outreach drafts and proposals. You decide which ones to publish.",
+    example: "An agency reviews ten businesses and selects two to pitch.",
+    detail: "Prepared for review",
+    result:
+      "A concept, an evidence-based message and a branded proposal for each selection",
+  },
+] as const;
+function AcquisitionDemo() {
+  const [index, setIndex] = useState(0),
+    item = acquisitionExamples[index];
+  return (
+    <section
+      className="launch-frame acquisition-example"
+      aria-labelledby="acquisition-title"
+    >
+      <div>
+        <h2 id="acquisition-title">From an opportunity to a client proposal</h2>
+        <div
+          className="acquisition-options"
+          role="group"
+          aria-label="Explore the acquisition workflow"
+        >
+          {acquisitionExamples.map((s, i) => (
+            <button
+              key={s.tab}
+              type="button"
+              aria-pressed={index === i}
+              onClick={() => setIndex(i)}
+            >
+              {s.tab}
+            </button>
+          ))}
+        </div>
+        <h3>{item.title}</h3>
+        <p>{item.description}</p>
+      </div>
+      <div className="acquisition-sample" aria-live="polite">
+        <small>Illustrative example</small>
+        <p>{item.example}</p>
+        <strong>{item.detail}</strong>
+        <p>{item.result}</p>
+      </div>
+    </section>
+  );
+}
 export function HomeContent({
   initial,
   startedAt,
@@ -199,6 +268,7 @@ export function HomeContent({
       <Hero onReport={setSample} />
       <HomeMarket onReport={setSample} />
       <PitchWalkthrough onReport={setSample} />
+      <AcquisitionDemo />
       <AgencySections onReport={setSample} />
       <section id="pricing" className="launch-pricing">
         <div className="launch-frame">

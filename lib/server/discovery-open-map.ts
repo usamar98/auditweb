@@ -11,6 +11,7 @@ type Category = {
   tags: [string, string][];
 };
 const categories: Category[] = [
+  {aliases:["clothing stores","clothing store","clothes shops"],directory:"clothing_store",tags:[["shop","clothes"]]},
   {
     aliases: ["roofers", "roofing", "roofer"],
     directory: "roofing_contractor",

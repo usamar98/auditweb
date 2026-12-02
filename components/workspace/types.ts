@@ -5,6 +5,7 @@ export interface ProspectSignals {
   category: string[];
   service: string[];
   advertising: string | null;
+  advertisingObservedAt?: string|null;
   performance: number | null;
 }
 export interface Workspace {
@@ -26,7 +27,7 @@ export interface BillingAccess {
 export interface Prospect {
   id: string;
   name: string;
-  url: string;
+  url: string | null;
   industry?: string;
   location?: string;
   status: string;

@@ -13,7 +13,7 @@ import {
   ScanLine,
 } from "lucide-react";
 import { useWorkspace } from "./shell";
-import { action, dateLabel, label, safeHttp } from "./client";
+import { action, api, dateLabel, label, safeHttp } from "./client";
 import {
   Heading,
   Panel,
@@ -29,6 +29,7 @@ import {
 } from "./ui";
 import type { Audit, Finding } from "./types";
 import type { AuditResult } from "@/lib/intelligence/types";
+import {executiveSummary,findingArea} from "@/lib/research/intelligence";
 
 export function Audits() {
   const { data } = useWorkspace();
@@ -117,7 +118,7 @@ export function NewAudit({ initialProspect = "", initialName = "" }: { initialPr
                   {initialProspect && !data.prospects.some((p) => p.id === initialProspect) && (
                     <option value={initialProspect}>{initialName || "Selected prospect"}</option>
                   )}
-                  {data.prospects.map((p) => (
+                  {data.prospects.filter(p=>p.url).map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name} · {p.url}
                     </option>
@@ -224,7 +225,7 @@ export function Findings({ items }: { items: Finding[] }) {
 }
 export function Outreach({ auditId }: { auditId: string }) {
   const task = useTask(),
-    [draft, setDraft] = useState("");
+    [draft, setDraft] = useState(""), [draftId,setDraftId]=useState("");
   return (
     <Panel title="Outreach assistant">
       <form
@@ -233,11 +234,12 @@ export function Outreach({ auditId }: { auditId: string }) {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
           void task.run(async () => {
-            const o = await action<{ body: string }>("outreach", {
+            const o = await action<{ body: string; id:string }>("outreach", {
               auditId,
               ...Object.fromEntries(f),
             });
             setDraft(o.body);
+            setDraftId(o.id);
           });
         }}
       >
@@ -252,6 +254,9 @@ export function Outreach({ auditId }: { auditId: string }) {
                 "SEO service pitch",
                 "PPC landing page pitch",
                 "Sales call talking points",
+                "Meeting introduction",
+                "Proposal follow-up",
+                "RFP response outline",
               ].map((f) => (
                 <option key={f}>{f}</option>
               ))}
@@ -266,6 +271,8 @@ export function Outreach({ auditId }: { auditId: string }) {
               )}
             </select>
           </Field>
+          <Field label="Pitch service"><input name="service" maxLength={100} placeholder="Use the highest-priority finding"/></Field>
+          <Field label="Draft length"><select name="length" defaultValue="Standard">{["Short","Standard","Detailed"].map(v=><option key={v}>{v}</option>)}</select></Field>
         </div>
         <div>
           <Submit busy={task.busy}>Generate draft</Submit>
@@ -279,6 +286,7 @@ export function Outreach({ auditId }: { auditId: string }) {
                 rows={7}
               />
             </Field>
+            <div><button className="wk-secondary" type="button" disabled={task.busy||!draft.trim()} onClick={()=>task.run(async()=>{await api("/api/sales/drafts",{id:draftId,draft});return "Draft edits saved.";})}>Save edited draft</button></div>
             <button
               type="button"
               className="wk-secondary"
@@ -292,6 +300,11 @@ export function Outreach({ auditId }: { auditId: string }) {
               <Clipboard size={15} />
               Copy draft
             </button>
+            <button className="wk-secondary" type="button" disabled={!draft.trim()} onClick={()=>{
+              const href=URL.createObjectURL(new Blob([draft],{type:"text/plain;charset=utf-8"}));
+              const link=document.createElement("a");link.href=href;link.download="outreach-draft.txt";link.click();
+              window.setTimeout(()=>URL.revokeObjectURL(href),1000);
+            }}>Download draft</button>
           </>
         )}
         {task.feedback}
@@ -367,7 +380,8 @@ export function AuditReport({ id }: { id: string }) {
             title="Executive summary"
             accessory={<Badge>{label(r.recommendations.source)}</Badge>}
           >
-            <p>{r.recommendations.summary}</p>
+            <p>{executiveSummary(r)}</p>
+            {r.recommendations.source==="AI inference" && <p>{r.recommendations.summary}</p>}
             {r.recommendations.opportunities.map((o, i) => (
               <div key={i} className="wk-rec">
                 <strong>{o.action}</strong>
@@ -396,9 +410,8 @@ export function AuditReport({ id }: { id: string }) {
           </Panel>
           <div className="wk-columns">
             <Panel title="Observed findings">
-              <Findings
-                items={r.findings.map((f) => ({ ...f, page_url: f.pageUrl }))}
-              />
+              {[...new Set(r.findings.map(findingArea))].map(area=><section key={area}><h3 className="wk-subtitle">{area}</h3><Findings items={r.findings.filter(f=>findingArea(f)===area).map(f=>({...f,page_url:f.pageUrl}))}/></section>)}
+              {!r.findings.length&&<Findings items={[]}/>}
             </Panel>
             <Panel title="Score breakdown">
               <p className="wk-note">
@@ -426,7 +439,7 @@ export function AuditReport({ id }: { id: string }) {
                 {r.technologies.length ? (
                   r.technologies.map((t) => (
                     <p key={t.name}>
-                      <strong>{t.name}</strong> · {t.evidence}
+                        <strong>{t.name}</strong> · {t.evidence} · {t.confidence || "Unrated"} confidence
                     </p>
                   ))
                 ) : (

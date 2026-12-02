@@ -62,7 +62,7 @@ function PreferencesForm({
         const f = new FormData(e.currentTarget);
         void task.run(async () => {
           await action(onboarding ? "onboarding" : "settings", {
-            name: f.get("name"),
+            name: f.get("name") || workspace.name,
             workspaceType: f.get("workspaceType"),
             website: String(f.get("website") || "") || undefined,
             services: list(f, "services"),
@@ -73,15 +73,19 @@ function PreferencesForm({
             averageProjectValue: f.get("averageProjectValue")
               ? Number(f.get("averageProjectValue"))
               : undefined,
-            notifyEngagement: f.has("notifyEngagement"),
-            notifyEngagementEmail: f.has("notifyEngagementEmail"),
+            ...(onboarding
+              ? {}
+              : {
+                  notifyEngagement: f.has("notifyEngagement"),
+                  notifyEngagementEmail: f.has("notifyEngagementEmail"),
+                }),
           });
           if (onboarding) {
             const saved = consumeOffer();
             const chosen = intent || saved || workspace.purchaseIntent;
             const path = chosen
               ? offerPath("/dashboard/billing", chosen)
-              : "/dashboard";
+              : "/dashboard/discover";
             router.replace(path);
             router.refresh();
           } else onSave?.();
@@ -98,28 +102,30 @@ function PreferencesForm({
       <div className="wk-two">
         <Field label="Workspace name">
           <input
-            required
+            required={!onboarding}
             maxLength={120}
             name="name"
             defaultValue={workspace.name === "My agency" ? "" : workspace.name}
             placeholder="Your name or business name"
           />
         </Field>
-        <Field label="Website or portfolio">
-          <input
-            type="url"
-            name="website"
-            defaultValue={p.website}
-            placeholder="https://example.com"
-          />
-        </Field>
+        {!onboarding && (
+          <Field label="Website or portfolio">
+            <input
+              type="url"
+              name="website"
+              defaultValue={p.website}
+              placeholder="https://example.com"
+            />
+          </Field>
+        )}
       </div>
       <Field
         label="Services offered"
         hint="Separate multiple services with commas."
       >
         <input
-          required
+          required={!onboarding}
           name="services"
           defaultValue={p.services?.join(", ")}
           placeholder="Web design, local SEO"
@@ -157,35 +163,41 @@ function PreferencesForm({
             placeholder="5000"
           />
         </Field>
-        <Field label="Preferred customer">
-          <input
-            name="customerType"
-            defaultValue={p.customerType}
-            placeholder="Local home-service businesses"
-          />
-        </Field>
+        {!onboarding && (
+          <Field label="Preferred customer">
+            <input
+              name="customerType"
+              defaultValue={p.customerType}
+              placeholder="Local home-service businesses"
+            />
+          </Field>
+        )}
       </div>
-      <label className="wk-check">
-        <input
-          type="checkbox"
-          name="notifyEngagement"
-          defaultChecked={p.notifyEngagement}
-        />
-        Show contact and meeting link clicks in my workspace notifications
-      </label>
-      <label className="wk-check">
-        <input
-          type="checkbox"
-          name="notifyEngagementEmail"
-          defaultChecked={p.notifyEngagementEmail}
-        />
-        Email {workspace.email} when a proposal visitor clicks a contact or
-        meeting link
-      </label>
+      {!onboarding && (
+        <>
+          <label className="wk-check">
+            <input
+              type="checkbox"
+              name="notifyEngagement"
+              defaultChecked={p.notifyEngagement}
+            />
+            Show contact and meeting link clicks in my workspace notifications
+          </label>
+          <label className="wk-check">
+            <input
+              type="checkbox"
+              name="notifyEngagementEmail"
+              defaultChecked={p.notifyEngagementEmail}
+            />
+            Email {workspace.email} when a proposal visitor clicks a contact or
+            meeting link
+          </label>
+        </>
+      )}
       {task.feedback}
       <div>
         <Submit busy={task.busy}>
-          {onboarding ? "Open my workspace" : "Save preferences"}
+          {onboarding ? "Find my first prospect" : "Save preferences"}
           <ArrowRight size={15} />
         </Submit>
       </div>
@@ -207,10 +219,10 @@ export function Onboarding({
         </Link>
       </header>
       <section className="wk-auth-card wide">
-        <h1>Set up your workspace</h1>
+        <h1>Who would you like to pitch?</h1>
         <p>
-          Tell us about your services so we can tailor opportunities to your
-          business.
+          Choose your market to personalize discovery. You can leave these
+          fields blank and explore with your free audit.
         </p>
         <PreferencesForm
           workspace={workspace}
@@ -527,17 +539,26 @@ export function Analytics() {
       </>
     );
   const events = data.events,
-    counts = ["opened", "viewed", "section", "meeting", "contact"].map(
-      (event) => ({
-        name: label(event),
-        count: events.filter((e) => e.event === event).length,
-      }),
-    );
+    counts = [
+      "opened",
+      "viewed",
+      "section",
+      "redesign_opened",
+      "pricing_viewed",
+      "video_played",
+      "meeting",
+      "contact",
+      "accepted",
+      "declined",
+    ].map((event) => ({
+      name: label(event),
+      count: events.filter((e) => e.event === event).length,
+    }));
   return (
     <>
       <Heading
         title="Engagement analytics"
-        description="First-party interactions on published proposals from visitors who allow analytics."
+        description="Consented proposal interactions and explicit client responses. Meeting clicks indicate interest in booking."
       />
       <div className="wk-metrics three">
         <Metric label="Proposal views" value={data.metrics.views ?? 0} />

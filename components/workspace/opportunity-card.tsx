@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { ArrowUpRight, Bookmark, Check, MapPin } from "lucide-react";
 import type { Opportunity } from "@/lib/discovery/types";
-import { action, dateLabel, safeHttp } from "./client";
+import { action, api, dateLabel, safeHttp } from "./client";
+import {useRouter} from "next/navigation";
 import { useTask } from "./ui";
 
 const presence = {
@@ -67,6 +68,7 @@ export function OpportunityCard({
   onChange: () => void;
 }) {
   const task = useTask();
+  const router=useRouter();
   const link = item.url || item.socialUrl;
   const changed = saved?.url !== undefined && saved.url !== item.url;
   const remove = Boolean(saved) && !changed;
@@ -88,6 +90,7 @@ export function OpportunityCard({
         </span>
       </div>
       <p className="dc-angle">{item.pitchAngle}</p>
+      {item.pageSignals && <p className="wk-note">Homepage checked · {item.pageSignals.technologies.join(", ")||"Platform unknown"} · {item.pageSignals.contact?"Inquiry path observed":"No inquiry path in sampled HTML"}</p>}
       <ul className="dc-evidence" aria-label="Business evidence">
         {item.evidence.map((fact, index) => (
           <li key={fact.label + index}>
@@ -112,6 +115,10 @@ export function OpportunityCard({
           )}
         </div>
         <div className="wk-inline">
+          {saved?.prospectId&&<Link className="wk-text-link" href={"/dashboard/prospects/"+saved.prospectId}>Research business</Link>}
+          {saved && !saved.prospectId && <button className="wk-text-link" disabled={task.busy} onClick={()=>task.run(async()=>{
+            const r=await api<{id:string}>("/api/research",{action:"research-saved",listing:item.id});onChange();router.push("/dashboard/prospects/"+r.id);
+          })}>Add to prospects</button>}
           {saved?.prospectId && item.url && !changed && (
             <Link
               className="wk-text-link"

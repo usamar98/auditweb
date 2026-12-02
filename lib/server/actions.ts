@@ -21,11 +21,15 @@ import { auditDetail, branding, owned, proposalDetail } from "./records";
 import { checkout, checkoutSchema, portal, stripeClient } from "./billing";
 import { discover } from "./discovery";
 import { changeProposalLink, restoreProposalLink } from "./proposal-delivery";
+import { templates } from "@/lib/sales/types";
 import { watchMarket, unwatchMarket, saveOpportunity, unsaveOpportunity, similarOpportunities } from "./discovery-markets";
 
 const status = z.enum([
   "Discovered",
   "Qualified",
+  "Researched",
+  "Pitch ready",
+  "Negotiation",
   "Audit completed",
   "Proposal generated",
   "Contacted",
@@ -162,6 +166,7 @@ export async function act(w: Workspace, action: string, raw: unknown) {
       const pid =
         b.prospectId ||
         (await rpc("add_prospect", { wid, b: prospect.parse({ url: b.url }) }));
+      if (b.prospectId && !(await owned("prospects",wid,b.prospectId)).url) throw new HttpError(409,"Add the business website before requesting an audit.");
       return rpc("queue_audit", { wid, pid });
     }
     case "bulk-audit": {
@@ -190,6 +195,8 @@ export async function act(w: Workspace, action: string, raw: unknown) {
           audit: audit.result,
           businessName: p.name,
           industry: p.industry,
+          location: p.location,
+          brandColor: audit.result.raw?.brandColor,
         }),
         ...content,
       });
@@ -199,8 +206,8 @@ export async function act(w: Workspace, action: string, raw: unknown) {
       };
     }
     case "proposal": {
-      const { auditId, redesignId } = z
-        .object({ auditId: uuid, redesignId: uuid.nullish() })
+      const { auditId, redesignId, template } = z
+        .object({ auditId: uuid, redesignId: uuid.nullish(), template:z.enum(templates).optional() })
         .parse(raw);
       const [{ audit, prospect: p }, brand, design] = await Promise.all([
         auditDetail(wid, auditId),
@@ -220,7 +227,18 @@ export async function act(w: Workspace, action: string, raw: unknown) {
         currency: brand.currency,
         bookingUrl: brand.booking_url,
         contactEmail: brand.contact_email,
+        template,
       });
+      if(template){
+        const saved=await db.from("proposal_service_templates").select("scope,deliverables").eq("workspace_id",wid).eq("template",template).maybeSingle();
+        if(saved.error?.code!=="PGRST205"&&saved.error?.code!=="42P01"){
+          const custom=checked(saved);
+          if(custom)for(const section of draft.sections){
+            if(section.key==="scope"&&custom.scope)section.body=[section.body,custom.scope].join("\n\n");
+            if(section.key==="deliverables"&&custom.deliverables)section.body=custom.deliverables;
+          }
+        }
+      }
       return {
         id: await rpc("save_proposal", {
           wid,
@@ -262,8 +280,8 @@ export async function act(w: Workspace, action: string, raw: unknown) {
       return restoreProposalLink(wid, id, token);
     }
     case "outreach": {
-      const { auditId, format, tone } = z
-        .object({ auditId: uuid, format: textField, tone: textField })
+      const { auditId, format, tone, service: serviceType, length } = z
+        .object({ auditId: uuid, format: textField, tone: textField,service:textField.optional(),length:z.enum(["Short","Standard","Detailed"]).optional() })
         .parse(raw);
       const { audit, prospect: p } = await auditDetail(wid, auditId);
       if (!audit.result) throw new HttpError(409, "Complete the audit first.");
@@ -273,6 +291,8 @@ export async function act(w: Workspace, action: string, raw: unknown) {
         agencyName: w.name,
         format,
         tone,
+        service:serviceType,
+        length,
       });
       const row = checked(
         await db
@@ -390,16 +410,18 @@ export async function act(w: Workspace, action: string, raw: unknown) {
       )
         await stripeClient().subscriptions.cancel(subscription.subscription_id);
       // Remove private media before deleting the workspace ownership record.
-      for (;;) {
-        const files = checked(
-          await db.storage.from("pitchaudit-media").list(wid, { limit: 100 }),
-        );
-        if (!files?.length) break;
-        checked(
-          await db.storage
-            .from("pitchaudit-media")
-            .remove(files.map((f) => wid + "/" + f.name)),
-        );
+      for (const bucket of ["pitchaudit-media", "pitch-videos"]) {
+        for (;;) {
+          const files = checked(
+            await db.storage.from(bucket).list(wid, { limit: 100 }),
+          );
+          if (!files?.length) break;
+          checked(
+            await db.storage
+              .from(bucket)
+              .remove(files.map((f) => wid + "/" + f.name)),
+          );
+        }
       }
       const auth = await authClient();
       await auth.auth.signOut({ scope: "global" });
