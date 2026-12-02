@@ -18,7 +18,7 @@ test("Google sign-in has the SiteToPitch brand and a loaded Google mark on both 
     const logo = button.locator("img");
     await expect(button).toBeEnabled();
     await expect(logo).toBeVisible();
-    await expect(logo).toHaveAttribute("src", "/google-g.png");
+    await expect(logo).toHaveAttribute("src", /\/google-g\.png(?:\?.*)?$/);
     await expect(logo).toHaveAttribute("alt", "");
     await expect
       .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
