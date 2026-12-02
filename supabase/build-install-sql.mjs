@@ -79,24 +79,26 @@ const discoverySql = [
 ].join("\n");
 
 const args = process.argv.slice(2);
+const deliveryMigrations = [
+  "20261202150000_proposal_share_recovery.sql",
+  "20261202150010_proposal_email.sql",
+  "20261202150020_proposal_telegram.sql",
+];
 const acquisitionMigrations = [
+  ...deliveryMigrations,
   "20261203100000_buyer_radar.sql",
   "20261203100100_prospect_research.sql",
   "20261203100200_studio_proposals.sql",
   "20261203100300_agency_packages.sql",
 ];
 const acquisitionSql = [
-  "-- SiteToPitch client acquisition upgrade. Existing projects with migration 20261202150020 installed.",
+  "-- SiteToPitch client acquisition upgrade for existing projects with Discover through 20261202123849.",
+  "-- Includes proposal delivery prerequisites, which also support projects that already have delivery.",
   "-- Run once in Supabase SQL Editor as one transaction. See ACQUISITION-RELEASE.md.",
   "begin;",
   ...acquisitionMigrations.map((name) => `-- Migration ${name}\n${readSql(new URL(name,source))}`),
   "commit;\n",
 ].join("\n");
-const deliveryMigrations = [
-  "20261202150000_proposal_share_recovery.sql",
-  "20261202150010_proposal_email.sql",
-  "20261202150020_proposal_telegram.sql",
-];
 const deliverySql = [
   "-- SiteToPitch proposal delivery upgrade for an existing SiteToPitch database.",
   "-- Run this complete file in the Supabase SQL Editor. Existing published links remain valid.",

@@ -65,7 +65,7 @@ The repair records version numbers only. The dry run should have nothing pending
 
 ## Existing projects
 
-**For an installation through `20261202150020`**, run [upgrade-client-acquisition.sql](supabase/upgrade-client-acquisition.sql) in SQL Editor as a single transaction. When applying via CLI, use the four individual migrations instead. See the [release and rollback guide](ACQUISITION-RELEASE.md).
+**For an existing project with Discover through `20261202123849`**, run the full [client acquisition upgrade](supabase/upgrade-client-acquisition.sql) once in SQL Editor. It installs the three proposal-delivery prerequisites before the four acquisition migrations and preserves existing delivery records. If an earlier copy failed with `42P01` on `public.proposal_email_requests`, open a new query and run this updated file from `begin;` through `commit;`. A failed whole-file transaction rolls back. For CLI-managed installations, apply the pending individual migrations in timestamp order. [Release and rollback guide](ACQUISITION-RELEASE.md)
 
 **To enable proposal delivery on an existing SiteToPitch installation**, open Supabase → SQL Editor → New query and run the full [proposal delivery upgrade](supabase/upgrade-proposal-delivery.sql). It adds link recovery, email receipts and Telegram invitations in one transaction. Earlier public proposal links continue to work. Owners can paste an existing link into its editor to reuse it across sessions. When reconciling CLI history, this bundle covers versions `20261202150000`, `20261202150010` and `20261202150020`. [Provider setup](ENVIRONMENT.md#proposal-delivery)
 
