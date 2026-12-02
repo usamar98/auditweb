@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -86,6 +87,7 @@ export function AuthPage({
         {isAuth && (
           <>
             <button
+              type="button"
               className="wk-google"
               disabled={task.busy}
               onClick={() =>
@@ -99,9 +101,13 @@ export function AuthPage({
                 })
               }
             >
-              <span className="wk-google-g" aria-hidden>
-                G
-              </span>
+              <Image
+                src="/google-g.png"
+                alt=""
+                width={20}
+                height={20}
+                unoptimized
+              />
               Continue with Google
             </button>
             <div className="wk-divider">or use email</div>

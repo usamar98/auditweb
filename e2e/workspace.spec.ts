@@ -3,6 +3,29 @@ import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { getActiveOffer } from "../lib/pricing";
 
+test("Google sign-in has the SiteToPitch brand and a loaded Google mark on both entry pages", async ({
+  page,
+}) => {
+  for (const path of ["/register", "/login"]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("link", { name: "SiteToPitch homepage" }),
+    ).toHaveText("SiteToPitch");
+    const button = page.getByRole("button", {
+      name: "Continue with Google",
+      exact: true,
+    });
+    const logo = button.locator("img");
+    await expect(button).toBeEnabled();
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveAttribute("src", "/google-g.png");
+    await expect(logo).toHaveAttribute("alt", "");
+    await expect
+      .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  }
+});
+
 test("private workspace requires sign-in and recovery is accessible", async ({
   page,
 }) => {
