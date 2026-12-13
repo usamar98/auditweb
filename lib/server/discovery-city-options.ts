@@ -101,6 +101,16 @@ export async function discoveryCityOptions(
 ): Promise<string[]> {
   const country = countryCode.trim().toUpperCase();
   if (!/^[A-Z]{2}$/.test(country) || prefix.length > 120) return [];
+  // An empty picker starts with the largest selectable cities in this country.
+  if (!prefix.trim()) {
+    const cities = new Set<string>();
+    for (const option of await sortedCities(country)) {
+      const label = disambiguate ? option.qualifiedLabel : option.label;
+      if (label) cities.add(label);
+      if (cities.size === maxSuggestions) break;
+    }
+    return [...cities];
+  }
   const [name, region, extra] = fold(prefix)
     .split(",")
     .map((s) => s.trim());

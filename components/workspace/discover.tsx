@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { CityField, countryCode, niches } from "./market-fields";
+import { useEffect, useRef, useState } from "react";
+import { countryCode } from "./market-fields";
+import { DiscoverySearch, type SearchDraft } from "./discovery-search";
 import Link from "next/link";
 import {
   Bell,
   Bookmark,
-  BriefcaseBusiness,
+  ChevronDown,
   Compass,
   Inbox,
   Search,
+  SlidersHorizontal,
   Upload,
 } from "lucide-react";
 import type {
@@ -21,11 +23,15 @@ import type { DiscoveryHub } from "@/lib/discovery/market-types";
 import {
   DEFAULT_DISCOVERY_RADIUS_KM,
   DISCOVERY_RADII_KM,
-  DISCOVERY_RESULT_LIMIT,
 } from "@/lib/discovery/limits";
 import { DiscoveryInbound } from "./discovery-inbound";
-import {emptyResearchFilters,discoveryPresets,matchesResearchFilters,type ResearchFilters} from "@/lib/discovery/research-filters";
-import type {ProspectSignals} from "./types";
+import {
+  emptyResearchFilters,
+  discoveryPresets,
+  matchesResearchFilters,
+  type ResearchFilters,
+} from "@/lib/discovery/research-filters";
+import type { ProspectSignals } from "./types";
 import { action, dateLabel } from "./client";
 import { OpportunityCard, Attribution } from "./opportunity-card";
 import { ProspectImport } from "./prospect-import";
@@ -36,7 +42,6 @@ import {
   Heading,
   Loading,
   Panel,
-  Submit,
   useResource,
   useTask,
 } from "./ui";
@@ -58,6 +63,28 @@ const filters = {
 };
 type Filter = keyof typeof filters;
 
+const researchFields: [keyof ResearchFilters, string, string[]][] = [
+  [
+    "technology",
+    "Platform",
+    ["WordPress", "Shopify", "WooCommerce", "Webflow", "Wix", "Squarespace"],
+  ],
+  ["minReviews", "Minimum public review count", ["10", "25", "50", "100"]],
+  ["performance", "Measured mobile score below", ["50", "70", "90"]],
+  ["contact", "Observed inquiry path", ["present", "absent"]],
+  [
+    "issue",
+    "Page issue",
+    ["booking", "viewport", "Form fields need labels", "Page title missing"],
+  ],
+  ["activity", "Business activity", ["Confirmed advertising activity"]],
+];
+
+function optionLabel(value: string) {
+  if (value === "booking") return "Booking link absent from checked page";
+  if (value === "viewport") return "Mobile viewport missing";
+  return value;
+}
 
 function MarketWatches({
   hub,
@@ -127,24 +154,27 @@ export function Discover() {
   const { data, reload } = useWorkspace();
   const [section, setSection] = useState<Section>("Find opportunities");
   const [savedPage, setSavedPage] = useState(1);
-  const [industry, setIndustry] = useState(
-    data.preferences.industries?.[0] ?? "",
-  );
-  const [city, setCity] = useState(data.preferences.cities?.[0] ?? "");
-  const [country, setCountry] = useState(() =>
-    countryCode(data.preferences.countries?.[0]),
-  );
-  const [radiusKm, setRadiusKm] = useState<
-    NonNullable<DiscoveryQuery["radiusKm"]>
-  >(DEFAULT_DISCOVERY_RADIUS_KM);
-  const [seed, setSeed] = useState("");
+  const searchPanel = useRef<HTMLElement>(null);
+  const resultsPanel = useRef<HTMLElement>(null);
+  const [draft, setDraft] = useState<SearchDraft>(() => ({
+    industry: data.preferences.industries?.[0] ?? "",
+    city: data.preferences.cities?.[0] ?? "",
+    country: countryCode(data.preferences.countries?.[0]),
+    radiusKm: DEFAULT_DISCOVERY_RADIUS_KM,
+    seed: "",
+    preset: "",
+    region: "",
+  }));
+  const updateDraft = (changes: Partial<SearchDraft>) =>
+    setDraft((current) => ({ ...current, ...changes }));
   const [filter, setFilter] = useState<Filter>("all");
-  const [researchFilters,setResearchFilters]=useState<ResearchFilters>(emptyResearchFilters);
-  const [region,setRegion]=useState("");
+  const [name, setName] = useState("");
+  const [researchFilters, setResearchFilters] =
+    useState<ResearchFilters>(emptyResearchFilters);
   const [result, setResult] = useState<{
     search: DiscoveryQuery;
     response: DiscoverySearchResult;
-    fromWin: boolean;
+    draft: SearchDraft;
   } | null>(null);
   const params = new URLSearchParams({ page: String(savedPage) });
   result?.response.results.forEach((item) => params.append("id", item.id));
@@ -160,9 +190,55 @@ export function Discover() {
   const stored = hub.data;
   const saved = new Map(Object.entries(stored?.membership ?? {}));
   stored?.saved.forEach((item) => saved.set(item.id, item));
-  const ids=(result?.response.results||[]).map(r=>saved.get(r.id)?.prospectId).filter(Boolean);
-  const known=useResource<Record<string,ProspectSignals>>("/api/prospect-intelligence?ids="+ids.join(","));
-  const changeFilter=(key:keyof ResearchFilters,value:string)=>setResearchFilters(current=>({...current,[key]:value}));
+  const ids = (result?.response.results || [])
+    .map((r) => saved.get(r.id)?.prospectId)
+    .filter(Boolean);
+  const known = useResource<Record<string, ProspectSignals>>(
+    "/api/prospect-intelligence?ids=" + ids.join(","),
+  );
+  function changeFilter(key: keyof ResearchFilters, value: string) {
+    setResearchFilters((current) => ({ ...current, [key]: value }));
+    updateDraft({ preset: "" });
+  }
+  function clearFilters() {
+    setName("");
+    setFilter("all");
+    setResearchFilters(emptyResearchFilters);
+    updateDraft({ preset: "" });
+  }
+  function runSearch() {
+    const { industry, city, region, country, radiusKm, seed, preset } = draft;
+    const query = {
+      industry: industry.trim(),
+      city:
+        region.trim() && !city.includes(",")
+          ? city.trim() + ", " + region.trim()
+          : city.trim(),
+      country,
+      radiusKm,
+    };
+    void searchTask.run(async () => {
+      const response = await action<DiscoverySearchResult>(
+        seed ? "similar-opportunities" : "discover",
+        seed ? { ...query, id: seed } : query,
+      );
+      const service = discoveryPresets.find((item) => item.name === preset);
+      setName("");
+      setFilter("all");
+      setResearchFilters({ ...emptyResearchFilters, ...service?.filters });
+      setResult({ search: query, response, draft });
+    });
+  }
+  useEffect(() => {
+    if (result) {
+      resultsPanel.current?.focus({ preventScroll: true });
+      resultsPanel.current?.scrollIntoView({ block: "start" });
+    }
+  }, [result]);
+  function editSearch() {
+    searchPanel.current?.focus({ preventScroll: true });
+    searchPanel.current?.scrollIntoView({ block: "start" });
+  }
   const watch =
     result &&
     stored?.markets.find(
@@ -173,13 +249,15 @@ export function Discover() {
         m.industry.toLowerCase() === result.search.industry.toLowerCase(),
     );
   const selectMarket = (market: DiscoveryQuery) => {
-    setIndustry(market.industry);
-    setCity(market.city);
-    setCountry(market.country ?? "US");
-    setRadiusKm(market.radiusKm ?? DEFAULT_DISCOVERY_RADIUS_KM);
-    setSeed("");
-    setRegion("");
-    setResearchFilters(emptyResearchFilters);
+    setDraft({
+      industry: market.industry,
+      city: market.city,
+      country: market.country,
+      radiusKm: market.radiusKm,
+      seed: "",
+      preset: "",
+      region: "",
+    });
     setResult(null);
     setSection("Find opportunities");
   };
@@ -208,15 +286,28 @@ export function Discover() {
         database update is applied.
       </p>
     ) : null;
+  const rows = result?.response.results ?? [];
+  const matching = rows.filter(
+    (item) =>
+      item.name.toLowerCase().includes(name.trim().toLowerCase()) &&
+      matchesResearchFilters(
+        item,
+        researchFilters,
+        known.data?.[saved.get(item.id)?.prospectId ?? ""],
+      ),
+  );
   const visible =
-    result?.response.results.filter(
-      (item) => (filter === "all" || item.websiteStatus === filter) && matchesResearchFilters(item,researchFilters,known.data?.[saved.get(item.id)?.prospectId||""]),
-    ) ?? [];
+    filter === "all"
+      ? matching
+      : matching.filter((item) => item.websiteStatus === filter);
+  const activeFilters = researchFields.filter(([key]) => researchFilters[key]);
+  const nextRadius =
+    result && DISCOVERY_RADII_KM.find((km) => km > result.search.radiusKm);
   return (
     <>
       <Heading
         title="Discover"
-        description="Find local businesses you can help, check the evidence, and shortlist the ones worth pitching."
+        description="Find businesses in your market and save promising leads to your shortlist."
       />
       <nav className="wk-tabs dc-nav" aria-label="Discovery views">
         {sections.map(({ title, icon: Icon }) => (
@@ -228,161 +319,53 @@ export function Discover() {
           >
             <Icon size={15} aria-hidden="true" />
             {title}
+            {title === "Shortlist" && !!stored?.savedTotal && (
+              <span className="dc-count" aria-hidden="true">
+                {stored.savedTotal}
+              </span>
+            )}
           </button>
         ))}
       </nav>
       {section === "Find opportunities" && (
         <>
-          <section className="wk-panel dc-search">
-            <div className="dc-search-heading">
-              <span className="dc-compass">
-                <Compass aria-hidden="true" size={24} />
-              </span>
-              <div>
-                <h2>Find opportunities</h2>
-                <p>
-                  Choose the type of business and the city you want to pitch.
-                </p>
-              </div>
-            </div>
-            <form
-              className="wk-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const query = {
-                  industry: industry.trim(),
-                  city: region.trim()&&!city.includes(",")?city.trim()+", "+region.trim():city.trim(),
-                  country: country.trim().toUpperCase(),
-                  radiusKm,
-                };
-                void searchTask.run(async () => {
-                  setResult(null);
-                  setFilter("all");
-                  const response = await action<DiscoverySearchResult>(
-                    seed ? "similar-opportunities" : "discover",
-                    seed ? { ...query, id: seed } : query,
-                  );
-                  setResult({
-                    search: query,
-                    response,
-                    fromWin: Boolean(seed),
-                  });
-                });
-              }}
-            >
-              <fieldset disabled={searchTask.busy} className="dc-fields">
-                <Field label="Business niche">
-                  <div className="dc-input">
-                    <BriefcaseBusiness size={16} />
-                    <input
-                      required
-                      maxLength={80}
-                      list="discovery-niches"
-                      placeholder="e.g. Roofing"
-                      value={industry}
-                      onChange={(e) => setIndustry(e.target.value)}
-                    />
-                  </div>
-                </Field>
-                <datalist id="discovery-niches">
-                  {[
-                    ...new Set([
-                      ...(data.preferences.industries || []),
-                      ...niches,
-                    ]),
-                  ].map((n) => (
-                    <option key={n} value={n} />
-                  ))}
-                </datalist>
-                <CityField
-                  city={city}
-                  country={country}
-                  preferences={data.preferences.cities ?? []}
-                  onChange={setCity}
-                />
-                <Field label="Country code">
-                  <input
-                    required
-                    aria-label="Country code"
-                    title="Two-letter country code"
-                    pattern="[A-Za-z]{2}"
-                    maxLength={2}
-                    placeholder="US"
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value.toUpperCase())}
-                  />
-                </Field>
-                <Field label="Search radius">
-                  <select
-                    value={radiusKm}
-                    onChange={(e) => {
-                      const radius = DISCOVERY_RADII_KM.find(
-                        (km) => km === Number(e.target.value),
-                      );
-                      if (radius !== undefined) setRadiusKm(radius);
-                    }}
-                  >
-                    {DISCOVERY_RADII_KM.map((km) => (
-                      <option key={km} value={km}>
-                        {km} km
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              </fieldset>
-              <details><summary>Service presets and region</summary><div className="wk-two">
-                <Field label="Service preset"><select defaultValue="" onChange={e=>{const preset=discoveryPresets.find(x=>x.name===e.target.value);if(preset){setIndustry(preset.industry);setResearchFilters({...emptyResearchFilters,...preset.filters});setResult(null);}else setResearchFilters(emptyResearchFilters);}}>
-                  <option value="">Custom search</option>{discoveryPresets.map(p=><option key={p.name}>{p.name}</option>)}</select></Field>
-                <Field label="State or region code" hint="Optional, for cities with the same name."><input value={region} maxLength={12} placeholder="e.g. TX" onChange={e=>setRegion(e.target.value)}/></Field>
-              </div></details>
-              {Boolean(stored?.wins.length) && (
-                <Field label="Find more like a won client">
-                  <select
-                    disabled={searchTask.busy}
-                    value={seed}
-                    onChange={(e) => {
-                      setSeed(e.target.value);
-                      const win = stored?.wins.find(
-                        (w) => w.id === e.target.value,
-                      );
-                      if (win?.industry) setIndustry(win.industry);
-                      if (win?.city) setCity(win.city);
-                      if (win?.country) setCountry(win.country);
-                      if (win?.radiusKm) setRadiusKm(win.radiusKm);
-                    }}
-                  >
-                    <option value="">Choose a client (optional)</option>
-                    {stored?.wins.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              )}
-              <div className="wk-inline">
-                <Submit busy={searchTask.busy}>
-                  <Search size={16} />
-                  Find businesses
-                </Submit>
-                <small>
-                  Up to {DISCOVERY_RESULT_LIMIT} businesses per search.{" "}
-                  {data.workspace.plan === "free" &&
-                    "Free includes 3 searches per month. "}
-                  Searches use no audit credits.
-                </small>
-              </div>
-              {searchTask.feedback}
-            </form>
+          <section
+            className="wk-panel dc-finder-panel"
+            ref={searchPanel}
+            tabIndex={-1}
+            aria-label="Business search"
+          >
+            <DiscoverySearch
+              draft={draft}
+              wins={stored?.wins ?? []}
+              update={updateDraft}
+              busy={searchTask.busy}
+              onSearch={runSearch}
+            />
+            {searchTask.feedback}
           </section>
           {result && (
-            <Panel title={result.search.industry + " in " + result.search.city}>
+            <section
+              className="wk-panel dc-results"
+              ref={resultsPanel}
+              tabIndex={-1}
+              aria-labelledby="dc-results-heading"
+            >
+              <header>
+                <h2 id="dc-results-heading">
+                  {result.search.industry} in {result.search.city}
+                </h2>
+                <button
+                  type="button"
+                  className="wk-text-link"
+                  onClick={editSearch}
+                >
+                  Edit search
+                </button>
+              </header>
               <div className="dc-results-toolbar">
                 <p role="status">
-                  {result.response.results.length}{" "}
-                  {result.response.results.length === 1
-                    ? "business"
-                    : "businesses"}{" "}
+                  {rows.length} {rows.length === 1 ? "business" : "businesses"}{" "}
                   found within {result.search.radiusKm} km
                   {result.response.marketLabel &&
                     " · " + result.response.marketLabel}{" "}
@@ -404,80 +387,158 @@ export function Discover() {
                       Watching market
                     </button>
                   ) : (
-                    <button
-                      className="wk-secondary"
-                      disabled={watchTask.busy}
-                      onClick={() =>
-                        watchTask.run(async () => {
-                          await action("watch-market", {
-                            ...result.search,
-                            baseline: result.fromWin
-                              ? []
-                              : result.response.results,
-                          });
-                          hub.reload();
-                          return "Weekly market watch saved.";
-                        })
-                      }
-                    >
-                      <Bell size={14} />
-                      Watch this market
-                    </button>
+                    <div className="dc-watch">
+                      <button
+                        className="wk-secondary"
+                        disabled={watchTask.busy}
+                        onClick={() =>
+                          watchTask.run(async () => {
+                            await action("watch-market", {
+                              ...result.search,
+                              baseline: result.draft.seed
+                                ? []
+                                : result.response.results,
+                            });
+                            hub.reload();
+                            return "Weekly market watch saved.";
+                          })
+                        }
+                      >
+                        <Bell size={14} />
+                        Watch this market
+                      </button>
+                      <small>Uses one search per week.</small>
+                    </div>
                   ))}
               </div>
-              {stored?.storageReady &&
-                data.workspace.plan !== "free" &&
-                !watch && (
-                  <p className="wk-note">
-                    Weekly watches use one discovery search per check.
-                  </p>
-                )}
               {watchTask.feedback}
-              {result.response.results.length > 0 && (
+              {rows.length > 0 && (
                 <>
                   <div
                     className="dc-filters"
+                    role="group"
                     aria-label="Filter by web presence"
                   >
                     {(Object.keys(filters) as Filter[]).map((key) => (
                       <button
                         key={key}
+                        aria-describedby={"dc-count-" + key}
                         aria-pressed={filter === key}
                         onClick={() => setFilter(key)}
                       >
                         {filters[key]}
+                        <span
+                          className="dc-count"
+                          id={"dc-count-" + key}
+                          aria-hidden="true"
+                        >
+                          {key === "all"
+                            ? matching.length
+                            : matching.filter(
+                                (item) => item.websiteStatus === key,
+                              ).length}
+                        </span>
                       </button>
                     ))}
                   </div>
+                  <div className="dc-tools">
+                    <div className="dc-input">
+                      <Search size={16} aria-hidden="true" />
+                      <input
+                        type="search"
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
+                        aria-label="Filter results by name"
+                        placeholder="Filter by business name"
+                      />
+                    </div>
+                    <span className="wk-note" role="status">
+                      Showing {visible.length} of {rows.length}
+                    </span>
+                    {(filter !== "all" ||
+                      !!name ||
+                      activeFilters.length > 0) && (
+                      <button
+                        type="button"
+                        className="wk-text-link"
+                        onClick={clearFilters}
+                      >
+                        Clear all filters
+                      </button>
+                    )}
+                  </div>
+                  <details className="dc-research">
+                    <summary className="dc-disclosure">
+                      <SlidersHorizontal size={15} aria-hidden="true" />
+                      Research filters
+                      {activeFilters.length > 0 && (
+                        <span className="dc-count">{activeFilters.length}</span>
+                      )}
+                      <ChevronDown size={15} aria-hidden="true" />
+                    </summary>
+                    <p className="wk-note">
+                      These filters use checked homepages and past audits. They
+                      hide listings with missing data.
+                    </p>
+                    <div className="dc-options">
+                      {researchFields.map(([key, label, options]) => (
+                        <Field key={key} label={label}>
+                          <select
+                            value={researchFilters[key]}
+                            onChange={(e) => changeFilter(key, e.target.value)}
+                          >
+                            <option value="">Any</option>
+                            {options.map((option) => (
+                              <option key={option} value={option}>
+                                {optionLabel(option)}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                      ))}
+                    </div>
+                  </details>
+                  {activeFilters.length > 0 && (
+                    <p className="wk-note dc-applied">
+                      {activeFilters
+                        .map(
+                          ([key, label]) =>
+                            label + " · " + optionLabel(researchFilters[key]),
+                        )
+                        .join(" / ")}
+                    </p>
+                  )}
                   {showStorage()}
-                  <details><summary>Research filters</summary><p className="wk-note">Measured filters use checked homepages and existing audits. Listings with unknown evidence are excluded while a filter is active.</p>
-                    <div className="wk-two">{([
-                      ["technology","Platform",["WordPress","Shopify","WooCommerce","Webflow","Wix","Squarespace"]],
-                      ["minReviews","Minimum public review count",["10","25","50","100"]],
-                      ["performance","Measured mobile score below",["50","70","90"]],
-                      ["contact","Observed inquiry path",["present","absent"]],
-                      ["issue","Page issue",["booking","viewport","Form fields need labels","Page title missing"]],
-                      ["activity","Business activity",["Confirmed advertising activity"]],
-                    ] as [keyof ResearchFilters,string,string[]][]).map(([key,label,options])=><Field key={key} label={label}><select value={researchFilters[key]} onChange={e=>changeFilter(key,e.target.value)}><option value="">Any</option>{options.map(o=><option key={o} value={o}>{o==="booking"?"Booking link absent from checked page":o==="viewport"?"Mobile viewport missing":o}</option>)}</select></Field>)}</div>
-                    <button type="button" className="wk-text-link" onClick={()=>setResearchFilters(emptyResearchFilters)}>Clear research filters</button></details>
                 </>
               )}
               {visible.length ? (
                 cards(visible)
+              ) : rows.length ? (
+                <Empty title="No matches for these filters">
+                  <button className="wk-text-link" onClick={clearFilters}>
+                    Show all {rows.length}{" "}
+                    {rows.length === 1 ? "business" : "businesses"}
+                  </button>
+                </Empty>
               ) : (
-                <Empty
-                  title={
-                    result.response.results.length
-                      ? "No matches for this filter"
-                      : "No listings found for this search"
-                  }
-                >
-                  {result.response.results.length
-                    ? "Choose All businesses to see the other listings."
-                    : "Try a nearby city or a broader niche. Directory coverage varies by market."}
+                <Empty title="No listings found for this search">
+                  Try a nearby city or a broader business type. Directory
+                  coverage varies by market.
+                  {nextRadius && (
+                    <button
+                      type="button"
+                      className="wk-text-link"
+                      onClick={() => {
+                        updateDraft({ ...result.draft, radiusKm: nextRadius });
+                        editSearch();
+                      }}
+                    >
+                      Set search radius to {nextRadius} km
+                    </button>
+                  )}
                 </Empty>
               )}
-            </Panel>
+            </section>
           )}
         </>
       )}

@@ -12,6 +12,7 @@ export async function GET(request: Request) {
     const cities = await discoveryCityOptions(
       params.get("q") || "",
       params.get("country") || "",
+      true,
     );
     return ok({ cities });
   });

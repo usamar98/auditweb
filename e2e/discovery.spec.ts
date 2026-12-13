@@ -171,6 +171,7 @@ test("advertiser search by city or state finds sponsored placements, checks the 
 
 test("a niche and city lead to sourced matches, a persistent shortlist and an explicit audit choice", async ({
   page,
+  isMobile,
 }) => {
   const checkedAt = "2026-12-02T12:00:00Z";
   const prospectId = "00000000-1111-4111-a111-000000000001";
@@ -206,9 +207,14 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
       };
     },
   );
-  const fullMarket = [...rows, ...Array.from({length: 27}, (_, i) => ({
-    ...rows[2], id: "fixture:extra:" + i, name: "Market fixture " + (i + 1),
-  }))];
+  const fullMarket = [
+    ...rows,
+    ...Array.from({ length: 27 }, (_, i) => ({
+      ...rows[2],
+      id: "fixture:extra:" + i,
+      name: "Market fixture " + (i + 1),
+    })),
+  ];
   const saved = new Map<string, Opportunity & { prospectId: string | null }>();
   const posts: string[] = [];
   const errors: string[] = [];
@@ -229,8 +235,15 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
       });
     const ok = (data: unknown) => route.fulfill({ json: { data } });
     if (pathname === "/api/prospect-intelligence") return ok({});
-    if (pathname === "/api/workspace/discovery-cities")
-      return ok({ cities: ["Austin, TX"] });
+    if (pathname === "/api/workspace/discovery-cities") {
+      const params = new URL(route.request().url()).searchParams;
+      return ok({
+        cities:
+          params.get("country") === "PK"
+            ? ["Karachi"]
+            : ["Austin, TX", "Austin, MN"],
+      });
+    }
     if (pathname === "/api/workspace")
       return ok({
         workspace: { name: "Fixture agency", plan: "agency" },
@@ -246,11 +259,19 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
       return ok({
         saved: [...saved.values()],
         storageReady: true,
-        markets: [{
-          id: "existing-watch", industry: "Plumbing", city: "Austin, TX",
-          country: "US", radiusKm: 5, lastCheckedAt: checkedAt, nextCheckAt: checkedAt,
-          lastError: null, newCount: 0,
-        }],
+        markets: [
+          {
+            id: "existing-watch",
+            industry: "Plumbing",
+            city: "Austin, TX",
+            country: "US",
+            radiusKm: 5,
+            lastCheckedAt: checkedAt,
+            nextCheckAt: checkedAt,
+            lastError: null,
+            newCount: 0,
+          },
+        ],
         savedPage: 1,
         savedTotal: saved.size,
         wins: [],
@@ -262,6 +283,15 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
       posts.push(action);
       const input = route.request().postDataJSON();
       if (action === "discover") {
+        if (input.industry === "Dentists") {
+          expect(input).toEqual({
+            industry: "Dentists",
+            city: "Karachi",
+            country: "PK",
+            radiusKm: 15,
+          });
+          return ok({ results: [], provider: "openstreetmap", checkedAt });
+        }
         expect(input).toEqual({
           industry: "Plumbing",
           city: "Austin, TX",
@@ -309,38 +339,107 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
   );
   await expect(page.getByLabel("Business niche")).toHaveValue("Roofing");
   await expect(page.getByLabel("City", { exact: true })).toHaveValue("Dallas");
-  await expect(page.getByLabel("Country code")).toHaveValue("US");
+  const country = page.getByRole("combobox", { name: "Country", exact: true });
+  await expect(country).toHaveValue("US");
+  await expect(country.locator("option:checked")).toHaveText("United States");
   const radius = page.getByLabel("Search radius");
   await expect(radius).toHaveValue("15");
   await expect(page.getByLabel("Website", { exact: true })).toHaveCount(0);
   for (const label of ["Business niche", "City"]) {
     const input = page.getByLabel(label, { exact: true });
-    const iconGap = () => input.evaluate((field) => {
-      const icon = field.closest("label")?.querySelector("svg");
-      if (!icon) throw new Error("Expected a leading field icon");
-      const style = getComputedStyle(field);
-      const textStart = field.getBoundingClientRect().left
-        + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
-      return textStart - icon.getBoundingClientRect().right;
-    });
-    expect(await iconGap(), `${label} value must clear its icon`).toBeGreaterThanOrEqual(6);
+    const iconGap = () =>
+      input.evaluate((field) => {
+        const icon = field.closest("label")?.querySelector("svg");
+        if (!icon) throw new Error("Expected a leading field icon");
+        const style = getComputedStyle(field);
+        const textStart =
+          field.getBoundingClientRect().left +
+          parseFloat(style.borderLeftWidth) +
+          parseFloat(style.paddingLeft);
+        return textStart - icon.getBoundingClientRect().right;
+      });
+    expect(
+      await iconGap(),
+      `${label} value must clear its icon`,
+    ).toBeGreaterThanOrEqual(6);
     await input.clear();
     await expect(input).toHaveAttribute("placeholder", /\S/);
     await expect(input).toHaveValue("");
-    expect(await iconGap(), `${label} placeholder must clear its icon`).toBeGreaterThanOrEqual(6);
+    expect(
+      await iconGap(),
+      `${label} placeholder must clear its icon`,
+    ).toBeGreaterThanOrEqual(6);
   }
+  await country.selectOption({ label: "Pakistan" });
+  await button("Dentists").click();
+  await expect(page.getByLabel("Business niche")).toHaveValue("Dentists");
+  const city = page.getByRole("combobox", { name: "City", exact: true });
+  await expect(city).toBeFocused();
+  const karachi = page.getByRole("option", { name: "Karachi" });
+  if (isMobile) await karachi.tap();
+  else await karachi.click();
+  await expect(city).toHaveValue("Karachi");
+  await expect(
+    page.getByRole("listbox", { name: "Matching cities" }),
+  ).toHaveCount(0);
+  expect(posts).toEqual([]);
+  await button("Find businesses").click();
+  await expect(
+    page.getByRole("heading", { name: "No listings found for this search" }),
+  ).toBeVisible();
+  await button("Set search radius to 25 km").click();
+  await expect(radius).toHaveValue("25");
+  await expect(city).toHaveValue("Karachi");
+  expect(posts).toEqual(["discover"]);
+  await button("More options").click();
+  await page
+    .getByLabel("Service preset")
+    .selectOption({ label: "Roofing · mobile experience" });
+  await fits();
+  await button("More options").click();
+  await expect(button("Clear options")).toBeVisible();
+  await fits();
   await button("Market watches").click();
   await button("Use this market").click();
   await expect(radius).toHaveValue("5");
-  await page.getByLabel("Business niche").fill("Plumbing");
-  await page.getByLabel("City", { exact: true }).fill("Aus");
-  await expect(page.locator('#discovery-cities option[value="Austin, TX"]')).toHaveCount(1);
-  await page.getByLabel("City", { exact: true }).fill("Austin, TX");
+  await expect(country).toHaveValue("US");
+  await expect(button("Clear options")).toHaveCount(0);
+  await page.getByLabel("Business niche").fill("Plum");
+  await page.getByRole("option", { name: "Plumbing", exact: true }).click();
+  await city.fill("Aus");
+  await expect(page.getByRole("option", { name: "Austin, TX" })).toBeVisible();
+  await city.press("ArrowDown");
+  await city.press("Enter");
+  await expect(city).toHaveValue("Austin, TX");
+  expect(posts).toEqual(["discover"]);
   await radius.selectOption("25");
   await button("Find businesses").click();
   await expect(page.getByRole("article")).toHaveCount(30);
-  await expect(page.getByText(/30 businesses found within 25 km/)).toBeVisible();
+  await expect(
+    page.getByText(/30 businesses found within 25 km/),
+  ).toBeVisible();
   await expect(button("Watch this market")).toBeEnabled();
+  await expect(button("Website listed")).toContainText("28");
+  await page
+    .getByRole("searchbox", { name: "Filter results by name" })
+    .fill("JUNIPER");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(button("Website listed")).toContainText("1");
+  await page.getByText("Research filters", { exact: true }).click();
+  await fits();
+  const platform = page.getByRole("combobox", {
+    name: "Platform",
+    exact: true,
+  });
+  await platform.selectOption("WordPress");
+  await expect(
+    page.getByRole("heading", { name: "No matches for these filters" }),
+  ).toBeVisible();
+  await button("Show all 30 businesses").click();
+  await expect(page.getByRole("article")).toHaveCount(30);
+  await expect(platform).toHaveValue("");
+  await page.getByText("Research filters", { exact: true }).click();
+  expect(posts).toEqual(["discover", "discover"]);
   await fits();
   for (const row of rows) {
     const card = page
