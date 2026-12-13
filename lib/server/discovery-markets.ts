@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
+import {
+  DEFAULT_DISCOVERY_RADIUS_KM,
+  DISCOVERY_RADII_KM,
+  DISCOVERY_RESULT_LIMIT,
+} from "../discovery/limits";
 import type { DiscoveryHub, DiscoveryWin } from "../discovery/market-types";
 import { discoveryQuerySchema } from "../discovery/types";
 import { discover } from "./discovery";
@@ -16,6 +20,10 @@ const searchMarket = discoveryQuerySchema.pick({
   city: true,
   country: true,
   radiusKm: true,
+});
+// The watch RPC and scheduled jobs use the fixed numeric distances.
+const watchedMarket = searchMarket.extend({
+  radiusKm: z.literal(DISCOVERY_RADII_KM).default(DEFAULT_DISCOVERY_RADIUS_KM),
 });
 const listingId = z.string().min(1).max(320);
 const byId = z.object({ id: uuid });
@@ -64,7 +72,7 @@ function winWithCity(
     )
       ? location
       : null;
-  return { ...row, city, country: null, radiusKm: null };
+  return { ...row, city, country: null };
 }
 
 export async function discoveryHub(
@@ -121,7 +129,7 @@ export async function discoveryHub(
     industry: String(r.industry),
     city: String(r.city),
     country: String(r.country),
-    radiusKm: searchMarket.shape.radiusKm.parse(r.radius_km),
+    radiusKm: watchedMarket.shape.radiusKm.parse(r.radius_km),
     lastCheckedAt: r.last_checked_at,
     nextCheckAt: r.next_check_at,
     lastError: r.last_error,
@@ -224,7 +232,7 @@ function storageSnapshot(wid: string, opportunity: z.infer<typeof signedItem>) {
 }
 
 export async function watchMarket(w: Workspace, raw: unknown) {
-  const input = searchMarket
+  const input = watchedMarket
     .extend({
       baseline: z.array(signedItem).max(DISCOVERY_RESULT_LIMIT).default([]),
     })
@@ -334,7 +342,7 @@ const claim = z.object({
   id: uuid,
   wid: uuid,
   ticket: uuid,
-  ...searchMarket.shape,
+  ...watchedMarket.shape,
 });
 
 export async function refreshDiscoveryMarkets() {

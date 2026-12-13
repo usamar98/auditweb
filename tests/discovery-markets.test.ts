@@ -58,6 +58,19 @@ test("evidence signatures bind the observed content to its workspace", () => {
       verifiedOpportunity("one", earlier, oldProof).market,
       earlier.market,
     );
+    const cityOnly = {
+      ...earlier,
+      market: { ...earlier.market, radiusKm: null },
+    };
+    const cityProof = issueOpportunity("one", cityOnly).saveToken!;
+    assert.deepEqual(
+      verifiedOpportunity("one", cityOnly, cityProof).market,
+      cityOnly.market,
+    );
+    assert.throws(
+      () => verifiedOpportunity("one", earlier, cityProof),
+      /Refresh/,
+    );
     assert.throws(
       () =>
         verifiedOpportunity(
@@ -128,8 +141,23 @@ test("shortlist limits, saved market baselines, lease retries and tenant access"
         "select save_discovery_opportunity($1,$2)",
         [wid, JSON.stringify(o)],
       );
-    const first = listing("1");
+    const first = {
+      ...listing("1"),
+      market: {
+        industry: "Plumbing",
+        city: "Austin",
+        country: "US",
+        radiusKm: null,
+      },
+    };
     assert.deepEqual(await save(first), { id: first.id, prospectId: null });
+    assert.deepEqual(
+      await field(
+        "select opportunity->'market' from discovery_saved where workspace_id=$1 and listing_id=$2",
+        [wid, first.id],
+      ),
+      first.market,
+    );
     assert.deepEqual(await save(first), { id: first.id, prospectId: null });
     const web = await save(listing("2", "https://shop.example/"));
     assert.ok(web.prospectId);

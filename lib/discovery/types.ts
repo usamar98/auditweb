@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { DEFAULT_DISCOVERY_RADIUS_KM, DISCOVERY_RADII_KM } from "./limits";
 
-const radius = z.literal(DISCOVERY_RADII_KM);
+// Explicit null searches the selected city. Older clients omit the radius.
+const radius = z.literal(DISCOVERY_RADII_KM).nullable();
 
 export const discoveryQuerySchema = z.object({
   industry: z.string().trim().min(1, "Choose a niche.").max(80),

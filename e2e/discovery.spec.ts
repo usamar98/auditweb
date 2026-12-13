@@ -296,7 +296,7 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
           industry: "Plumbing",
           city: "Austin, TX",
           country: "US",
-          radiusKm: 25,
+          radiusKm: posts.length === 2 ? 25 : null,
         });
         return ok({
           results: fullMarket,
@@ -440,6 +440,21 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
   await expect(platform).toHaveValue("");
   await page.getByText("Research filters", { exact: true }).click();
   expect(posts).toEqual(["discover", "discover"]);
+  await button("Edit search").click();
+  await radius.selectOption({ label: "No radius" });
+  await expect(page.getByText(/Search across the selected city/)).toBeVisible();
+  expect(posts).toEqual(["discover", "discover"]);
+  await button("Find businesses").click();
+  await expect(
+    page.getByText(/30 businesses found in the selected city/),
+  ).toBeVisible();
+  await expect(button("Watch this market")).toHaveCount(0);
+  await expect(
+    page.getByText(/Choose a distance to enable weekly watches/),
+  ).toBeVisible();
+  await expect(page.getByText(/within .* km/)).toHaveCount(0);
+  await expect(page.getByRole("article")).toHaveCount(30);
+  expect(posts).toEqual(["discover", "discover", "discover"]);
   await fits();
   for (const row of rows) {
     const card = page

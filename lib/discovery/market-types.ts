@@ -5,7 +5,7 @@ export interface DiscoveryMarket {
   industry: string;
   city: string;
   country: string;
-  radiusKm: DiscoveryQuery["radiusKm"];
+  radiusKm: NonNullable<DiscoveryQuery["radiusKm"]>;
   lastCheckedAt: string | null;
   nextCheckAt: string;
   lastError: string | null;
@@ -20,7 +20,7 @@ export interface DiscoveryWin {
   location: string | null;
   city: string | null;
   country: string | null;
-  radiusKm: DiscoveryQuery["radiusKm"] | null;
+  radiusKm?: DiscoveryQuery["radiusKm"];
 }
 
 export interface DiscoveryHub {

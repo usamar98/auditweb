@@ -1,5 +1,41 @@
+import type { DiscoveryQuery, Opportunity } from "../discovery/types";
+
 export type Coordinates = { latitude: number; longitude: number };
-import type { Opportunity } from "../discovery/types";
+export type CityCenter = Coordinates & {
+  cityName?: string;
+  namesakes?: Coordinates[];
+};
+
+const fold = (name: string) =>
+  name.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+
+export function listingCityName(input: DiscoveryQuery, center?: CityCenter) {
+  const name = center?.cityName || input.city.split(",")[0].trim();
+  return input.country === "US" && /^(new york city|nyc)$/i.test(name)
+    ? "New York"
+    : name;
+}
+
+// Name-based directories may return another city with the same name in the
+// same country. Distinguish those cities without imposing a kilometre limit.
+export function matchesCity(
+  input: DiscoveryQuery,
+  center: CityCenter | undefined,
+  locality: string | undefined | null,
+  point?: Coordinates,
+) {
+  if (typeof locality !== "string") return false;
+  const expected = listingCityName(input, center);
+  if (
+    fold(locality) !== fold(expected) &&
+    !(center?.cityName && fold(locality) === fold(center.cityName))
+  )
+    return false;
+  if (!center?.namesakes?.length) return true;
+  if (!point) return false;
+  const distance = distanceKm(center, point);
+  return !center.namesakes.some((other) => distanceKm(other, point) < distance);
+}
 
 // Sources sometimes publish multiple IDs for the same named establishment
 // at the same street address. Keep separate branches at different addresses.

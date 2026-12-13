@@ -10,6 +10,7 @@ import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
 import {
   collectBusinesses,
   distanceKm,
+  matchesCity,
   pointAtDistance,
   type Coordinates,
 } from "./discovery-geo";
@@ -94,7 +95,11 @@ export function overtureListing(
   release: string,
 ) {
   const distance = distanceKm(city, { longitude, latitude });
-  if (!Number.isFinite(distance) || distance > input.radiusKm) return null;
+  if (
+    !Number.isFinite(distance) ||
+    (input.radiusKm !== null && distance > input.radiusKm)
+  )
+    return null;
   const name = p["@name"] || json<{ primary?: string }>(p.names, {}).primary;
   if (
     typeof name !== "string" ||
@@ -118,6 +123,12 @@ export function overtureListing(
     }[]
   >(p.addresses, []);
   if (address?.country && address.country.toUpperCase() !== input.country)
+    return null;
+  if (
+    input.radiusKm === null &&
+    (!address?.country ||
+      !matchesCity(input, city, address.locality, { longitude, latitude }))
+  )
     return null;
   const sourceUrl = `https://explore.overturemaps.org/?layers=place&feature=places.place.${p.id}#17/${latitude.toFixed(5)}/${longitude.toFixed(5)}`;
   const category =
@@ -162,7 +173,7 @@ function tileAt({ longitude, latitude }: Coordinates) {
   ] as const;
 }
 
-export function discoveryTiles(center: Coordinates, radiusKm: number) {
+export function discoveryTiles(center: Coordinates, radiusKm: number | null) {
   const [cx, cy] = tileAt(center);
   const unique = new Map<string, readonly [number, number]>();
   function add(x: number, y: number) {
@@ -173,6 +184,16 @@ export function discoveryTiles(center: Coordinates, radiusKm: number) {
   // The first batch includes both central and outlying neighbourhoods even
   // when densely populated central tiles could fill the entire result set.
   add(cx, cy);
+  if (radiusKm === null) {
+    // Sample progressively wider neighbourhoods within the same tile budget.
+    // The listing's city and country determine eligibility, not its distance.
+    for (const step of [1, 2, 4, 8, 16, 32, 64]) {
+      for (const dx of [-step, 0, step])
+        for (const dy of [-step, 0, step])
+          if (dx || dy) add(cx + dx, cy + dy);
+    }
+    return [...unique.values()];
+  }
   for (const bearing of [60, 240]) {
     const [x, y] = tileAt(pointAtDistance(center, radiusKm * 0.7, bearing));
     add(x, y);

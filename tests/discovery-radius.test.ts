@@ -7,7 +7,7 @@ import {
 import { DISCOVERY_RESULT_LIMIT } from "../lib/discovery/limits";
 import { searchDirectory, searchOpenSources } from "../lib/server/discovery";
 import { distanceKm, pointAtDistance } from "../lib/server/discovery-geo";
-import { searchOpenMap } from "../lib/server/discovery-open-map";
+import { resolveCity, searchOpenMap } from "../lib/server/discovery-open-map";
 import {
   discoveryTiles,
   overtureListing,
@@ -17,6 +17,7 @@ const checkedAt = "2026-12-01T00:00:00.000Z";
 const center = { latitude: 30.26, longitude: -97.74, label: "Austin, TX, US" };
 const market = { industry: "Roofing", city: "Austin, TX", country: "US" };
 const query = discoveryQuerySchema.parse({ ...market, radiusKm: 5 });
+const cityQuery = discoveryQuerySchema.parse({ ...market, radiusKm: null });
 const place = {
   id: "123abc45-example",
   "@name": "Roofing Co",
@@ -27,6 +28,8 @@ const place = {
 
 test("search radius validates presets while legacy signed market snapshots keep their shape", () => {
   assert.equal(discoveryQuerySchema.parse(market).radiusKm, 15);
+  assert.equal(cityQuery.radiusKm, null);
+  assert.throws(() => discoveryQuerySchema.parse({ ...market, radiusKm: 0 }));
   assert.throws(() => discoveryQuerySchema.parse({ ...market, radiusKm: 2 }));
   const row = overtureListing(
     place,
@@ -40,10 +43,116 @@ test("search radius validates presets while legacy signed market snapshots keep 
   assert.ok(row);
   const saved = opportunitySchema.parse({ ...row, market });
   assert.deepEqual(saved.market, market);
+  assert.deepEqual(
+    opportunitySchema.parse({ ...row, market: cityQuery }).market,
+    cityQuery,
+  );
   assert.equal(
     discoveryQuerySchema.parse({ ...market, radiusKm: 50 }).radiusKm,
     50,
   );
+});
+
+test("no radius samples Overture places by locality and country without a distance cutoff", async () => {
+  const selected = await resolveCity(cityQuery);
+  const far = pointAtDistance(selected, 65, 90);
+  const namesake = await resolveCity({ city: "Austin, MN", country: "US" });
+  const listing = (locality: string, country: string, point = far) =>
+    overtureListing(
+      { ...place, addresses: JSON.stringify([{ locality, country }]) },
+      cityQuery,
+      selected,
+      checkedAt,
+      point.longitude,
+      point.latitude,
+      "2026-11-18.0",
+    );
+  assert.ok(listing("Austin", "US")!.distanceKm! > 50);
+  assert.equal(listing("Austin", "US", namesake), null);
+  assert.equal(listing("Round Rock", "US", selected), null);
+  assert.equal(listing("Austin", "CA"), null);
+  assert.equal(listing("", "US"), null);
+  const tiles = discoveryTiles(selected, null);
+  assert.ok(tiles.length > 9 && tiles.length <= 59);
+});
+
+test("no radius uses the mapped city area for every OpenStreetMap category", async (t) => {
+  const far = pointAtDistance(center, 65, 90);
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: RequestInfo | URL, init: RequestInit) => {
+      const q = (init.body as URLSearchParams).get("data")!;
+      assert.ok(q.includes("is_in(30.26,-97.74)"));
+      assert.ok(q.includes('["name"="Austin"]'));
+      assert.ok(!q.includes("around:"));
+      assert.equal(q.match(/\(area\.market\)/g)?.length, 2);
+      return Response.json({
+        elements: [
+          {
+            type: "node",
+            id: 1,
+            tags: { name: "City HVAC" },
+            lat: far.latitude,
+            lon: far.longitude,
+          },
+        ],
+      });
+    },
+  );
+  const rows = await searchOpenMap(
+    { ...cityQuery, industry: "HVAC" },
+    center,
+    checkedAt,
+  );
+  assert.equal(rows.length, 1);
+  assert.ok(rows[0].distanceKm! > 50);
+});
+
+test("no radius omits licensed coordinate targeting and checks the returned city", async (t) => {
+  const selected = await resolveCity(cityQuery);
+  const far = pointAtDistance(selected, 65, 90);
+  const namesake = await resolveCity({ city: "Austin, MN", country: "US" });
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: RequestInfo | URL, init: RequestInit) => {
+      const [task] = JSON.parse(String(init.body));
+      assert.equal("location_coordinate" in task, false);
+      assert.deepEqual(task.filters, [
+        ["address_info.country_code", "=", "US"],
+        "and",
+        ["address_info.city", "=", "Austin"],
+        "and",
+        ["rating.value", ">=", 4],
+      ]);
+      const address_info = { city: "Austin", country_code: "US" };
+      const item = { title: "Roofers", place_id: "city", address_info, ...far };
+      const items = [
+        item,
+        { ...item, place_id: "other-state", ...namesake },
+        {
+          ...item,
+          place_id: "other-town",
+          address_info: { ...address_info, city: "Round Rock" },
+        },
+        { ...item, place_id: "unknown", address_info: null },
+      ];
+      return Response.json({
+        tasks: [{ status_code: 20000, result: [{ items }] }],
+      });
+    },
+  );
+  const rows = await searchDirectory(
+    { ...cityQuery, minRating: 4 },
+    selected,
+    checkedAt,
+  );
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ["dataforseo:city"],
+  );
+  assert.ok(rows[0].distanceKm! > 50);
 });
 
 test("Overture filters exact distances and samples the selected radius, including near the antimeridian", () => {

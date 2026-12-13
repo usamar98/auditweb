@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { DiscoveryQuery, Opportunity } from "../discovery/types";
 import { HttpError } from "./http";
 import { listingOpportunity } from "./discovery-evidence";
-import { collectBusinesses, distanceKm, type Coordinates } from "./discovery-geo";
+import { collectBusinesses, distanceKm, listingCityName, type CityCenter } from "./discovery-geo";
 import { cityLocalName } from "./discovery-city-options";
 import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
 
@@ -137,7 +137,7 @@ export function lookupCategory(value: string) {
   };
 }
 
-export type DiscoveryCity = Coordinates & { label: string };
+export type DiscoveryCity = CityCenter & { label: string };
 
 export class CityNotFound extends HttpError {
   constructor() {
@@ -162,20 +162,32 @@ export async function resolveCity(
       ? aliases[requested]
       : requested;
   const { default: cities } = await import("all-the-cities");
-  const matches = cities.filter(
+  const candidates = cities.filter(
     (c) =>
       c.country === input.country &&
-      ((fold(cityLocalName(c)) === city && (!region || fold(c.adminCode) === region)) ||
+      (fold(cityLocalName(c)) === city ||
         (lastComma >= 0 && fold(c.name) === term)),
   );
+  const matches = candidates.filter(
+    (c) => !region || fold(c.adminCode) === region || fold(c.name) === term,
+  );
   if (!matches.length && options.requireUnique && requested.includes(","))
-    throw new HttpError(422, "Enter the city and region, and choose the country separately.");
+    throw new HttpError(
+      422,
+      "Enter the city and region, and choose the country separately.",
+    );
   if (options.requireUnique && matches.length > 1) {
-    const alternatives = [...new Set(matches.map(m => [m.name, m.adminCode].filter(Boolean).join(", ")))];
+    const alternatives = [
+      ...new Set(
+        matches.map((m) => [m.name, m.adminCode].filter(Boolean).join(", ")),
+      ),
+    ];
     throw new HttpError(
       422,
       alternatives.length > 1
-        ? "Several cities match. Enter the city with its region, for example " + alternatives.slice(0, 6).join(" or ") + "."
+        ? "Several cities match. Enter the city with its region, for example " +
+            alternatives.slice(0, 6).join(" or ") +
+            "."
         : "Several places match even within this region. Choose a nearby city with a unique name.",
     );
   }
@@ -185,12 +197,25 @@ export async function resolveCity(
   const cityName = cityLocalName(best);
   const label = [
     cityName,
-    (input.country === "US" || (options.requireUnique && region && fold(best.adminCode) === region)) && best.adminCode,
+    (input.country === "US" ||
+      (options.requireUnique && region && fold(best.adminCode) === region)) &&
+      best.adminCode,
     best.country,
   ]
     .filter(Boolean)
     .join(", ");
-  return { longitude, latitude, label, cityName };
+  const center = { longitude, latitude, label, cityName };
+  if (input.radiusKm !== null) return center;
+  const namesakes = candidates
+    .filter((c) => c !== best)
+    .map(
+      ({
+        loc: {
+          coordinates: [longitude, latitude],
+        },
+      }) => ({ longitude, latitude }),
+    );
+  return { ...center, namesakes };
 }
 
 const elementSchema = z.object({
@@ -261,11 +286,23 @@ export async function searchOpenMap(
   city: DiscoveryCity,
   checkedAt: string,
 ) {
-  const around = `(around:${input.radiusKm * 1000},${city.latitude},${city.longitude})`;
+  // Resolve an administrative area containing the selected GeoNames point.
+  // Never send an unscoped global category query if the city has no boundary.
+  let area = "";
+  let scope: string;
+  if (input.radiusKm === null) {
+    const name = JSON.stringify(listingCityName(input, city));
+    const boundary =
+      'area.containing["boundary"="administrative"]["admin_level"~"^(5|6|7|8|9|10)$"]';
+    area = `is_in(${city.latitude},${city.longitude})->.containing;(${boundary}["name"=${name}];${boundary}["name:en"=${name}];)->.market;`;
+    scope = "(area.market)";
+  } else {
+    scope = `(around:${input.radiusKm * 1000},${city.latitude},${city.longitude})`;
+  }
   const sets = lookupCategory(input.industry).tags.map(
-    ([key, value]) => `nwr["${key}"="${value}"]["name"]${around};`,
+    ([key, value]) => `nwr["${key}"="${value}"]["name"]${scope};`,
   );
-  const query = `[out:json][timeout:6][maxsize:33554432];(${sets.join("")});out body center ${DISCOVERY_RESULT_LIMIT * 2};`;
+  const query = `[out:json][timeout:6][maxsize:33554432];${area}(${sets.join("")});out body center ${DISCOVERY_RESULT_LIMIT * 2};`;
   const endpoint =
     process.env.DISCOVERY_OVERPASS_URL ||
     "https://overpass.private.coffee/api/interpreter";
@@ -302,7 +339,7 @@ export async function searchOpenMap(
       latitude: point.lat,
       longitude: point.lon,
     });
-    if (distance > input.radiusKm) return [];
+    if (input.radiusKm !== null && distance > input.radiusKm) return [];
     const row = osmListing(item, input, city.label, checkedAt);
     return row ? [{ ...row, distanceKm: distance }] : [];
   });

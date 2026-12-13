@@ -23,7 +23,9 @@ import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
 import {
   collectBusinesses,
   distanceKm,
-  type Coordinates,
+  listingCityName,
+  matchesCity,
+  type CityCenter,
 } from "./discovery-geo";
 
 const listing = z.object({
@@ -31,6 +33,12 @@ const listing = z.object({
   url: z.string().nullish(),
   category: z.string().nullish(),
   address: z.string().nullish(),
+  address_info: z
+    .object({
+      city: z.string().nullish(),
+      country_code: z.string().nullish(),
+    })
+    .nullish(),
   place_id: z.string().nullish(),
   cid: z.string().nullish(),
   latitude: z.number().min(-90).max(90).nullish(),
@@ -47,21 +55,25 @@ export function directoryListing(
   item: unknown,
   input: DiscoveryQuery,
   checkedAt: string,
-  center?: Coordinates,
+  center?: CityCenter,
 ) {
   const parsed = listing.safeParse(item);
   if (!parsed.success) return null;
   const v = parsed.data;
   if (!v.place_id && !v.cid) return null;
-  let distance: number | undefined;
-  if (center) {
-    if (v.latitude == null || v.longitude == null) return null;
-    distance = distanceKm(center, {
-      latitude: v.latitude,
-      longitude: v.longitude,
-    });
-    if (distance > input.radiusKm) return null;
-  }
+  const point =
+    v.latitude != null && v.longitude != null
+      ? { latitude: v.latitude, longitude: v.longitude }
+      : undefined;
+  const distance = center && point ? distanceKm(center, point) : undefined;
+  if (input.radiusKm === null) {
+    if (
+      v.address_info?.country_code?.toUpperCase() !== input.country ||
+      !matchesCity(input, center, v.address_info.city, point)
+    )
+      return null;
+  } else if (center && (distance === undefined || distance > input.radiusKm))
+    return null;
   const sourceUrl = v.place_id
     ? "https://www.google.com/maps/search/?" +
       new URLSearchParams({
@@ -91,12 +103,18 @@ export function directoryListing(
 
 export async function searchDirectory(
   input: DiscoveryQuery,
-  center: Coordinates,
+  center: CityCenter,
   checkedAt: string,
 ) {
   const filters: unknown[] = [
     ["address_info.country_code", "=", input.country],
   ];
+  if (input.radiusKm === null)
+    filters.push("and", [
+      "address_info.city",
+      "=",
+      listingCityName(input, center),
+    ]);
   if (input.minRating)
     filters.push("and", ["rating.value", ">=", input.minRating]);
   const credentials =
@@ -114,11 +132,10 @@ export async function searchDirectory(
           categories: [lookupCategory(input.industry).directory],
           filters,
           limit: DISCOVERY_RESULT_LIMIT,
-          location_coordinate: [
-            center.latitude,
-            center.longitude,
-            input.radiusKm,
-          ].join(","),
+          location_coordinate:
+            input.radiusKm === null
+              ? undefined
+              : [center.latitude, center.longitude, input.radiusKm].join(","),
         },
       ]),
       signal: AbortSignal.timeout(20000),
@@ -272,7 +289,9 @@ export async function discover(
     radiusKm: input.radiusKm,
   };
   const coverage =
-    `Up to ${DISCOVERY_RESULT_LIMIT} matches within ${input.radiusKm} km of the city centre. ` +
+    (input.radiusKm === null
+      ? `Up to ${DISCOVERY_RESULT_LIMIT} city matches without a distance limit. `
+      : `Up to ${DISCOVERY_RESULT_LIMIT} matches within ${input.radiusKm} km of the city centre. `) +
     (provider === "overture"
       ? "Public listings are sampled across the area."
       : provider === "openstreetmap"

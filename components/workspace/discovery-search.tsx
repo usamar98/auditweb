@@ -144,7 +144,10 @@ export function DiscoverySearch({
                             industry: win.industry || industry,
                             country: win.country || country,
                             city: win.city || city,
-                            radiusKm: win.radiusKm ?? radiusKm,
+                            radiusKm:
+                              win.radiusKm === undefined
+                                ? radiusKm
+                                : win.radiusKm,
                             region: "",
                             preset: "",
                           }
@@ -221,14 +224,19 @@ export function DiscoverySearch({
           />
           <Field label="Search radius">
             <select
-              value={radiusKm}
+              value={radiusKm ?? "none"}
               onChange={(event) => {
+                if (event.target.value === "none") {
+                  update({ radiusKm: null });
+                  return;
+                }
                 const km = DISCOVERY_RADII_KM.find(
                   (value) => value === Number(event.target.value),
                 );
                 if (km) update({ radiusKm: km });
               }}
             >
+              <option value="none">No radius</option>
               {DISCOVERY_RADII_KM.map((km) => (
                 <option key={km} value={km}>
                   {km} km
@@ -249,6 +257,8 @@ export function DiscoverySearch({
           </button>
         </div>
         <p className="wk-note">
+          {radiusKm === null &&
+            "Search across the selected city without a distance limit. "}
           Up to {DISCOVERY_RESULT_LIMIT} businesses per search. No audit credits
           used.
           {data.workspace.plan === "free" &&

@@ -301,8 +301,11 @@ export function Discover() {
       ? matching
       : matching.filter((item) => item.websiteStatus === filter);
   const activeFilters = researchFields.filter(([key]) => researchFilters[key]);
+  const currentRadius = result?.search.radiusKm;
   const nextRadius =
-    result && DISCOVERY_RADII_KM.find((km) => km > result.search.radiusKm);
+    currentRadius != null
+      ? DISCOVERY_RADII_KM.find((km) => km > currentRadius)
+      : undefined;
   return (
     <>
       <Heading
@@ -366,7 +369,9 @@ export function Discover() {
               <div className="dc-results-toolbar">
                 <p role="status">
                   {rows.length} {rows.length === 1 ? "business" : "businesses"}{" "}
-                  found within {result.search.radiusKm} km
+                  {result.search.radiusKm === null
+                    ? "found in the selected city · No radius"
+                    : "found within " + result.search.radiusKm + " km"}
                   {result.response.marketLabel &&
                     " · " + result.response.marketLabel}{" "}
                   · Checked {dateLabel(result.response.checkedAt)}
@@ -378,7 +383,11 @@ export function Discover() {
                 </p>
                 {stored?.storageReady &&
                   data.workspace.plan !== "free" &&
-                  (watch ? (
+                  (result.search.radiusKm === null ? (
+                    <small className="wk-note">
+                      Choose a distance to enable weekly watches.
+                    </small>
+                  ) : watch ? (
                     <button
                       className="wk-secondary"
                       onClick={() => setSection("Market watches")}
@@ -411,7 +420,7 @@ export function Discover() {
                     </div>
                   ))}
               </div>
-              {watchTask.feedback}
+              {result.search.radiusKm !== null && watchTask.feedback}
               {rows.length > 0 && (
                 <>
                   <div
