@@ -36,6 +36,7 @@ export interface Prospect {
   contact?: string;
   score?: number | null;
   analyzed_at?: string;
+  follow_up_at?: string | null;
   updated_at?: string;
   created_at: string;
   business_id?: string;
@@ -94,7 +95,8 @@ export interface Redesign {
 }
 export interface Proposal {
   id: string;
-  audit_id: string;
+  audit_id: string | null;
+  redesign_id?: string | null;
   prospect_id?: string;
   title: string;
   status: string;
@@ -160,6 +162,7 @@ export interface State {
   billing: BillingAccess;
   metrics: Record<string, number>;
   prospects: Prospect[];
+  dueFollowUps?: {id:string;name:string;status:string;follow_up_at:string}[];
   audits: Audit[];
   proposals: Proposal[];
   redesigns: Redesign[];

@@ -9,6 +9,7 @@ JSON endpoints return `{ "data": ... }` on success and `{ "error": "message" }` 
 | GET /api/workspace?page=1 | Workspace profile, usage, measured dashboard totals and lists of up to 100 records |
 | GET /api/workspace/audits/{id} | Raw and normalized findings, score, associated prospect and signed screenshot |
 | GET /api/workspace/redesigns/{id} | Saved concept, prospect, signed original screenshot |
+| GET /api/workspace/quick-pitches | Pending requests for the workspace. Add `?request={id}` to check a specific request and get its proposal ID when ready. |
 | GET /api/workspace/proposals/{id} | Proposal, ordered sections, branding, evidence and eligible engagement events |
 | GET /api/workspace/proposals/{id}/pdf | Authenticated paid-plan PDF download |
 | GET /api/workspace/export | CSV of user-imported prospects, with spreadsheet formula escaping |
@@ -31,6 +32,8 @@ POST to `/api/workspace/{action}`. The verified session determines the workspace
 | ad-evidence | prospectId, sourceUrl, evidence, confirmed. Records the dated observation and updates the current report for confirmed activity |
 | advertising-review | prospectId and adCopy. Compares supplied terms with the latest completed audit’s title, description and headings and saves the observation. |
 | redesign | auditId and optional structured content overrides |
+| quick-pitch | Unique id (UUID), prospectId or signed opportunity, website (URL or null), options (template, price, timeline, currency), maxCredits (0 or 1). Creates private drafts only. |
+| retry-pitch | id of a pending pitch request. Reuses the approved audit and terms. |
 | proposal | auditId and optional redesignId |
 | proposal-update | id and optional title, sections, price, timeline and ROI assumptions |
 | duplicate / publish / revoke | id. Publication rotates the token and returns the full share URL |
@@ -69,7 +72,7 @@ Configure STRIPE_PRICE_LIFETIME with a USD $199 one-time price and STRIPE_PRICE_
 
 Discover opens to a niche and city search. `POST /api/workspace/discover` returns sourced opportunities with the listing URL, date checked and observed web presence. A numeric radius measures distance from the city centre and can include neighbouring towns. With `"radiusKm": null`, Discover uses the selected city's mapped administrative area or the locality in the listing's address. Coverage is sampled. Weekly watches require a numeric radius. Open-data searches use Overture Places and OpenStreetMap. The free workspace includes three searches per month, each with up to 30 businesses depending on local coverage. City suggestions use bundled GeoNames data. Paid workspaces can use licensed DataForSEO Business Listings when configured. A website audit requires its own explicit action.
 
-`GET /api/workspace/discovery-hub` reads the shortlist, won clients and watched markets. Save or remove a result using `save-opportunity` or `unsave-opportunity`. `similar-opportunities` uses a won prospect as a search seed. `watch-market` and `unwatch-market` manage weekly checks. Review links and incoming owner submissions are managed under `/api/workspace/review-intake`. User-entered records remain accessible through manual entry and CSV import.
+`GET /api/workspace/discovery-hub` reads the shortlist, won clients and watched markets. Signed search results can include public contact observations. The hub loads saved contacts by prospect ID. Save or remove a result using `save-opportunity` or `unsave-opportunity`. `similar-opportunities` uses a won prospect as a search seed. `watch-market` and `unwatch-market` manage weekly checks. Review links and incoming owner submissions are managed under `/api/workspace/review-intake`. User-entered records remain accessible through manual entry and CSV import.
 
 For a statewide advertiser search, send `{"niche":"roofing","city":"Texas","country":"US","locationKind":"state"}` to `POST /api/workspace/ad-opportunities/search`. The response includes the canonical `location`, resolved `locationKind`, `searchedAt`, per-platform `sources` and up to 12 businesses in `results`. A typed name that resolves to both a city and a state, such as New York, returns HTTP 422 in `auto` mode. Resubmit the selected suggestion's value and kind. Location validation happens before the monthly allowance is used.
 

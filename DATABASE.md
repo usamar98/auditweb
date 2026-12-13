@@ -45,6 +45,7 @@ npx supabase@3.5.0 migration list --remote
 | [20261203100100_prospect_research.sql](supabase/migrations/20261203100100_prospect_research.sql) | Contact provenance and suppression, competitor reports, prospect research and reminders |
 | [20261203100200_studio_proposals.sql](supabase/migrations/20261203100200_studio_proposals.sql) | Concept sharing, service templates, reviewed offers and version-specific acceptance |
 | [20261203100300_agency_packages.sql](supabase/migrations/20261203100300_agency_packages.sql) | Bulk package and contact jobs, plan allowances and private video storage |
+| [20261213183345_quick_pitches.sql](supabase/migrations/20261213183345_quick_pitches.sql) | Saving sourced contacts, durable pitch requests and proposals for businesses without a website |
 
 The timestamped files are the migration source of truth. The project configuration disables seeding. The base migration installs the plan catalog, and public demo businesses stay in application code. [CLI configuration](supabase/config.toml) · [Seed file](supabase/seed.sql)
 
@@ -53,10 +54,10 @@ The timestamped files are the migration source of truth. The project configurati
 1. In a **fresh, dedicated** hosted project, open **SQL Editor → New query**. Open the [SQL installer](supabase/install-fresh.sql) as raw text and paste the entire file, including its outer `begin;` and `commit;`.
 2. Run the complete file once. The installer checks for managed Supabase prerequisites, existing application relations, a preexisting `private` schema, Auth users, the PitchAudit bucket and existing CLI migration history. All migration bodies run in one transaction. If it fails, inspect the first error and use the existing-project process if the target already contains application objects.
 3. Run the [verification query](#verify-the-installation). Record the project reference and the exact repository revision used to install it.
-4. Before **any subsequent CLI migration push**, align the CLI history. SQL Editor executes the SQL directly and leaves the versions unrecorded. After a successful full install from this revision, log in and link as above. Run `migration list --remote` and mark only the installed versions missing from the remote column. If all fifteen are absent, run the following commands. [Supabase migration history and repair](https://supabase.com/docs/reference/cli/supabase-migration-repair)
+4. Before **any subsequent CLI migration push**, align the CLI history. SQL Editor executes the SQL directly and leaves the versions unrecorded. After a successful full install from this revision, log in and link as above. Run `migration list --remote` and mark only the installed versions missing from the remote column. If all sixteen are absent, run the following commands. [Supabase migration history and repair](https://supabase.com/docs/reference/cli/supabase-migration-repair)
 
 ```sh
-npx supabase@3.5.0 migration repair 20261201150035 20261201151852 20261201153141 20261201153944 20261201193117 20261202112710 20261202112754 20261202123849 20261202150000 20261202150010 20261202150020 20261203100000 20261203100100 20261203100200 20261203100300 --status applied --remote
+npx supabase@3.5.0 migration repair 20261201150035 20261201151852 20261201153141 20261201153944 20261201193117 20261202112710 20261202112754 20261202123849 20261202150000 20261202150010 20261202150020 20261203100000 20261203100100 20261203100200 20261203100300 20261213183345 --status applied --remote
 npx supabase@3.5.0 migration list --remote
 npx supabase@3.5.0 db push --remote --dry-run
 ```
@@ -64,6 +65,8 @@ npx supabase@3.5.0 db push --remote --dry-run
 The repair records version numbers only. The dry run should have nothing pending for this revision. Leave the generated installer outside `supabase/migrations` so future pushes apply each source file once.
 
 ## Existing projects
+
+**Quick pitches** use the existing project. Apply [20261213183345_quick_pitches.sql](supabase/migrations/20261213183345_quick_pitches.sql) once after the agency packages migration or the client acquisition upgrade below. The migration adds a service-only request table and supports new-site proposals and their private outreach drafts without an audit. Keep the existing audit worker and package recovery schedule enabled. The fresh installer already includes this migration.
 
 **For an existing project with Discover through `20261202123849`**, run the full [client acquisition upgrade](supabase/upgrade-client-acquisition.sql) once in SQL Editor. It installs the three proposal-delivery prerequisites before the four acquisition migrations and preserves existing delivery records. If an earlier copy failed with `42P01` on `public.proposal_email_requests`, open a new query and run this updated file from `begin;` through `commit;`. A failed whole-file transaction rolls back. For CLI-managed installations, apply the pending individual migrations in timestamp order. [Release and rollback guide](ACQUISITION-RELEASE.md)
 
@@ -109,6 +112,10 @@ with checks(name, ok) as (
     )),
     ('Lifetime billing', to_regprocedure('public.billing_state(uuid)') is not null
       and to_regprocedure('public.fulfill_lifetime(uuid,text,text,bigint,integer)') is not null),
+    ('Quick pitches', to_regclass('public.quick_pitches') is not null
+      and to_regprocedure('public.save_discovery_lead(uuid,jsonb,jsonb)') is not null
+      and to_regprocedure('public.start_quick_pitch(uuid,uuid,uuid,text,jsonb,integer)') is not null
+      and to_regprocedure('public.finish_quick_pitch(uuid,uuid,jsonb,jsonb,jsonb,text)') is not null),
     ('Protected checkout', has_function_privilege('service_role',
       to_regprocedure('public.reserve_offer_checkout(uuid,text,text)'), 'EXECUTE')
       and not has_function_privilege('authenticated',
@@ -130,12 +137,14 @@ Each Auth user owns one workspace. Creating an Auth user creates their profile, 
 | Plans and payments | plans, subscriptions, payments, credit_balances, credit_transactions, webhook_events |
 | Prospect pipeline | businesses, prospects, prospect_notes, business_evidence, activity_logs |
 | Website intelligence | website_audits, audit_findings, technology_detections, advertisement_signals, opportunity_scores |
-| Packages and proposals | redesign_projects, redesign_versions, proposals, proposal_sections, proposal_share_links, proposal_events, outreach_drafts |
+| Packages and proposals | quick_pitches, redesign_projects, redesign_versions, proposals, proposal_sections, proposal_share_links, proposal_events, outreach_drafts |
 | Operations | background_jobs, monitoring_targets, monitoring_events, api_usage, notifications, engagement_email_delivery, private.rate_limits, private.admin_logs, private.offer_rollout |
 
 ## Queue and credits
 
 A package reserves one audit credit and supports redesigns and proposals from the resulting evidence. The free starter allowance is one audit. Each lifetime purchase and eligible new monthly subscription grants 60 packages per UTC calendar month. The allowance refreshes on the first usage or balance check in a new month. Existing subscribers retain their prior allowance, and previously purchased credits carry forward. Audits use the plan allowance before purchased credits. PostgreSQL locks the balance while reserving a credit. An in-flight audit or completed audit under six hours old is reused for the same prospect and workspace. Anonymous audits use separate opaque tokens, daily quotas and limited scans. The public API expires reports after 24 hours. The monitoring scheduler removes expired anonymous audits when it runs.
+
+Quick pitches reuse the most recent in-progress or completed audit for the same prospect and URL. A new audit needs approval for up to one credit. Leads without a website skip the audit and generate a proposal and outreach draft for zero audit credits.
 
 Workers acquire a queue lease for eight minutes. Only the active lease can write results. Claimed jobs recover after expiration. A terminal failure after three attempts releases the original reservation. Unused credits from a previous allowance period expire. Monitoring has its own plan quota. Its scheduled checks do not debit a sales package.
 

@@ -18,6 +18,7 @@ import {
   searchOpenMap,
 } from "./discovery-open-map";
 import { searchOverture } from "./discovery-overture";
+import { listingRecord, visibleContacts } from "./discovery-contacts";
 import { issueOpportunity } from "./discovery-market-proof";
 import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
 import {
@@ -32,6 +33,8 @@ const listing = z.object({
   title: z.string().trim().min(1),
   url: z.string().nullish(),
   category: z.string().nullish(),
+  phone: z.string().nullish().catch(null),
+  email: z.string().nullish().catch(null),
   address: z.string().nullish(),
   address_info: z
     .object({
@@ -86,6 +89,9 @@ export function directoryListing(
     id: "dataforseo:" + (v.place_id || v.cid),
     name: v.title.slice(0, 300),
     links: [v.url],
+    coordinates: point,
+    phones: [v.phone],
+    emails: [v.email],
     sourceUrl,
     checkedAt,
     source: "dataforseo",
@@ -280,8 +286,8 @@ export async function discover(
   );
   const unique = collectBusinesses(fetched, DISCOVERY_RESULT_LIMIT);
   const results = options.scheduled
-    ? rankOpportunities(unique)
-    : await checkLinkedSites(unique);
+    ? rankOpportunities(unique.map(listingRecord))
+    : rankOpportunities(await visibleContacts(workspace.id, await checkLinkedSites(unique)));
   const market = {
     industry: input.industry,
     city: input.city,

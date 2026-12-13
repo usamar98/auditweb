@@ -59,7 +59,7 @@ function json<T>(value: unknown, fallback: T): T {
     return fallback;
   }
 }
-const urls = (field: unknown) => {
+const values = (field: unknown) => {
   const data = json<unknown>(field, []);
   return Array.isArray(data)
     ? data.filter((s): s is string => typeof s === "string")
@@ -141,8 +141,11 @@ export function overtureListing(
     source: "overture",
     sourceUrl,
     checkedAt,
-    links: urls(p.websites),
-    socialLinks: urls(p.socials),
+    links: values(p.websites),
+    socialLinks: values(p.socials),
+    phones: values(p.phones),
+    emails: values(p.emails),
+    coordinates: { latitude, longitude },
     industry: category.replaceAll("_", " ").slice(0, 300),
     location: (
       [address?.freeform, address?.locality, address?.region]

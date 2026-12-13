@@ -80,6 +80,7 @@ export async function snapshot(w: Workspace, page: number) {
     monitoringEvents,
     evidence,
     billing,
+    reminders,
   ] = await Promise.all([
     rows("prospects", wid, "*", offset),
     rows(
@@ -108,11 +109,19 @@ export async function snapshot(w: Workspace, page: number) {
     rows("monitoring_events", wid),
     rows("business_evidence", wid),
     db.rpc("billing_state", { wid }).then(checked),
+    db.from("prospects")
+      .select("id,name,status,follow_up_at")
+      .eq("workspace_id", wid)
+      .lte("follow_up_at", new Date().toISOString())
+      .not("status", "in", "(Won,Lost)")
+      .order("follow_up_at")
+      .limit(8),
   ]);
   const bal = Array.isArray(credits) ? credits[0] : credits;
   const [np, no, na, nprop, nv, nm] = totals;
   return {
     workspace: w,
+    dueFollowUps: reminders.error?.code === "42703" ? [] : checked(reminders),
     billing,
     preferences: w.preferences,
     branding: brand,
@@ -169,7 +178,7 @@ export async function proposalDetail(wid: string, id: string, shared = false) {
       proposal.redesign_id
         ? owned("redesign_projects", wid, proposal.redesign_id)
         : null,
-      owned("website_audits", wid, proposal.audit_id),
+      proposal.audit_id ? owned("website_audits", wid, proposal.audit_id) : null,
       owned("prospects", wid, proposal.prospect_id),
       shared
         ? []
@@ -185,7 +194,7 @@ export async function proposalDetail(wid: string, id: string, shared = false) {
     ]);
   const p = Array.isArray(plan) ? plan[0] : plan;
   let hasPitchVideo = false;
-  if (!shared || sections.some(s=>s.enabled && s.key==="video")) {
+  if (proposal.audit_id && (!shared || sections.some(s=>s.enabled && s.key==="video"))) {
     const clip=await service().from("pitch_clips").select("audit_id").eq("workspace_id",wid)
       .eq("audit_id",proposal.audit_id).not("asset","is",null).maybeSingle();
     if(clip.error?.code!=="PGRST205" && clip.error?.code!=="42P01")hasPitchVideo=!!checked(clip);
@@ -206,7 +215,9 @@ export async function proposalDetail(wid: string, id: string, shared = false) {
         }
       : proposal,
     sections: active,
-    ...(!shared?{hasPitchVideo}:{}),
+    ...(!shared
+      ? { hasPitchVideo, followUpAt: prospect.follow_up_at, stage: prospect.status }
+      : {}),
     branding: enabled(/^contact$/i)
       ? brand
       : { ...brand, contact_email: null, booking_url: null },
@@ -215,9 +226,9 @@ export async function proposalDetail(wid: string, id: string, shared = false) {
         ? { title: redesign.title, content: redesign.content }
         : null,
     findings: enabled(/finding|audit|evidence/i)
-      ? audit.result?.findings || []
+      ? audit?.result?.findings || []
       : [],
-    screenshot: enabled(/screenshot|current|audit/i)
+    screenshot: audit && enabled(/screenshot|current|audit/i)
       ? await signedMedia(audit.screenshot_path)
       : null,
     prospect: {

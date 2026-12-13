@@ -6,6 +6,11 @@ import {
 } from "../discovery/limits";
 import type { DiscoveryHub, DiscoveryWin } from "../discovery/market-types";
 import { discoveryQuerySchema } from "../discovery/types";
+import {
+  contactItems,
+  listingRecord,
+  savedLeadContacts,
+} from "./discovery-contacts";
 import { discover } from "./discovery";
 import {
   issueOpportunity,
@@ -200,6 +205,13 @@ export async function discoveryHub(
   }
   return {
     storageReady: true,
+    contacts: await savedLeadContacts(w.id, [
+      ...new Set(
+        Object.values(membership).flatMap((r) =>
+          r.prospectId ? [r.prospectId] : [],
+        ),
+      ),
+    ]),
     savedPage: page,
     savedTotal: savedQuery.count || 0,
     membership,
@@ -237,7 +249,9 @@ export async function watchMarket(w: Workspace, raw: unknown) {
       baseline: z.array(signedItem).max(DISCOVERY_RESULT_LIMIT).default([]),
     })
     .parse(raw);
-  const baseline = input.baseline.map((row) => storageSnapshot(w.id, row));
+  const baseline = input.baseline.map((row) =>
+    listingRecord(storageSnapshot(w.id, row)),
+  );
   const matchesMarket = baseline.every(
     (item) =>
       item.market?.industry.toLowerCase() === input.industry.toLowerCase() &&
@@ -274,10 +288,27 @@ export async function unwatchMarket(w: Workspace, raw: unknown) {
 export async function saveOpportunity(w: Workspace, raw: unknown) {
   const { opportunity } = z.object({ opportunity: signedItem }).parse(raw);
   const item = storageSnapshot(w.id, opportunity);
-  const db=service(), args={wid:w.id,item};
-  const result=await db.rpc("save_researched_opportunity",args);
-  if(result.error?.code==="23505")throw new HttpError(409,"The newly listed website belongs to another prospect. Review both business profiles.");
-  return checkMutation(result.error?.code==="PGRST202" ? await db.rpc("save_discovery_opportunity",args):result) as {id:string;prospectId:string|null};
+  const db = service(),
+    args = { wid: w.id, item: listingRecord(item) };
+  const advertiser = item.id.startsWith("sponsored-ad:");
+  let result = advertiser
+    ? await db.rpc("save_researched_opportunity", args)
+    : await db.rpc("save_discovery_lead", {
+        ...args,
+        contacts: contactItems(w.id, item.contacts ?? []),
+      });
+  if (!advertiser && result.error?.code === "PGRST202")
+    result = await db.rpc("save_researched_opportunity", args);
+  if (result.error?.code === "23505")
+    throw new HttpError(
+      409,
+      "The newly listed website belongs to another prospect. Review both business profiles.",
+    );
+  return checkMutation(
+    result.error?.code === "PGRST202"
+      ? await db.rpc("save_discovery_opportunity", args)
+      : result,
+  ) as { id: string; prospectId: string | null };
 }
 
 export async function unsaveOpportunity(w: Workspace, raw: unknown) {

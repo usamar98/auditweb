@@ -11,6 +11,7 @@ import {
   Search,
 } from "lucide-react";
 import { useWorkspace } from "./shell";
+import { QuickPitch } from "./quick-pitch";
 import {
   Panel,
   Heading,
@@ -224,6 +225,8 @@ export function Prospects({
     task = useTask();
   const [search, setSearch] = useState(""),
     [stage, setStage] = useState(""),
+    [dueOnly, setDueOnly] = useState(false),
+    [now] = useState(() => Date.now()),
     [selected, setSelected] = useState(""),
     [board, setBoard] = useState(false),
     [sort, setSort] = useState(opportunities ? "score" : "newest"),
@@ -270,6 +273,10 @@ export function Prospects({
       (p) =>
         (!opportunities || p.score != null) &&
         (!stage || p.status === stage) &&
+        (!dueOnly ||
+          (p.follow_up_at &&
+            Date.parse(p.follow_up_at) <= now &&
+            !["Won", "Lost"].includes(p.status))) &&
         (!industry || p.industry === industry) &&
         matchesSignals(p.id) &&
         (p.score ?? 0) >= min &&
@@ -291,6 +298,22 @@ export function Prospects({
       : new URLSearchParams(window.location.search).get("prospect") || "",
   );
   const p = data.prospects.find((x) => x.id === (selected || initial));
+  const nextStep = (prospect: Prospect) => {
+    const draft = data.proposals.find((q) => q.prospect_id === prospect.id);
+    if (draft)
+      return (
+        <Link className="wk-text-link" href={"/dashboard/proposals/" + draft.id}>
+          Open pitch
+        </Link>
+      );
+    if (["Won", "Lost"].includes(prospect.status))
+      return (
+        <Link className="wk-text-link" href={"/dashboard/prospects/" + prospect.id}>
+          View history
+        </Link>
+      );
+    return <QuickPitch prospectId={prospect.id} website={prospect.url} name={prospect.name} />;
+  };
   const rows = (arr: Prospect[]) =>
     arr.map((r) => (
       <tr key={r.id}>
@@ -319,13 +342,14 @@ export function Prospects({
         <td>
           <Badge>{label(r.status)}</Badge>
         </td>
-        <td>{dateLabel(r.analyzed_at)}</td>
+        <td>{dateLabel(r.follow_up_at || undefined)}</td>
+        <td>{nextStep(r)}</td>
       </tr>
     ));
   return (
     <>
       <Heading
-        title={opportunities ? "Opportunities" : "Prospects"}
+        title={opportunities ? "Opportunities" : "Pipeline"}
         description={
           opportunities
             ? "Prioritize businesses using evidence from completed audits."
@@ -360,6 +384,10 @@ export function Prospects({
               </option>
             ))}
           </select>
+          <label className="wk-check">
+            <input type="checkbox" checked={dueOnly} onChange={(e) => setDueOnly(e.target.checked)} />
+            Follow-ups due
+          </label>
           <select
             aria-label="Filter by industry"
             value={industry}
@@ -545,7 +573,8 @@ export function Prospects({
                 "Location",
                 "Score",
                 "Status",
-                "Last analyzed",
+                "Follow-up",
+                "Next step",
               ]}
             >
               {rows(filtered)}

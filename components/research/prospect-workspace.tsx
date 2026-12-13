@@ -25,6 +25,8 @@ import {
   type ResearchContact,
   type ComparisonReport,
 } from "@/lib/research/intelligence";
+import { QuickPitch } from "../workspace/quick-pitch";
+import { mapsLink, whatsappLink } from "@/lib/discovery/lead";
 import type { Prospect } from "../workspace/types";
 import type { Opportunity } from "@/lib/discovery/types";
 type SponsoredObservation = Pick<
@@ -149,23 +151,36 @@ export function ProspectWorkspace({ id }: { id: string }) {
           .filter(Boolean)
           .join(" · ")}
       >
-        <Link className="wk-secondary" href="/dashboard/prospects">
-          All prospects
-        </Link>
-        {p.url && (
-          <Link
-            className="wk-primary"
-            href={
-              "/dashboard/audits/new?" +
-              new URLSearchParams({ prospect: id, name: p.name })
-            }
-          >
-            Review audit · 1 credit
+        <div className="wk-inline">
+          <Link className="wk-secondary" href="/dashboard/prospects">
+            All prospects
           </Link>
-        )}
+          {p.url && (
+            <Link
+              className="wk-primary"
+              href={
+                "/dashboard/audits/new?" +
+                new URLSearchParams({ prospect: id, name: p.name })
+              }
+            >
+              Review audit · 1 credit
+            </Link>
+          )}
+          <QuickPitch name={p.name} website={p.url} prospectId={p.id} />
+        </div>
       </Heading>
       <div aria-live="polite">{task.feedback}</div>
       <Panel title="Business profile" accessory={<Badge>{p.status}</Badge>}>
+        {p.location && (
+          <a
+            className="wk-text-link"
+            href={mapsLink({ name: p.name, location: p.location })}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Google Maps ↗
+          </a>
+        )}
         {p.url ? (
           <a href={safeHttp(p.url)} target="_blank" rel="noreferrer">
             {p.url} ↗
@@ -383,7 +398,20 @@ export function ProspectWorkspace({ id }: { id: string }) {
           )}
           {d.contacts.map((c) => (
             <div className="wk-rec" key={c.id}>
-              <strong>{c.value}</strong>
+              <strong>
+                {c.kind === "social" && whatsappLink(c.value) ? (
+                  <a
+                    className="wk-text-link"
+                    href={whatsappLink(c.value)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    WhatsApp · {c.value}
+                  </a>
+                ) : (
+                  c.value
+                )}
+              </strong>
               <p>
                 {c.kind.replace("_", " ")} · {c.verification} ·{" "}
                 {dateLabel(c.observed_at)} ·{" "}
@@ -729,7 +757,7 @@ export function ProspectWorkspace({ id }: { id: string }) {
       <Panel title="Sales activity">
         {(historyPage > 1 ||
           [d.audits, d.proposals, d.reports, d.designs, d.drafts, d.notes].some(
-            (items) => items.length === 40,
+            (items) => items.length >= 40,
           )) && (
           <div className="wk-inline">
             <button
@@ -750,7 +778,7 @@ export function ProspectWorkspace({ id }: { id: string }) {
                   d.designs,
                   d.drafts,
                   d.notes,
-                ].some((items) => items.length === 40)
+                ].some((items) => items.length >= 40)
               }
               onClick={() => setHistoryPage((n) => n + 1)}
             >

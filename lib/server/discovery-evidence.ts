@@ -1,8 +1,14 @@
 import { inspectHtml } from "../intelligence/observations";
-import {isBusinessResearchHost} from "../research/business-host";
+import { isBusinessResearchHost } from "../research/business-host";
 import { safeFetch, validatePublicUrl } from "../intelligence/network";
 import { crawlPolicy } from "../../worker/policy";
-import type { Opportunity } from "../discovery/types";
+import type { LeadContact, Opportunity } from "../discovery/types";
+import { directContact, whatsappLink } from "../discovery/lead";
+import {
+  extractBusinessContacts,
+  phoneNumber,
+  publicMailbox,
+} from "../research/contacts-server";
 
 type Listing = Pick<
   Opportunity,
@@ -10,6 +16,10 @@ type Listing = Pick<
 > & {
   links: (string | undefined | null)[];
   socialLinks?: string[];
+  phones?: (string | undefined | null)[];
+  emails?: (string | undefined | null)[];
+  whatsapp?: string;
+  coordinates?: Opportunity["coordinates"];
   rating?: number | null;
   reviewCount?: number | null;
 };
@@ -51,15 +61,70 @@ function usableLinks(links: Listing["links"]) {
   return usable;
 }
 
+export function mergeContacts(contacts: LeadContact[]) {
+  return [...new Map(contacts.map((c) => [c.kind + "/" + c.value, c])).values()]
+    .sort((a, b) => Number(directContact(b)) - Number(directContact(a)))
+    .slice(0, 10);
+}
+
 export function listingOpportunity(input: Listing): Opportunity | null {
-  const { links, socialLinks = [], ...fields } = input;
+  const {
+    links,
+    socialLinks = [],
+    phones = [],
+    emails = [],
+    whatsapp,
+    ...fields
+  } = input;
   const usable = usableLinks(links);
   const website = usable.find((url) => !isSocial(url));
-  const social = usable.find(isSocial) || usableLinks(socialLinks)[0];
+  const profiles = usableLinks(socialLinks);
+  const social = usable.find(isSocial) || profiles[0];
   if ([...links, ...socialLinks].some((v) => v?.trim()) && !website && !social)
     return null;
   const status = website ? "website" : social ? "social_only" : "not_listed";
   const { name, sourceUrl, checkedAt } = fields;
+  const contacts: LeadContact[] = [];
+  function add(kind: LeadContact["kind"], value?: string) {
+    if (value && value.length <= 500)
+      contacts.push({
+        kind,
+        value,
+        source_url: sourceUrl,
+        observed_at: checkedAt,
+        verification:
+          kind === "email"
+            ? "Directory mailbox · deliverability untested"
+            : "Published in business listing",
+      });
+  }
+  for (const phone of phones)
+    for (const entry of phone?.split(";") ?? [])
+      add("phone", phoneNumber(entry));
+  for (const email of emails)
+    for (const entry of email?.split(";") ?? [])
+      add("email", publicMailbox(entry));
+  if (whatsapp) {
+    const explicitNumber = phoneNumber(whatsapp);
+    add(
+      "social",
+      whatsappLink(
+        explicitNumber
+          ? "https://wa.me/" + explicitNumber.replace(/^\+/, "")
+          : whatsapp,
+      ),
+    );
+  }
+  for (const url of [...usable, ...profiles]) {
+    if (!isSocial(url)) continue;
+    const wa = whatsappLink(url.href);
+    if (wa) add("social", wa);
+    else if (
+      url === social &&
+      !/(?:^|\.)(?:whatsapp\.com|wa\.me)$/.test(url.hostname)
+    )
+      add("social", url.href);
+  }
   const observation = website
     ? `The listing for ${name} links to ${website.hostname}.`
     : social
@@ -89,6 +154,7 @@ export function listingOpportunity(input: Listing): Opportunity | null {
   }
   return {
     ...fields,
+    ...(contacts.length ? { contacts: mergeContacts(contacts) } : {}),
     rating,
     reviewCount,
     url: website?.href ?? null,
@@ -115,6 +181,11 @@ export function homepageEvidence(
   checkedAt: string,
 ): Opportunity {
   const { raw } = inspectHtml(bytes, pageUrl);
+  const contacts = mergeContacts([
+    ...(row.contacts ?? []),
+    ...extractBusinessContacts(bytes, pageUrl, checkedAt),
+  ]);
+  if (contacts.length) row = { ...row, contacts };
   const findings: Opportunity["evidence"] = [];
   if (!raw.viewport)
     findings.push({
@@ -138,8 +209,16 @@ export function homepageEvidence(
       url: pageUrl,
       checkedAt,
     });
-  const pageSignals={technologies:raw.technologyEvidence.map(t=>t.name),contact:raw.links.phone||raw.links.email||raw.forms.total>0,booking:raw.links.booking,viewport:raw.viewport,mobileScore:raw.performance.mobile?.score??null,inspectedUrl:pageUrl,checkedAt};
-  if (!findings.length) return {...row,pageSignals};
+  const pageSignals = {
+    technologies: raw.technologyEvidence.map((t) => t.name),
+    contact: raw.links.phone || raw.links.email || raw.forms.total > 0,
+    booking: raw.links.booking,
+    viewport: raw.viewport,
+    mobileScore: raw.performance.mobile?.score ?? null,
+    inspectedUrl: pageUrl,
+    checkedAt,
+  };
+  if (!findings.length) return { ...row, pageSignals };
   const angles: Record<string, string> = {
     "Mobile viewport missing":
       "Show how a mobile layout could make this page easier to read and use.",
@@ -162,6 +241,8 @@ export function rankOpportunities(rows: Opportunity[]) {
   return rows.sort(
     (a, b) =>
       weights[b.priority] - weights[a.priority] ||
+      Number(!!b.contacts?.some(directContact)) -
+        Number(!!a.contacts?.some(directContact)) ||
       b.evidence.length - a.evidence.length ||
       (b.reviewCount ?? 0) - (a.reviewCount ?? 0) ||
       a.name.localeCompare(b.name) ||
@@ -181,7 +262,11 @@ export async function checkLinkedSites(rows: Opportunity[]) {
         try {
           const page = await safeFetch(row.url!, {
             ...policy.options,
-            beforeRequest:async url=>{if(!isBusinessResearchHost(url))throw new Error("Unsupported website source");await policy.authorize(url);},
+            beforeRequest: async (url) => {
+              if (!isBusinessResearchHost(url))
+                throw new Error("Unsupported website source");
+              await policy.authorize(url);
+            },
             bytes: 300_000,
             timeout: 3200,
             redirects: 2,
@@ -207,5 +292,5 @@ export async function checkLinkedSites(rows: Opportunity[]) {
       }),
     );
   }
-  return rankOpportunities(rows.map((row) => checked.get(row.id) ?? row));
+  return rows.map((row) => checked.get(row.id) ?? row);
 }

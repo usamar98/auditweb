@@ -634,3 +634,346 @@ test("bulk screening shows dated evidence, audit reuse and an explicit credit ce
   expect(calls[1]).toMatchObject({maxCredits:1,ids:["item-0","item-1"]});
   expect(pageErrors).toEqual([]);
 });
+
+test("Discover shows sourced contacts and creates private pitches with or without a website", async ({
+  page,
+}) => {
+  const checkedAt = "2026-12-13T12:00:00Z";
+  const sourceUrl =
+    "https://explore.overturemaps.org/?feature=places.place.example";
+  const contacts = [
+    ["email", "info@example.org"],
+    ["phone", "+12025550101"],
+    ["social", "https://wa.me/12025550101"],
+  ].map(([kind, value]) => ({
+    kind,
+    value,
+    observed_at: checkedAt,
+    source_url: sourceUrl,
+    verification: "Published in business listing",
+  }));
+  const businesses = ["Oak Dental", "Elm Dental"].map((name, i) => ({
+    id: "overture:" + i,
+    name,
+    url: i ? "https://example.org/" : null,
+    industry: "Dentists",
+    location: "112 Main Street, Austin, TX",
+    source: "overture",
+    websiteStatus: i ? "website" : "not_listed",
+    priority: "high",
+    checkedAt,
+    sourceUrl,
+    socialUrl: null,
+    pitchAngle: "Check how people request appointments.",
+    contacts: i ? [] : contacts,
+    evidence: [
+      {
+        label: i ? "Page title missing" : "No website listed",
+        detail: "Review the listing.",
+        url: sourceUrl,
+        checkedAt,
+      },
+    ],
+    saveToken: "fixture",
+  }));
+  const posts: { action: string; body: Record<string, unknown> }[] = [];
+  const errors: string[] = [];
+  let hasWebsite = false,
+    checked = false,
+    progress = 0;
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route(origin + "/**", async (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname;
+    const ok = (data: unknown) => route.fulfill({ json: { data } });
+    if (path === "/bundle.js")
+      return route.fulfill({
+        contentType: "application/javascript",
+        body: script,
+      });
+    if (path === "/bundle.css")
+      return route.fulfill({ contentType: "text/css", body: css });
+    if (path.startsWith("/dashboard/"))
+      return route.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/bundle.css"><style>*{box-sizing:border-box}body{margin:0}</style><div id="root"></div><script src="/bundle.js"></script>',
+      });
+    if (req.method() === "POST") {
+      const action = path.split("/").pop()!,
+        body = req.postDataJSON();
+      posts.push({ action, body });
+      if (action === "discover")
+        return ok({ results: businesses, checkedAt, provider: "overture" });
+      if (action === "quick-pitch") {
+        hasWebsite = !!body.website;
+        return ok({
+          id: body.id,
+          proposalId: hasWebsite ? null : "new-site",
+          auditId: hasWebsite ? "audit" : null,
+        });
+      }
+      if (action === "save-opportunity") return ok({ prospectId: "elm" });
+      if (path === "/api/research/elm") {
+        checked = true;
+        return ok({ count: 1 });
+      }
+      if (action === "prospect-update" || action === "drafts")
+        return ok({ saved: true });
+    }
+    if (path === "/api/workspace")
+      return ok({
+        workspace: { name: "Studio", plan: "agency" },
+        credits: { allowance: 1, extra: 0 },
+        branding: { currency: "USD" },
+        prospects: hasWebsite
+          ? [
+              {
+                id: "oak",
+                name: "Oak Dental",
+                url: null,
+                status: "Contacted",
+                follow_up_at: "2020-01-01T12:00:00Z",
+                created_at: checkedAt,
+              },
+              {
+                id: "elm",
+                name: "Elm Dental",
+                url: businesses[1].url,
+                status: "Qualified",
+                follow_up_at: null,
+                created_at: checkedAt,
+              },
+              {
+                id: "ash",
+                name: "Ash Dental",
+                url: null,
+                status: "Won",
+                follow_up_at: "2020-01-01T12:00:00Z",
+                created_at: checkedAt,
+              },
+            ]
+          : [],
+        audits: hasWebsite
+          ? [
+              {
+                id: "audit",
+                url: businesses[1].url,
+                prospect_id: "elm",
+                status: "completed",
+                created_at: checkedAt,
+              },
+            ]
+          : [],
+        proposals: hasWebsite
+          ? [
+              {
+                id: "new-site",
+                prospect_id: "oak",
+                title: "Website proposal",
+                status: "draft",
+                created_at: checkedAt,
+              },
+            ]
+          : [],
+        redesigns: [],
+        preferences: {
+          industries: ["Dentists"],
+          cities: ["Austin"],
+          countries: ["US"],
+          averageProjectValue: 1200,
+        },
+      });
+    if (path === "/api/workspace/discovery-hub")
+      return ok({
+        markets: [],
+        saved: [],
+        wins: [],
+        matches: [],
+        membership: checked
+          ? { "overture:1": { prospectId: "elm", url: businesses[1].url } }
+          : {},
+        contacts: checked ? { elm: [contacts[1]] } : {},
+        storageReady: true,
+        savedTotal: 0,
+      });
+    if (path === "/api/prospect-intelligence") return ok({});
+    if (path === "/api/workspace/discovery-cities") return ok({ cities: [] });
+    if (path === "/api/workspace/quick-pitches") {
+      progress++;
+      return ok([
+        {
+          id: "queued",
+          prospect_id: "elm",
+          proposal_id: progress > 1 ? "existing-site" : null,
+          audit_id: "audit",
+          prospects: { name: "Elm Dental" },
+          website_audits: { status: progress > 1 ? "completed" : "running" },
+        },
+      ]);
+    }
+    if (path.startsWith("/api/workspace/proposals/"))
+      return ok({
+        proposal: {
+          id: "proposal",
+          title: "Website proposal",
+          status: "draft",
+          prospect_id: hasWebsite ? "elm" : "oak",
+          price: 900,
+          timeline: "3 weeks",
+          currency: "USD",
+          audit_id: hasWebsite ? "audit" : null,
+          redesign_id: hasWebsite ? "concept" : null,
+        },
+        outreach: { id: "draft", body: "Hello dental team" },
+        sections: [
+          {
+            key: "scope",
+            enabled: true,
+            title: "Project scope",
+            body: "Design a homepage",
+          },
+        ],
+        contacts,
+        stage: "Pitch ready",
+        events: [],
+        findings: [],
+        branding: { name: "Studio" },
+      });
+    return route.fulfill({ status: 404 });
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const card = (name: string) =>
+    page
+      .getByRole("article")
+      .filter({ has: page.getByRole("heading", { name }) });
+  const search = async () => {
+    await page.goto(origin + "/dashboard/discover");
+    await button("Find businesses").click();
+    await expect(page.getByRole("article")).toHaveCount(2);
+  };
+  await search();
+  const oak = card("Oak Dental");
+  await expect(oak.getByRole("link", { name: "Google Maps" })).toHaveAttribute(
+    "href",
+    /google\.com\/maps\/search.*Oak\+Dental/,
+  );
+  await expect(
+    oak.getByRole("link", { name: "WhatsApp", exact: false }),
+  ).toHaveAttribute("href", contacts[2].value);
+  await expect(
+    oak.getByRole("link", { name: "info@example.org" }),
+  ).toHaveAttribute("href", "mailto:info@example.org");
+  await expect(
+    oak.getByRole("link", { name: "Contact source" }).first(),
+  ).toHaveAttribute("href", sourceUrl);
+  await page.getByLabel("Filter by contact").selectOption("whatsapp");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await button("Clear all filters").click();
+  await page.getByLabel("Select all shown", { exact: false }).check();
+  await expect(button("Save selected (2)")).toBeEnabled();
+  await page.getByLabel("Select all shown", { exact: false }).uncheck();
+  await oak.getByRole("button", { name: "Create pitch" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("0 credits");
+  await expect(dialog.getByLabel("Service")).toHaveValue(
+    "New website development",
+  );
+  await expect(dialog.getByLabel("Project price (USD)")).toHaveValue("1200");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect(posts.map((p) => p.action)).toEqual(["discover"]);
+  await oak.getByRole("button", { name: "Create pitch" }).click();
+  await dialog.getByLabel("Project price (USD)").fill("900");
+  await dialog.getByLabel("Delivery timeline").fill("3 weeks");
+  await button("Generate private pitch").click();
+  await expect(page).toHaveURL(/proposals\/new-site$/);
+  expect(posts[1]).toMatchObject({
+    action: "quick-pitch",
+    body: {
+      website: null,
+      maxCredits: 0,
+      opportunity: { id: businesses[0].id },
+      options: {
+        price: 900,
+        template: "New website development",
+        timeline: "3 weeks",
+      },
+    },
+  });
+  await expect(
+    page.getByRole("navigation", { name: "Pitch sections" }).getByRole("link"),
+  ).toHaveCount(0);
+  await button("Outreach").click();
+  await expect(page.getByLabel("Private outreach draft")).toHaveValue(
+    "Hello dental team",
+  );
+  await button("Deal & follow-up").click();
+  await page.getByLabel("Pipeline stage").selectOption("Contacted");
+  await page.getByLabel("Follow-up date").fill("2027-02-03");
+  await button("Update deal").click();
+  await expect(
+    page.getByText("Deal updated and follow-up scheduled."),
+  ).toBeVisible();
+  expect(posts.at(-1)).toMatchObject({
+    action: "prospect-update",
+    body: {
+      id: "oak",
+      status: "Contacted",
+      follow_up_at: "2027-02-03T12:00:00.000Z",
+    },
+  });
+  await search();
+  const elm = card("Elm Dental");
+  await elm
+    .getByRole("button", { name: /Save & check website contacts/ })
+    .click();
+  await expect(
+    elm.getByRole("link", { name: "+12025550101", exact: true }),
+  ).toBeVisible();
+  await elm.getByRole("button", { name: "Create pitch" }).click();
+  await expect(dialog.getByLabel("Service")).toHaveValue("SEO services");
+  await expect(dialog).toContainText("Up to 1 audit credit");
+  await button("Generate private pitch").click();
+  await expect(page.getByText(/Audit running/)).toBeVisible();
+  await expect(page).toHaveURL(/proposals\/existing-site$/, { timeout: 12000 });
+  await expect(
+    page.getByRole("link", { name: "Redesign ↗", exact: true }),
+  ).toHaveAttribute("href", "/dashboard/redesigns/concept");
+  expect(posts.at(-1)).toMatchObject({
+    action: "quick-pitch",
+    body: { maxCredits: 1, prospectId: "elm", website: businesses[1].url },
+  });
+  await page.goto(origin + "/dashboard/prospects");
+  const due = page.getByRole("checkbox", { name: "Follow-ups due" });
+  await due.check();
+  await expect(page.getByRole("link", { name: "Open pitch" })).toHaveAttribute(
+    "href",
+    "/dashboard/proposals/new-site",
+  );
+  await expect(page.getByText("Elm Dental")).toHaveCount(0);
+  await expect(page.getByText("Ash Dental")).toHaveCount(0);
+  await due.uncheck();
+  await page
+    .getByRole("row")
+    .filter({ hasText: "Elm Dental" })
+    .getByRole("button", { name: "Create pitch" })
+    .click();
+  await expect(dialog).toContainText("0 credits · Reuse audit");
+  await button("Cancel").click();
+  expect(posts.map((p) => p.action)).toEqual([
+    "discover",
+    "quick-pitch",
+    "prospect-update",
+    "discover",
+    "save-opportunity",
+    "elm",
+    "quick-pitch",
+  ]);
+  expect(errors).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+});

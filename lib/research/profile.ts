@@ -63,7 +63,7 @@ export async function prospectProfile(w: Workspace, pid: string, page = 1) {
     wid = w.id,
     start = (page - 1) * 40;
   const p = await owned("prospects", wid, pid);
-  const history = (table: string, fields: string) =>
+  const history = <Fields extends string>(table: string, fields: Fields) =>
     db
       .from(table)
       .select(fields)
@@ -72,7 +72,7 @@ export async function prospectProfile(w: Workspace, pid: string, page = 1) {
       .order("created_at", { ascending: false })
       .order("id")
       .range(start, start + 39)
-      .then(checked);
+      .then(required);
   const [
     contacts,
     latest,
@@ -97,7 +97,7 @@ export async function prospectProfile(w: Workspace, pid: string, page = 1) {
       .then(checked),
     latestAudit(wid, pid),
     history("website_audits", "id,status,url,created_at"),
-    history("proposals", "id,title,status,created_at"),
+    history("proposals", "id,title,status,audit_id,created_at"),
     history("redesign_projects", "id,title,created_at"),
     history("prospect_notes", "id,body,created_at"),
     history("competitor_reports", "id,report,created_at"),
@@ -128,7 +128,7 @@ export async function prospectProfile(w: Workspace, pid: string, page = 1) {
       .order("created_at", { ascending: false })
       .order("id")
       .range(start, start + 39)
-      .then(checked),
+      .then(required),
     db
       .from("pitch_clips")
       .select("audit_id,website_audits!inner(prospect_id,workspace_id)")
@@ -149,6 +149,17 @@ export async function prospectProfile(w: Workspace, pid: string, page = 1) {
       .limit(12)
       .then(required),
   ]);
+  const standalone = proposals.filter((p) => !p.audit_id).map((p) => p.id);
+  const introductions = standalone.length
+    ? required(
+        await db
+          .from("outreach_drafts")
+          .select("id,format,body,created_at")
+          .eq("workspace_id", wid)
+          .is("audit_id", null)
+          .in("proposal_id", standalone),
+      )
+    : [];
   const radar = linkedRadar?.length
     ? required(
         await db
@@ -207,7 +218,9 @@ export async function prospectProfile(w: Workspace, pid: string, page = 1) {
     designs,
     notes,
     reports,
-    drafts,
+    drafts: [...drafts, ...introductions].sort((a, b) =>
+      b.created_at.localeCompare(a.created_at),
+    ),
   };
 }
 export async function enrichProspectContacts(

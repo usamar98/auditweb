@@ -1,4 +1,4 @@
-import type { DiscoveryQuery, Opportunity } from "./types";
+import type { DiscoveryQuery, Opportunity, LeadContact } from "./types";
 
 export interface DiscoveryMarket {
   id: string;
@@ -27,6 +27,7 @@ export interface DiscoveryHub {
   storageReady: boolean;
   markets: DiscoveryMarket[];
   saved: (Opportunity & { prospectId: string | null })[];
+  contacts?: Record<string, LeadContact[]>;
   savedPage: number;
   savedTotal: number;
   membership: Record<

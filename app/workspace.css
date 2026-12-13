@@ -122,14 +122,21 @@
   color: #a1b5aa;
   font-size: 11px;
 }
-.wk-nav-title {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-weight: 700;
-  color: #90aa99;
-  padding: 18px 11px 7px;
+.wk-sidebar .wk-nav-group > a {
+  padding: 11px;
+  font-size: 14px;
+  font-weight: 550;
 }
+.wk-nav-group[data-active="true"] > a {
+  background: #223a2d;
+  color: #bdf1cc;
+}
+.wk-nav-sub {
+  margin: 4px 0 10px 19px;
+  padding-left: 6px;
+  border-left: 1px solid #43584b;
+}
+.wk-nav-sub svg { flex-shrink: 0; }
 .wk-sidebar nav a,
 .wk-plan-link,
 .wk-account a,
@@ -1263,3 +1270,54 @@
 .growth-batch-row,.growth-steps {display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;padding:.65rem 0}
 .growth-batch-row {border-bottom:1px solid var(--wk-line,#cdd6ce)}
 .growth-steps a {display:inline-flex;gap:.4rem;align-items:center}
+
+.wk-pitch-dialog {
+  border: 1px solid var(--wk-line);
+  border-radius: 14px;
+  padding: clamp(18px, 3vw, 30px);
+  background: var(--wk-surface);
+  color: var(--wk-text);
+  width: min(520px, calc(100% - 28px));
+  margin: auto;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  box-shadow: 0 15px 50px #101e182e;
+}
+.wk-pitch-dialog::backdrop { background: rgb(8 25 18 / 54%); }
+.wk-pitch-title,
+.wk-pitch-progress {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+}
+.wk-pitch-title { margin-bottom: 14px; }
+.wk-pitch-title small {
+  color: var(--wk-green);
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.wk-pitch-title h2 {
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -.03em;
+}
+.wk-pitch-summary {
+  display: grid;
+  gap: 5px;
+  background: var(--wk-soft);
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.wk-pitch-summary strong { color: var(--wk-green); }
+.wk-pitch-progress {
+  flex-wrap: wrap;
+  padding: 8px 0;
+  color: var(--wk-muted);
+}
+.wk-pitch-actions .wk-tabs { margin: 0; }
+.wk-pitch-actions .wk-form { margin-top: 16px; }
+.wk-pitch-actions [hidden] { display: none; }
+.wk-pitch-editor:not([hidden]) { display: grid; gap: 22px; min-width: 0; }

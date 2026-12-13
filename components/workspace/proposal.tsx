@@ -32,6 +32,8 @@ import {
   Badge,
   Submit,
 } from "./ui";
+import { PitchActions } from "./pitch-actions";
+import type { LeadContact } from "@/lib/discovery/types";
 import { ConceptPreview } from "./studio";
 import { ProposalDelivery, RestoreProposalLink } from "./proposal-delivery";
 import { OfferResponse, TermsEditor } from "@/components/sales/proposal-terms";
@@ -113,6 +115,10 @@ type Detail = ProposalDetail & {
 type EditorDetail = Detail & {
   shareUrl?: string | null;
   hasPitchVideo?: boolean;
+  outreach?: { id: string; body: string } | null;
+  contacts?: LeadContact[];
+  followUpAt?: string | null;
+  stage?: string;
 };
 export function ProposalEditor({ id }: { id: string }) {
   const view = useResource<EditorDetail>("/api/workspace/proposals/" + id);
@@ -167,228 +173,228 @@ function Edit({
       <Heading title="Proposal editor" description={p.title}>
         <Badge>{label(p.status)}</Badge>
       </Heading>
-      <Panel>
-        <form
-          className="wk-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget),
-              publish =
-                (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
-                  "value",
-                ) === "publish";
-            void task.run(async () => {
-              await action("proposal-update", {
-                id: p.id,
-                title: f.get("title"),
-                sections: [
-                  ...sections.filter((s) => s.key !== "roi"),
-                  ...(withRoi
-                    ? [
-                        {
-                          key: "roi",
-                          title: "ROI scenario",
-                          body: "Illustrative estimates based on the assumptions below.",
-                          enabled: true,
-                        },
-                      ]
-                    : []),
-                ].map((s, i) => ({ ...s, position: i })),
-                price: f.get("price") === "" ? null : Number(f.get("price")),
-                timeline: String(f.get("timeline")),
-                roi: withRoi ? scenario : null,
-              });
-              if (publish) {
-                const r = await action<{ url: string; recoverable?: boolean }>(
-                  "publish",
-                  {
-                    id: p.id,
-                  },
-                );
-                setLocalShare({
-                  detail,
-                  url: r.url,
-                  recoverable: r.recoverable ?? false,
+      <PitchActions
+        proposal={p}
+        outreach={detail.outreach}
+        stage={detail.stage}
+        followUpAt={detail.followUpAt}
+      >
+        <Panel>
+          <form
+            className="wk-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget),
+                publish =
+                  (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                    "value",
+                  ) === "publish";
+              void task.run(async () => {
+                await action("proposal-update", {
+                  id: p.id,
+                  title: f.get("title"),
+                  sections: [
+                    ...sections.filter((s) => s.key !== "roi"),
+                    ...(withRoi
+                      ? [
+                          {
+                            key: "roi",
+                            title: "ROI scenario",
+                            body: "Illustrative estimates based on the assumptions below.",
+                            enabled: true,
+                          },
+                        ]
+                      : []),
+                  ].map((s, i) => ({ ...s, position: i })),
+                  price: f.get("price") === "" ? null : Number(f.get("price")),
+                  timeline: String(f.get("timeline")),
+                  roi: withRoi ? scenario : null,
                 });
-              }
-              refresh();
-              reload();
-              return publish
-                ? "Proposal published. Choose a delivery channel below."
-                : "Proposal changes saved.";
-            });
-          }}
-        >
-          <Field label="Proposal title">
-            <input required name="title" defaultValue={p.title} />
-          </Field>
-          <div className="wk-two">
-            <Field label={"Project price (" + (p.currency || "USD") + ")"}>
-              <input
-                name="price"
-                type="number"
-                step=".01"
-                min="0"
-                defaultValue={p.price ?? ""}
-              />
+                if (publish) {
+                  const r = await action<{
+                    url: string;
+                    recoverable?: boolean;
+                  }>("publish", {
+                    id: p.id,
+                  });
+                  setLocalShare({
+                    detail,
+                    url: r.url,
+                    recoverable: r.recoverable ?? false,
+                  });
+                }
+                refresh();
+                reload();
+                return publish
+                  ? "Proposal published. Choose a delivery channel below."
+                  : "Proposal changes saved.";
+              });
+            }}
+          >
+            <Field label="Proposal title">
+              <input required name="title" defaultValue={p.title} />
             </Field>
-            <Field label="Delivery timeline">
-              <input
-                name="timeline"
-                defaultValue={p.timeline || ""}
-                placeholder="For example, 4–6 weeks"
-              />
-            </Field>
-          </div>
-          <h2>Proposal sections</h2>
-          <div className="wk-inline">
-            <Link
-              className="wk-text-link"
-              href={
-                "/dashboard/videos?auditId=" + encodeURIComponent(p.audit_id)
-              }
-            >
-              Prepare a video pitch
-            </Link>
-            {detail.hasPitchVideo &&
-              !sections.some((s) => s.key === "video") && (
-                <button
-                  className="wk-secondary"
-                  type="button"
-                  onClick={() =>
-                    setSections((old) => [
-                      ...old,
-                      {
-                        key: "video",
-                        title: "Video walkthrough",
-                        body: "A short presentation of the website review and proposed design.",
-                        enabled: true,
-                      },
-                    ])
-                  }
-                >
-                  Include video pitch
-                </button>
-              )}
-          </div>
-          {sections.map((s, i) => (
-            <div className="wk-section-edit" key={s.id || s.key || i}>
-              <div className="wk-inline">
-                <label className="wk-check">
-                  <input
-                    type="checkbox"
-                    checked={s.enabled}
-                    onChange={(e) => update(i, { enabled: e.target.checked })}
-                  />
-                  Include section
-                </label>
-                <span className="wk-spacer" />
-                <button
-                  type="button"
-                  className="wk-icon"
-                  aria-label={"Move " + s.title + " up"}
-                  disabled={!i}
-                  onClick={() => move(i, -1)}
-                >
-                  <ArrowUp size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="wk-icon"
-                  aria-label={"Move " + s.title + " down"}
-                  disabled={i === sections.length - 1}
-                  onClick={() => move(i, 1)}
-                >
-                  <ArrowDown size={14} />
-                </button>
-              </div>
-              <Field label="Section title">
+            <div className="wk-two">
+              <Field label={"Project price (" + (p.currency || "USD") + ")"}>
                 <input
-                  required
-                  value={s.title}
-                  onChange={(e) => update(i, { title: e.target.value })}
+                  name="price"
+                  type="number"
+                  step=".01"
+                  min="0"
+                  defaultValue={p.price ?? ""}
                 />
               </Field>
-              <Field label="Section content">
-                <textarea
-                  rows={3}
-                  value={s.body}
-                  onChange={(e) => update(i, { body: e.target.value })}
+              <Field label="Delivery timeline">
+                <input
+                  name="timeline"
+                  defaultValue={p.timeline || ""}
+                  placeholder="For example, 4–6 weeks"
                 />
               </Field>
             </div>
-          ))}
-          <label className="wk-check">
-            <input
-              type="checkbox"
-              checked={withRoi}
-              onChange={(e) => setWithRoi(e.target.checked)}
-            />
-            Include a hypothetical ROI scenario
-          </label>
-          {withRoi && (
-            <>
-              <div className="wk-two">
-                {roiFields.map(([k, t]) => (
-                  <Field key={k} label={t}>
+            <h2>Proposal sections</h2>
+            <div className="wk-inline">
+              {detail.hasPitchVideo &&
+                !sections.some((s) => s.key === "video") && (
+                  <button
+                    className="wk-secondary"
+                    type="button"
+                    onClick={() =>
+                      setSections((old) => [
+                        ...old,
+                        {
+                          key: "video",
+                          title: "Video walkthrough",
+                          body: "A short presentation of the website review and proposed design.",
+                          enabled: true,
+                        },
+                      ])
+                    }
+                  >
+                    Include video pitch
+                  </button>
+                )}
+            </div>
+            {sections.map((s, i) => (
+              <div className="wk-section-edit" key={s.id || s.key || i}>
+                <div className="wk-inline">
+                  <label className="wk-check">
                     <input
-                      type="number"
-                      min={k === "cpc" ? 0.01 : 0}
-                      max={
-                        ["current", "proposed", "close"].includes(k)
-                          ? 100
-                          : undefined
-                      }
-                      step="any"
-                      required
-                      value={scenario[k]}
-                      onChange={(e) =>
-                        setScenario((s) => ({
-                          ...s,
-                          [k]: Number(e.target.value),
-                        }))
-                      }
+                      type="checkbox"
+                      checked={s.enabled}
+                      onChange={(e) => update(i, { enabled: e.target.checked })}
                     />
-                  </Field>
-                ))}
+                    Include section
+                  </label>
+                  <span className="wk-spacer" />
+                  <button
+                    type="button"
+                    className="wk-icon"
+                    aria-label={"Move " + s.title + " up"}
+                    disabled={!i}
+                    onClick={() => move(i, -1)}
+                  >
+                    <ArrowUp size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="wk-icon"
+                    aria-label={"Move " + s.title + " down"}
+                    disabled={i === sections.length - 1}
+                    onClick={() => move(i, 1)}
+                  >
+                    <ArrowDown size={14} />
+                  </button>
+                </div>
+                <Field label="Section title">
+                  <input
+                    required
+                    value={s.title}
+                    onChange={(e) => update(i, { title: e.target.value })}
+                  />
+                </Field>
+                <Field label="Section content">
+                  <textarea
+                    rows={3}
+                    value={s.body}
+                    onChange={(e) => update(i, { body: e.target.value })}
+                  />
+                </Field>
               </div>
-              <ScenarioView s={scenario} currency={p.currency} />
-            </>
-          )}
-          {task.feedback}
-          <div className="wk-inline">
-            <Submit busy={task.busy}>Save changes</Submit>
-            <button
-              className="wk-secondary"
-              type="submit"
-              value="publish"
-              disabled={task.busy}
-            >
-              {published ? "Generate new share link" : "Publish and get link"}
-              <ExternalLink size={14} />
-            </button>
-          </div>
-          {published && (
-            <p className="wk-note">
-              Generating a new link deactivates the previous one.
-            </p>
-          )}
-        </form>
-      </Panel>
-      {data.workspace.plan !== "free" && (
-        <TermsEditor
-          id={p.id}
-          prospectId={p.prospect_id}
-          currency={p.currency || "USD"}
-          initial={p.sales_terms}
-          refresh={refresh}
-        />
-      )}
+            ))}
+            <label className="wk-check">
+              <input
+                type="checkbox"
+                checked={withRoi}
+                onChange={(e) => setWithRoi(e.target.checked)}
+              />
+              Include a hypothetical ROI scenario
+            </label>
+            {withRoi && (
+              <>
+                <div className="wk-two">
+                  {roiFields.map(([k, t]) => (
+                    <Field key={k} label={t}>
+                      <input
+                        type="number"
+                        min={k === "cpc" ? 0.01 : 0}
+                        max={
+                          ["current", "proposed", "close"].includes(k)
+                            ? 100
+                            : undefined
+                        }
+                        step="any"
+                        required
+                        value={scenario[k]}
+                        onChange={(e) =>
+                          setScenario((s) => ({
+                            ...s,
+                            [k]: Number(e.target.value),
+                          }))
+                        }
+                      />
+                    </Field>
+                  ))}
+                </div>
+                <ScenarioView s={scenario} currency={p.currency} />
+              </>
+            )}
+            {task.feedback}
+            <div className="wk-inline">
+              <Submit busy={task.busy}>Save changes</Submit>
+              <button
+                className="wk-secondary"
+                type="submit"
+                value="publish"
+                disabled={task.busy}
+              >
+                {published ? "Generate new share link" : "Publish and get link"}
+                <ExternalLink size={14} />
+              </button>
+            </div>
+            {published && (
+              <p className="wk-note">
+                Generating a new link deactivates the previous one.
+              </p>
+            )}
+          </form>
+        </Panel>
+        {data.workspace.plan !== "free" && (
+          <TermsEditor
+            id={p.id}
+            prospectId={p.prospect_id}
+            currency={p.currency || "USD"}
+            initial={p.sales_terms}
+            refresh={refresh}
+          />
+        )}
+      </PitchActions>
       {share ? (
         <ProposalDelivery
           key={share}
           proposalId={p.id}
           shareUrl={share}
+          contacts={detail.contacts}
           title={p.title}
         />
       ) : (

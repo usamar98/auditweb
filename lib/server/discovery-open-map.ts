@@ -269,6 +269,7 @@ export function osmListing(
         .filter(Boolean)
         .join(", ")
     : "Near " + market;
+  const point = parsed.data.center ?? parsed.data;
   return listingOpportunity({
     id: "openstreetmap:" + type + "/" + id,
     name: tags.name.trim().slice(0, 300),
@@ -277,6 +278,10 @@ export function osmListing(
     source: "openstreetmap",
     sourceUrl,
     checkedAt,
+    coordinates: point.lat !== undefined && point.lon !== undefined ? {latitude:point.lat,longitude:point.lon} : undefined,
+    phones: [tags.phone, tags["contact:phone"], tags.mobile, tags["contact:mobile"]],
+    emails: [tags.email, tags["contact:email"]],
+    whatsapp: tags["contact:whatsapp"] || tags.whatsapp,
     links,
   });
 }

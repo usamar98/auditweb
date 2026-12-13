@@ -1,3 +1,5 @@
+import { whatsappLink } from "../discovery/lead";
+import type { LeadContact } from "../discovery/types";
 import { loadBuffer } from "cheerio";
 import { z } from "zod";
 import { isBusinessResearchHost } from "./business-host";
@@ -9,13 +11,28 @@ import type { ResearchContact } from "./intelligence";
 
 const officeMailbox =
   /^(?:info|hello|office|contact|sales|bookings?|appointments?|enquiries|inquiries|support|service|admin|team|orders|reception|marketing|business|customerservice|estimates|quotes)@/i;
+export function publicMailbox(raw: string) {
+  const value = raw.trim().toLowerCase();
+  return officeMailbox.test(value) && z.email().safeParse(value).success
+    ? value
+    : undefined;
+}
+
+export function phoneNumber(raw: string) {
+  const value = raw.replace(/[\s().-]/g, "");
+  return /^\+?\d{7,16}$/.test(value) ? value : undefined;
+}
+
 const social =
   /^(?:www\.)?(?:facebook\.com|instagram\.com|linkedin\.com|youtube\.com|x\.com)$/i;
 export function contactDigest(
   wid: string,
   kind: ResearchContact["kind"],
   value: string,
-) {
+): string {
+  const whatsapp = kind === "social" && whatsappLink(value);
+  if (whatsapp)
+    return contactDigest(wid, "phone", "+" + whatsapp.split("/").pop());
   const normalized =
     kind === "email"
       ? value.trim().toLowerCase()
@@ -45,9 +62,9 @@ export function extractBusinessContacts(
   bytes: Buffer,
   page: string,
   date: string,
-): ResearchContact[] {
+): LeadContact[] {
   const $ = loadBuffer(bytes),
-    result = new Map<string, ResearchContact>(),
+    result = new Map<string, LeadContact>(),
     base = new URL(page);
   if (
     /captcha|verify you are human|just a moment|attention required/i.test(
@@ -55,8 +72,8 @@ export function extractBusinessContacts(
     )
   )
     return [];
-  const add = (kind: ResearchContact["kind"], value: string) => {
-    if (result.size < 24 && value.length <= 500)
+  const add = (kind: LeadContact["kind"], value: string) => {
+    if (result.size < 24 && value.length <= 500 && page.length <= 2048)
       result.set(kind + "/" + value, {
         kind,
         value,
@@ -73,15 +90,16 @@ export function extractBusinessContacts(
     .each((_, el) => {
       const href = ($(el).attr("href") || "").trim();
       if (/^mailto:/i.test(href)) {
-        const email = href.slice(7).split("?")[0].toLowerCase();
-        if (officeMailbox.test(email) && z.email().safeParse(email).success)
-          add("email", email);
+        const email = publicMailbox(href.slice(7).split("?")[0]);
+        if (email) add("email", email);
       } else if (/^tel:/i.test(href)) {
-        const phone = href.slice(4).replace(/[\s().-]/g, "");
-        if (/^\+?\d{7,16}$/.test(phone)) add("phone", phone);
+        const phone = phoneNumber(href.slice(4));
+        if (phone) add("phone", phone);
       } else {
         try {
           const url = validatePublicUrl(new URL(href, base).href);
+          const whatsapp = whatsappLink(url.href);
+          if (whatsapp) return add("social", whatsapp);
           url.hash = "";
           url.search = "";
           if (

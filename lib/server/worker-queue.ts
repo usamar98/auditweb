@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { finishWaitingPitches } from "./quick-pitches";
 import { HttpError, uuid } from "./http";
 import { checked, service } from "./session";
 import type { AuditJob } from "@/worker/analyze";
@@ -88,5 +89,10 @@ export async function deliverAudit(action: string, raw: unknown) {
       )
     )
       throw new HttpError(409, "Lease has expired.");
+    // Draft failures must never undo or retry a completed, charged audit.
+    if (job.workspace_id)
+      await finishWaitingPitches(job.audit_id).catch(() => {
+        console.error(JSON.stringify({ event: "quick_pitch.dispatch_failed" }));
+      });
   } else throw new HttpError(404, "Unknown worker action.");
 }

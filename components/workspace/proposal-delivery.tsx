@@ -10,6 +10,8 @@ import {
   MessageSquare,
   Send,
 } from "lucide-react";
+import { whatsappLink } from "@/lib/discovery/lead";
+import type { LeadContact } from "@/lib/discovery/types";
 import { action, api, errorText } from "./client";
 import { Field, Panel, useTask } from "./ui";
 import { phoneDraftUrl, proposalLinkToken } from "./proposal-delivery-links";
@@ -47,8 +49,12 @@ function CopyText({ text, label }: { text: string; label: string }) {
   );
 }
 
-function EmailDelivery({ proposalId, shareToken }: Delivery) {
-  const [email, setEmail] = useState("");
+function EmailDelivery({
+  proposalId,
+  shareToken,
+  emailHint,
+}: Delivery & { emailHint?: string }) {
+  const [email, setEmail] = useState(emailHint || "");
   const [consent, setConsent] = useState(false);
   const [receipt, setReceipt] = useState<{
     email: string;
@@ -88,7 +94,14 @@ function EmailDelivery({ proposalId, shareToken }: Delivery) {
         });
       }}
     >
-      <Field label="Recipient email">
+      <Field
+        label="Recipient email"
+        hint={
+          emailHint
+            ? "From saved business contacts. Confirm the recipient and their permission."
+            : undefined
+        }
+      >
         <input
           type="email"
           required
@@ -139,12 +152,14 @@ function PhoneDraft({
   channel,
   shareUrl,
   title,
+  phoneHint,
 }: {
+  phoneHint?: string;
   channel: "WhatsApp" | "SMS";
   shareUrl: string;
   title: string;
 }) {
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(phoneHint || "");
   const [note, setNote] = useState(
     "Here’s the proposal for your review: " + title,
   );
@@ -436,14 +451,20 @@ export function RestoreProposalLink({
 }
 
 export function ProposalDelivery({
+  contacts = [],
   proposalId,
   shareUrl,
   title,
 }: {
+  contacts?: LeadContact[];
   proposalId: string;
   shareUrl: string;
   title: string;
 }) {
+  const whatsApp = contacts
+    .filter((c) => c.kind === "social")
+    .map((c) => whatsappLink(c.value))
+    .find(Boolean);
   const [channel, setChannel] = useState<Channel>("Email");
   const shareToken = proposalLinkToken(shareUrl);
   if (!shareToken) return null;
@@ -471,12 +492,23 @@ export function ProposalDelivery({
       </div>
       <div className="wk-delivery-body">
         {channel === "Email" && (
-          <EmailDelivery proposalId={proposalId} shareToken={shareToken} />
+          <EmailDelivery
+            proposalId={proposalId}
+            shareToken={shareToken}
+            emailHint={contacts.find((c) => c.kind === "email")?.value}
+          />
         )}
         {(channel === "WhatsApp" || channel === "SMS") && (
           <PhoneDraft
             key={channel}
             channel={channel}
+            phoneHint={
+              channel === "WhatsApp"
+                ? whatsApp && "+" + whatsApp.split("/").pop()
+                : contacts.find(
+                    (c) => c.kind === "phone" && c.value.startsWith("+"),
+                  )?.value
+            }
             shareUrl={shareUrl}
             title={title}
           />

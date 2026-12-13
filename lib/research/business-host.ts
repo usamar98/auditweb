@@ -10,6 +10,8 @@ const profileHosts = [
   "lnkd.in",
   "upwork.com",
   "fiverr.com",
+  "wa.me",
+  "whatsapp.com",
   "facebook.com",
   "fb.com",
   "fb.me",

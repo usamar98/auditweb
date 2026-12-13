@@ -48,26 +48,16 @@ export function Overview() {
           <div className="growth-steps">
             {[
               [
-                "Find prospects",
+                "Discover leads",
                 "/dashboard/discover",
                 data.prospects.length > 0,
               ],
               [
-                "Choose a business",
+                "Create a pitch",
                 "/dashboard/prospects",
-                data.audits.length > 0,
+                data.proposals.length > 0,
               ],
-              [
-                "Review the audit",
-                "/dashboard/audits",
-                data.audits.some((a) => a.status === "completed"),
-              ],
-              [
-                "Create a redesign",
-                "/dashboard/redesigns",
-                data.redesigns.length > 0,
-              ],
-              ["Prepare the pitch", "/dashboard/proposals", false],
+              ["Review and share", "/dashboard/proposals", false],
             ].map(([name, href, done]) => (
               <Link key={String(href)} href={String(href)}>
                 {done ? "✓ " : ""}
@@ -108,9 +98,9 @@ export function Overview() {
             Radar,
           ],
           [
-            "Audit a website",
-            "Find evidence for your next pitch.",
-            "audits/new",
+            "Pitch Studio",
+            "Review your proposals and prepare outreach.",
+            "proposals",
             ScanLine,
           ],
           [
@@ -133,6 +123,23 @@ export function Overview() {
           );
         })}
       </div>
+      {!!data.dueFollowUps?.length && (
+        <Panel title="Follow-ups due">
+          {data.dueFollowUps.map((p) => (
+            <div key={p.id} className="wk-pitch-progress">
+              <Link
+                className="wk-text-link"
+                href={"/dashboard/prospects/" + p.id}
+              >
+                {p.name}
+              </Link>
+              <small>
+                {p.status} · {dateLabel(p.follow_up_at)}
+              </small>
+            </div>
+          ))}
+        </Panel>
+      )}
       <div className="wk-columns">
         <Panel
           title="Recommended opportunities"
@@ -147,9 +154,7 @@ export function Overview() {
               {qualified.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <Link href={"/dashboard/prospects?prospect=" + p.id}>
-                      {p.name}
-                    </Link>
+                    <Link href={"/dashboard/prospects/" + p.id}>{p.name}</Link>
                   </td>
                   <td>{p.score}</td>
                   <td>

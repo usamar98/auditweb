@@ -59,46 +59,34 @@ export function useWorkspace() {
   return ctx;
 }
 const groups = [
-  {
-    title: "Discovery",
-    items: [
-      ["Overview", "", LayoutDashboard],
-      ["Discover", "discover", Radar],
-      ["Active Buyer Radar", "radar", Telescope],
-      ["Ad opportunities", "ads", Megaphone],
-      ["Research & contacts", "research", ContactRound],
-      ["Opportunities", "opportunities", Gauge],
-    ],
-  },
-  {
-    title: "Sales studio",
-    items: [
-      ["Website audits", "audits", FileChartColumnIncreasing],
-      ["Competitor gaps", "competitors", Columns3],
-      ["Redesigns", "redesigns", LayoutTemplate],
-      ["Video pitches", "videos", Film],
-      ["Outreach studio", "outreach", PanelsTopLeft],
-      ["Proposals", "proposals", FileText],
-      ["Bulk packages", "batches", Layers],
-    ],
-  },
-  {
-    title: "Workspace",
-    items: [
-      ["Prospects", "prospects", Users],
-      ["Monitoring", "monitoring", Activity],
-      ["Analytics", "analytics", BarChart3],
-    ],
-  },
-  {
-    title: "Manage",
-    items: [
-      ["Branding", "branding", Palette],
-      ["Settings", "settings", Settings2],
-      ["Integrations", "integrations", Plug],
-      ["Billing", "billing", CreditCard],
-    ],
-  },
+  [["Dashboard", "", LayoutDashboard]],
+  [
+    ["Discover", "discover", Radar],
+    ["Active Buyer Radar", "radar", Telescope],
+    ["Ad opportunities", "ads", Megaphone],
+  ],
+  [
+    ["Pipeline", "prospects", Users],
+    ["Scored opportunities", "opportunities", Gauge],
+    ["Research & contacts", "research", ContactRound],
+    ["Monitoring", "monitoring", Activity],
+  ],
+  [
+    ["Pitch Studio", "proposals", FileText],
+    ["Website audits", "audits", FileChartColumnIncreasing],
+    ["Competitor gaps", "competitors", Columns3],
+    ["Redesigns", "redesigns", LayoutTemplate],
+    ["Video pitches", "videos", Film],
+    ["Outreach studio", "outreach", PanelsTopLeft],
+    ["Bulk packages", "batches", Layers],
+  ],
+  [["Analytics", "analytics", BarChart3]],
+  [
+    ["Settings", "settings", Settings2],
+    ["Branding", "branding", Palette],
+    ["Integrations", "integrations", Plug],
+    ["Billing", "billing", CreditCard],
+  ],
 ] as const;
 
 export function WorkspaceShell({
@@ -173,23 +161,38 @@ export function WorkspaceShell({
             </small>
           </div>
         </Link>
-        <nav>
-          {groups.map((group) => (
-            <div key={group.title}>
-              <div className="wk-nav-title">{group.title}</div>
-              {group.items.map(([name, slug, Icon]) => (
+        <nav aria-label="Workspace">
+          {groups.map((group) => {
+            const [name, slug, Icon] = group[0];
+            const current = group.some(([, key]) => active(key));
+            return (
+              <div key={name} className="wk-nav-group" data-active={current}>
                 <Link
-                  key={name}
+                  href={slug ? "/dashboard/" + slug : "/dashboard"}
                   aria-current={active(slug) ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  href={"/dashboard" + (slug ? "/" + slug : "")}
                 >
-                  <Icon size={17} />
+                  <Icon size={17} aria-hidden="true" />
                   {name}
                 </Link>
-              ))}
-            </div>
-          ))}
+                {current && group.length > 1 && (
+                  <div className="wk-nav-sub">
+                    {group.slice(1).map(([label, key, Child]) => (
+                      <Link
+                        key={key}
+                        href={"/dashboard/" + key}
+                        aria-current={active(key) ? "page" : undefined}
+                        onClick={() => setOpen(false)}
+                      >
+                        <Child size={15} aria-hidden="true" />
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
         <Link href="/dashboard/billing" className="wk-plan-link">
           <Sprout size={16} />
@@ -210,11 +213,7 @@ export function WorkspaceShell({
           </button>
           <span>
             Workspace <b>/</b>{" "}
-            {groups
-              .flatMap((g) =>
-                g.items.map(([name, slug]) => (active(slug) ? name : "")),
-              )
-              .find(Boolean)}
+            {groups.flat().find(([, slug]) => active(slug))?.[0]}
           </span>
           <div>
             <Link

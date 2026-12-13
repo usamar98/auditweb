@@ -32,7 +32,7 @@ export const GET = (
         .eq("status", "published")
         .maybeSingle(),
     );
-    if (!proposal) throw new HttpError(404, "Video not shared.");
+    if (!proposal?.audit_id) throw new HttpError(404, "Video not shared.");
     const clip = checked(
       await db
         .from("pitch_clips")

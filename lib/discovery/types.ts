@@ -38,6 +38,24 @@ export const opportunitySchema = z.object({
     .optional(),
   distanceKm: z.number().nonnegative().optional(),
   sourceUrl: webLink,
+  coordinates: z
+    .object({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+    })
+    .optional(),
+  contacts: z
+    .array(
+      z.object({
+        kind: z.enum(["email", "phone", "social", "contact_page"]),
+        value: z.string().min(1).max(500),
+        source_url: webLink,
+        observed_at: checkedAt,
+        verification: z.string().min(1).max(120),
+      }),
+    )
+    .max(10)
+    .optional(),
   checkedAt,
   websiteStatus: z.enum(["website", "social_only", "not_listed"]),
   priority: z.enum(["high", "medium", "review"]),
@@ -55,17 +73,23 @@ export const opportunitySchema = z.object({
     .max(10),
   rating: z.number().min(0).max(5).nullable(),
   reviewCount: z.number().int().nonnegative().nullable(),
-  pageSignals: z.object({
-    technologies:z.array(z.string().max(120)).max(20),
-    contact:z.boolean(),booking:z.boolean(),viewport:z.boolean(),
-    mobileScore:z.number().min(0).max(100).nullable(),
-    inspectedUrl:webLink, checkedAt,
-  }).optional(),
+  pageSignals: z
+    .object({
+      technologies: z.array(z.string().max(120)).max(20),
+      contact: z.boolean(),
+      booking: z.boolean(),
+      viewport: z.boolean(),
+      mobileScore: z.number().min(0).max(100).nullable(),
+      inspectedUrl: webLink,
+      checkedAt,
+    })
+    .optional(),
 });
 
 export type Opportunity = z.infer<typeof opportunitySchema> & {
   saveToken?: string;
 };
+export type LeadContact = NonNullable<Opportunity["contacts"]>[number];
 export interface DiscoverySearchResult {
   results: Opportunity[];
   provider: Opportunity["source"];

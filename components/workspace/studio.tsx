@@ -28,10 +28,17 @@ import {
 import type { Concept, Redesign } from "./types";
 import { templates } from "@/lib/sales/types";
 import { DesignTools } from "@/components/sales/design-tools";
+import { PendingPitches } from "./quick-pitch";
 import { TemplateLibrary } from "@/components/sales/template-library";
 import "./studio.css";
 
-export function StudioList({ proposals = false }: { proposals?: boolean }) {
+export function StudioList({
+  proposals = false,
+  preparing,
+}: {
+  proposals?: boolean;
+  preparing?: string;
+}) {
   const { data, reload } = useWorkspace(),
     router = useRouter(),
     task = useTask();
@@ -39,7 +46,7 @@ export function StudioList({ proposals = false }: { proposals?: boolean }) {
   return (
     <>
       <Heading
-        title={proposals ? "Proposals" : "Redesign studio"}
+        title={proposals ? "Pitch Studio" : "Redesign studio"}
         description={
           proposals
             ? "Build, edit, and share your client proposals."
@@ -52,76 +59,95 @@ export function StudioList({ proposals = false }: { proposals?: boolean }) {
           </Link>
         )}
       </Heading>
+      {proposals && <PendingPitches key={preparing} request={preparing} />}
       <div className={proposals ? undefined : "dws-start"}>
-        <Panel title={proposals ? "Create a proposal" : "Generate a redesign"}>
-          {audits.length ? (
-            <form
-              className="wk-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                void task.run(async () => {
-                  const auditId = String(f.get("auditId"));
-                  const result = await action<{ id: string }>(
-                    proposals ? "proposal" : "redesign",
-                    {
-                      auditId,
-                      ...(proposals
-                        ? {
-                            redesignId: data.redesigns.find(
-                              (r) => r.audit_id === auditId,
-                            )?.id,
-                            template: f.get("template"),
-                          }
-                        : {}),
-                    },
-                  );
-                  reload();
-                  router.push(
-                    "/dashboard/" +
-                      (proposals ? "proposals/" : "redesigns/") +
-                      result.id,
-                  );
-                });
-              }}
-            >
-              <Field label="Completed audit">
-                <select required name="auditId">
-                  {audits.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.url} · {dateLabel(a.created_at)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              {task.feedback}
-              {proposals && (
-                <Field label="Service template">
-                  <select name="template">
-                    {templates.map((t) => (
-                      <option key={t}>{t}</option>
+        {proposals && (
+          <div className="wk-inline">
+            <Link className="wk-primary" href="/dashboard/discover">
+              Find a lead
+            </Link>
+            <Link className="wk-secondary" href="/dashboard/prospects">
+              Create a pitch from your pipeline
+            </Link>
+          </div>
+        )}
+        {(!proposals || audits.length > 0) && (
+          <Panel
+            title={
+              proposals
+                ? "Create a proposal from an audit"
+                : "Generate a redesign"
+            }
+          >
+            {audits.length ? (
+              <form
+                className="wk-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = new FormData(e.currentTarget);
+                  void task.run(async () => {
+                    const auditId = String(f.get("auditId"));
+                    const result = await action<{ id: string }>(
+                      proposals ? "proposal" : "redesign",
+                      {
+                        auditId,
+                        ...(proposals
+                          ? {
+                              redesignId: data.redesigns.find(
+                                (r) => r.audit_id === auditId,
+                              )?.id,
+                              template: f.get("template"),
+                            }
+                          : {}),
+                      },
+                    );
+                    reload();
+                    router.push(
+                      "/dashboard/" +
+                        (proposals ? "proposals/" : "redesigns/") +
+                        result.id,
+                    );
+                  });
+                }}
+              >
+                <Field label="Completed audit">
+                  <select required name="auditId">
+                    {audits.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.url} · {dateLabel(a.created_at)}
+                      </option>
                     ))}
                   </select>
                 </Field>
-              )}
-              <div>
-                <Submit busy={task.busy}>
-                  <Plus size={15} />
-                  {proposals ? "Create proposal" : "Generate concept"}
-                </Submit>
-              </div>
-            </form>
-          ) : (
-            <Empty
-              title="Start with an audit"
-              cta="Analyze a website"
-              href="/dashboard/audits/new"
-            >
-              Complete a website audit to generate your first{" "}
-              {proposals ? "proposal" : "redesign concept"}.
-            </Empty>
-          )}
-        </Panel>
+                {task.feedback}
+                {proposals && (
+                  <Field label="Service template">
+                    <select name="template">
+                      {templates.map((t) => (
+                        <option key={t}>{t}</option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+                <div>
+                  <Submit busy={task.busy}>
+                    <Plus size={15} />
+                    {proposals ? "Create proposal" : "Generate concept"}
+                  </Submit>
+                </div>
+              </form>
+            ) : (
+              <Empty
+                title="Start with an audit"
+                cta="Analyze a website"
+                href="/dashboard/audits/new"
+              >
+                Complete a website audit to generate your first{" "}
+                {proposals ? "proposal" : "redesign concept"}.
+              </Empty>
+            )}
+          </Panel>
+        )}
         {!proposals && (
           <Link href="/design" className="dws-feature">
             <Image

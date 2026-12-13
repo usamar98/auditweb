@@ -19,6 +19,7 @@ import {
 } from "./session";
 import { auditDetail, branding, owned, proposalDetail } from "./records";
 import { checkout, checkoutSchema, portal, stripeClient } from "./billing";
+import { applyServiceTemplate, startQuickPitch, retryQuickPitch } from "./quick-pitches";
 import { discover } from "./discovery";
 import { changeProposalLink, restoreProposalLink } from "./proposal-delivery";
 import { templates } from "@/lib/sales/types";
@@ -140,6 +141,7 @@ export async function act(w: Workspace, action: string, raw: unknown) {
         .object({
           id: uuid,
           status: status.optional(),
+          follow_up_at: z.iso.datetime().nullable().optional(),
           tags: list.optional(),
           notes: z.string().trim().max(5000).optional(),
         })
@@ -161,6 +163,10 @@ export async function act(w: Workspace, action: string, raw: unknown) {
         );
       return { id };
     }
+    case "quick-pitch":
+      return startQuickPitch(w, raw);
+    case "retry-pitch":
+      return retryQuickPitch(w, raw);
     case "audit": {
       const b = auditInput.parse(raw);
       const pid =
@@ -229,16 +235,7 @@ export async function act(w: Workspace, action: string, raw: unknown) {
         contactEmail: brand.contact_email,
         template,
       });
-      if(template){
-        const saved=await db.from("proposal_service_templates").select("scope,deliverables").eq("workspace_id",wid).eq("template",template).maybeSingle();
-        if(saved.error?.code!=="PGRST205"&&saved.error?.code!=="42P01"){
-          const custom=checked(saved);
-          if(custom)for(const section of draft.sections){
-            if(section.key==="scope"&&custom.scope)section.body=[section.body,custom.scope].join("\n\n");
-            if(section.key==="deliverables"&&custom.deliverables)section.body=custom.deliverables;
-          }
-        }
-      }
+      if (template) await applyServiceTemplate(wid, template, draft.sections);
       return {
         id: await rpc("save_proposal", {
           wid,
@@ -262,6 +259,15 @@ export async function act(w: Workspace, action: string, raw: unknown) {
       const { id } = z.object({ id: uuid }).parse(raw);
       const d = await proposalDetail(wid, id);
       const p = await owned("proposals", wid, id);
+      if (!p.audit_id)
+        return {
+          id: await rpc("save_new_site_proposal", {
+            wid,
+            pid: p.prospect_id,
+            doc: { ...p, title: p.title + " (copy)" },
+            parts: d.sections,
+          }),
+        };
       return {
         id: await rpc("save_proposal", {
           wid,

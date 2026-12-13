@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { countryCode } from "./market-fields";
 import { DiscoverySearch, type SearchDraft } from "./discovery-search";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { contactChannel, directContact } from "@/lib/discovery/lead";
 import {
   Bell,
   Bookmark,
@@ -152,6 +154,12 @@ function MarketWatches({
 
 export function Discover() {
   const { data, reload } = useWorkspace();
+  const router = useRouter();
+  const [channel, setChannel] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [done, setDone] = useState(0);
+  const [order, setOrder] = useState("priority");
+  const bulk = useTask();
   const [section, setSection] = useState<Section>("Find opportunities");
   const [savedPage, setSavedPage] = useState(1);
   const searchPanel = useRef<HTMLElement>(null);
@@ -202,6 +210,7 @@ export function Discover() {
   }
   function clearFilters() {
     setName("");
+    setChannel("");
     setFilter("all");
     setResearchFilters(emptyResearchFilters);
     updateDraft({ preset: "" });
@@ -224,6 +233,8 @@ export function Discover() {
       );
       const service = discoveryPresets.find((item) => item.name === preset);
       setName("");
+      setChannel("");
+      setSelected([]);
       setFilter("all");
       setResearchFilters({ ...emptyResearchFilters, ...service?.filters });
       setResult({ search: query, response, draft });
@@ -261,7 +272,22 @@ export function Discover() {
     setResult(null);
     setSection("Find opportunities");
   };
-  const cards = (items: Opportunity[]) => (
+  function contactsFor(item: Opportunity) {
+    const entry = saved.get(item.id);
+    const storedContacts =
+      entry?.prospectId && (entry.url === undefined || entry.url === item.url)
+        ? stored?.contacts?.[entry.prospectId]
+        : undefined;
+    return [
+      ...new Map(
+        [...(item.contacts ?? []), ...(storedContacts ?? [])].map((c) => [
+          c.kind + "/" + c.value,
+          c,
+        ]),
+      ).values(),
+    ].sort((a, b) => Number(directContact(b)) - Number(directContact(a)));
+  }
+  const cards = (items: Opportunity[], selectable = false) => (
     <>
       <div className="dc-cards">
         {items.map((item) => (
@@ -269,7 +295,23 @@ export function Discover() {
             key={item.id}
             item={item}
             saved={saved.get(item.id)}
-            canSave={!!stored?.storageReady}
+            profile={data.prospects.find(
+              (p) => p.id === saved.get(item.id)?.prospectId,
+            )}
+            canSave={!!stored?.storageReady && !bulk.busy}
+            contacts={contactsFor(item)}
+            prior={known.data?.[saved.get(item.id)?.prospectId ?? ""]}
+            selected={selected.includes(item.id)}
+            onSelect={
+              selectable && stored?.storageReady && !bulk.busy
+                ? (checked) =>
+                    setSelected((current) =>
+                      checked
+                        ? [...current, item.id]
+                        : current.filter((id) => id !== item.id),
+                    )
+                : undefined
+            }
             onChange={refreshing}
           />
         ))}
@@ -290,6 +332,12 @@ export function Discover() {
   const matching = rows.filter(
     (item) =>
       item.name.toLowerCase().includes(name.trim().toLowerCase()) &&
+      (!channel ||
+        contactsFor(item).some((c) =>
+          channel === "direct"
+            ? directContact(c)
+            : contactChannel(c) === channel,
+        )) &&
       matchesResearchFilters(
         item,
         researchFilters,
@@ -300,6 +348,53 @@ export function Discover() {
     filter === "all"
       ? matching
       : matching.filter((item) => item.websiteStatus === filter);
+  if (order === "name") visible.sort((a, b) => a.name.localeCompare(b.name));
+  if (order === "contact")
+    visible.sort(
+      (a, b) =>
+        Number(contactsFor(b).some(directContact)) -
+        Number(contactsFor(a).some(directContact)),
+    );
+  const picked = visible.filter((item) => selected.includes(item.id));
+  const saveSelection = (review: boolean) =>
+    bulk.run(async () => {
+      const prospects = new Set<string>();
+      let savedCount = 0;
+      setDone(0);
+      try {
+        for (const item of picked) {
+          const known = saved.get(item.id);
+          const pid =
+            known?.prospectId && known.url === item.url
+              ? known.prospectId
+              : (
+                  await action<{ prospectId: string | null }>(
+                    "save-opportunity",
+                    { opportunity: item },
+                  )
+                ).prospectId;
+          if (pid) prospects.add(pid);
+          setDone(++savedCount);
+        }
+        setSelected([]);
+        if (review && prospects.size)
+          router.push(
+            "/dashboard/batches?" +
+              new URLSearchParams([...prospects].map((id) => ["prospect", id])),
+          );
+        return savedCount + " saved to your shortlist.";
+      } catch (error) {
+        throw new Error(
+          savedCount +
+            " of " +
+            picked.length +
+            " saved. " +
+            (error instanceof Error ? error.message : "Try again."),
+        );
+      } finally {
+        refreshing();
+      }
+    });
   const activeFilters = researchFields.filter(([key]) => researchFilters[key]);
   const currentRadius = result?.search.radiusKm;
   const nextRadius =
@@ -310,7 +405,7 @@ export function Discover() {
     <>
       <Heading
         title="Discover"
-        description="Find businesses in your market and save promising leads to your shortlist."
+        description="Find businesses, check public contacts and turn a promising lead into a private pitch."
       />
       <nav className="wk-tabs dc-nav" aria-label="Discovery views">
         {sections.map(({ title, icon: Icon }) => (
@@ -461,11 +556,35 @@ export function Discover() {
                         placeholder="Filter by business name"
                       />
                     </div>
+                    <select
+                      aria-label="Filter by contact"
+                      value={channel}
+                      onChange={(e) => setChannel(e.target.value)}
+                    >
+                      <option value="">Any contact status</option>
+                      <option value="direct">
+                        Has phone, email or WhatsApp
+                      </option>
+                      <option value="phone">Phone</option>
+                      <option value="email">Business email</option>
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="contact_page">Contact page</option>
+                    </select>
+                    <select
+                      aria-label="Sort businesses"
+                      value={order}
+                      onChange={(e) => setOrder(e.target.value)}
+                    >
+                      <option value="priority">Priority first</option>
+                      <option value="contact">Direct contacts first</option>
+                      <option value="name">Business name</option>
+                    </select>
                     <span className="wk-note" role="status">
                       Showing {visible.length} of {rows.length}
                     </span>
                     {(filter !== "all" ||
                       !!name ||
+                      !!channel ||
                       activeFilters.length > 0) && (
                       <button
                         type="button"
@@ -518,10 +637,66 @@ export function Discover() {
                     </p>
                   )}
                   {showStorage()}
+                  {stored?.storageReady && visible.length > 0 && (
+                    <div className="dc-bulk">
+                      <label className="wk-check">
+                        <input
+                          type="checkbox"
+                          disabled={bulk.busy}
+                          checked={picked.length === visible.length}
+                          onChange={(e) =>
+                            setSelected(
+                              e.target.checked
+                                ? visible.map((row) => row.id)
+                                : [],
+                            )
+                          }
+                        />
+                        Select all shown ({visible.length})
+                      </label>
+                      {picked.length > 0 ? (
+                        <>
+                          <button
+                            className="wk-secondary"
+                            disabled={bulk.busy}
+                            onClick={() => saveSelection(false)}
+                          >
+                            Save selected ({picked.length})
+                          </button>
+                          {data.workspace.plan === "agency" &&
+                            picked.every((item) => item.url) && (
+                              <button
+                                className="wk-primary"
+                                disabled={bulk.busy}
+                                onClick={() => saveSelection(true)}
+                              >
+                                Save & review bulk pitches
+                              </button>
+                            )}
+                        </>
+                      ) : (
+                        <small>
+                          {
+                            visible.filter((item) =>
+                              contactsFor(item).some(directContact),
+                            ).length
+                          }{" "}
+                          with direct contacts · Published details don’t imply
+                          consent.
+                        </small>
+                      )}
+                      {bulk.busy && (
+                        <small role="status">
+                          Saving leads · {done} of {picked.length}
+                        </small>
+                      )}
+                      {bulk.feedback}
+                    </div>
+                  )}
                 </>
               )}
               {visible.length ? (
-                cards(visible)
+                cards(visible, true)
               ) : rows.length ? (
                 <Empty title="No matches for these filters">
                   <button className="wk-text-link" onClick={clearFilters}>

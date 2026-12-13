@@ -1,4 +1,6 @@
 import { act } from "@/lib/server/actions";
+import { savedLeadContacts } from "@/lib/server/discovery-contacts";
+import { pitchProgress } from "@/lib/server/quick-pitches";
 import { discoveryHub } from "@/lib/server/discovery-markets";
 import { scheduleAuditWork } from "@/lib/server/audit-dispatch";
 export const maxDuration = 240;
@@ -64,7 +66,11 @@ export const POST = (req: Request, c: Context) =>
       return ok({ logo_url: await signedMedia(path) });
     }
     const data = await act(w, action, await body(req));
-    if (action === "audit" || action === "bulk-audit") scheduleAuditWork();
+    if (
+      action === "audit" ||
+      action === "bulk-audit" ||
+      (action === "quick-pitch" && data?.auditId && !data?.proposalId)
+    ) scheduleAuditWork();
     return ok(data);
   });
 export const GET = (req: Request, c: Context) =>
@@ -72,6 +78,8 @@ export const GET = (req: Request, c: Context) =>
     const w = await requireWorkspace(),
       [type, id, variant, ...tail] = (await c.params).path;
     if (tail.length) throw new HttpError(404, "Unknown resource.");
+    if (type === "quick-pitches" && !id)
+      return ok(await pitchProgress(w.id, new URL(req.url).searchParams.get("request")));
     if (type === "discovery-hub" && !id) {
       const query = new URL(req.url).searchParams;
       return ok(await discoveryHub(w, { page: Number(query.get("page") || 1), ids: query.getAll("id") }));
@@ -141,8 +149,24 @@ export const GET = (req: Request, c: Context) =>
       }
       if (!variant) {
         const detail = await proposalDetail(w.id, id);
-        const shareUrl = detail.proposal.status === "published" ? await ownerProposalShareUrl(w.id, id) : null;
-        return ok({ ...detail, shareUrl });
+        const pid = detail.proposal.prospect_id;
+        const [shareUrl, outreach, contacts] = await Promise.all([
+          detail.proposal.status === "published" ? ownerProposalShareUrl(w.id, id) : null,
+          service()
+            .from("outreach_drafts")
+            .select("id,body")
+            .eq("workspace_id", w.id)
+            .eq("proposal_id", id)
+            .limit(1)
+            .maybeSingle(),
+          savedLeadContacts(w.id, [pid]),
+        ]);
+        return ok({
+          ...detail,
+          shareUrl,
+          contacts: contacts[pid] ?? [],
+          outreach: outreach.error?.code === "42703" ? null : checked(outreach),
+        });
       }
     }
     throw new HttpError(404, "Unknown resource.");
