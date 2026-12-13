@@ -16,6 +16,7 @@ import {
   type Workspace,
 } from "../server/session";
 import { collectBusinessContacts, contactDigest } from "./contacts-server";
+import { isBusinessWebsite } from "./business-host";
 import {
   compareAudits,
   comparisonSection,
@@ -25,6 +26,10 @@ import {
 } from "./intelligence";
 
 const contactFields = "id,kind,value,source_url,observed_at,verification";
+export const businessWebsiteField = urlField.refine(
+  (value) => isBusinessWebsite(new URL(value)),
+  "Enter the business’s own website. Map, directory and social links cannot be used here.",
+);
 const actions = z.discriminatedUnion("action", [
   z.object({ action: z.literal("enrich") }),
   z.object({
@@ -34,7 +39,7 @@ const actions = z.discriminatedUnion("action", [
     source: urlField,
   }),
   z.object({ action: z.literal("remove"), id: uuid, suppress: z.boolean() }),
-  z.object({ action: z.literal("website"), url: urlField }),
+  z.object({ action: z.literal("website"), url: businessWebsiteField }),
   z.object({ action: z.literal("remind"), date: z.iso.datetime().nullable() }),
   z.object({
     action: z.literal("compare"),
@@ -320,6 +325,11 @@ export async function mutateResearch(w: Workspace, pid: string, raw: unknown) {
       pid,
       address: input.url,
     });
+    if (r.error?.message === "Prospect needs an empty website field")
+      throw new HttpError(
+        409,
+        "This prospect already has a website. Refresh to see the saved address.",
+      );
     if (r.error?.code === "23505")
       throw new HttpError(
         409,

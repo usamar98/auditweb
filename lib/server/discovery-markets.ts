@@ -203,15 +203,33 @@ export async function discoveryHub(
         url: row.website,
       };
   }
+  // A correction lives on the prospect. Include every visible profile,
+  // even outside the pipeline page, and leave signed source records intact.
+  const idsOnPage = [
+    ...new Set(
+      Object.values(membership).flatMap((r) =>
+        r.prospectId ? [r.prospectId] : [],
+      ),
+    ),
+  ];
+  const [contacts, profiles] = await Promise.all([
+    savedLeadContacts(w.id, idsOnPage),
+    idsOnPage.length
+      ? db
+          .from("prospects")
+          .select("id,url")
+          .eq("workspace_id", w.id)
+          .in("id", idsOnPage)
+          .then(required)
+      : [],
+  ]);
+  const sites = new Map(profiles.map((p) => [p.id, p.url]));
+  for (const entry of Object.values(membership)) {
+    if (entry.prospectId) entry.url = sites.get(entry.prospectId) || entry.url;
+  }
   return {
     storageReady: true,
-    contacts: await savedLeadContacts(w.id, [
-      ...new Set(
-        Object.values(membership).flatMap((r) =>
-          r.prospectId ? [r.prospectId] : [],
-        ),
-      ),
-    ]),
+    contacts,
     savedPage: page,
     savedTotal: savedQuery.count || 0,
     membership,

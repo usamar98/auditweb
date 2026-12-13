@@ -21,7 +21,20 @@ const profileHosts = [
   "youtu.be",
 ];
 export function isBusinessResearchHost(url: URL) {
+  const hostname = url.hostname.replace(/\.$/, "");
   return !profileHosts.some(
-    (host) => url.hostname === host || url.hostname.endsWith("." + host),
+    (host) => hostname === host || hostname.endsWith("." + host),
+  );
+}
+
+// Directory and map pages are evidence, not the business's own website.
+export function isBusinessWebsite(url: URL) {
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
+  if (host === "sites.google.com" && url.pathname !== "/") return true;
+  return (
+    isBusinessResearchHost(url) &&
+    !/(^|\.)(?:google\.(?:com|[a-z]{2}|(?:co|com)\.[a-z]{2})|goo\.gl|maps\.app\.goo\.gl|overturemaps\.org|openstreetmap\.org|linktr\.ee|yelp\.com|maps\.apple\.com)$/.test(
+      host,
+    )
   );
 }

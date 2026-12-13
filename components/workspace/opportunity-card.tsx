@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import {
   ArrowUpRight,
   Bookmark,
@@ -11,24 +12,28 @@ import {
   MessageCircle,
   Globe,
 } from "lucide-react";
-import type { Opportunity, LeadContact } from "@/lib/discovery/types";
+import type {
+  Opportunity,
+  LeadContact,
+  WebsiteSuggestion,
+} from "@/lib/discovery/types";
 import {
   contactChannel,
   mapsLink,
   leadAdvice,
+  leadPresence,
+  listingPoint,
+  multiplePhones,
+  presenceLabels,
+  searchWebsiteLink,
   whatsappLink,
 } from "@/lib/discovery/lead";
 import { QuickPitch } from "./quick-pitch";
-import type { Prospect, ProspectSignals } from "./types";
+import type { ProspectSignals } from "./types";
 import { action, api, dateLabel, safeHttp } from "./client";
 
 import { useTask } from "./ui";
 
-const presence = {
-  not_listed: "No website listed",
-  social_only: "Social profile only",
-  website: "Website listed",
-};
 const priorities = {
   high: "High priority",
   medium: "Medium priority",
@@ -125,8 +130,9 @@ function ContactRow({ contact }: { contact: LeadContact }) {
 
 export function OpportunityCard({
   item,
+  suggestedWebsite,
   saved,
-  profile,
+  presence,
   canSave,
   contacts,
   prior,
@@ -135,7 +141,8 @@ export function OpportunityCard({
   onChange,
 }: {
   item: Opportunity;
-  profile?: Prospect;
+  suggestedWebsite?: WebsiteSuggestion;
+  presence: ReturnType<typeof leadPresence>;
   saved?: { prospectId: string | null; url?: string | null };
   canSave: boolean;
   contacts: LeadContact[];
@@ -145,13 +152,16 @@ export function OpportunityCard({
   onChange: () => void;
 }) {
   const task = useTask();
-  const changed = saved?.url !== undefined && saved.url !== item.url;
-  const website = item.url || (!changed && profile?.url) || null;
-  const advice =
+  const { website, changed, priority, status } = presence;
+  const [suggestion, setSuggestion] = useState<WebsiteSuggestion | null>(
+    suggestedWebsite ?? null,
+  );
+  const [address, setAddress] = useState(suggestedWebsite?.website ?? "");
+  const advice: ReturnType<typeof leadAdvice> =
     website && !item.url
       ? {
-          service: "Website redesign" as const,
-          reason: "Use the verified website from this prospect’s profile.",
+          reason:
+            "The saved prospect has a website. Review it before choosing a service.",
         }
       : leadAdvice(item, prior);
   const link =
@@ -165,7 +175,14 @@ export function OpportunityCard({
     <ul className="dc-evidence" aria-label="Business evidence">
       {item.evidence.map((fact, index) => (
         <li key={fact.label + index}>
-          <strong>{fact.label}</strong> {fact.detail}{" "}
+          <strong>
+            {fact.label === "No website listed"
+              ? "Website missing from directory"
+              : fact.label === "Social profile only"
+                ? "Social profile listed"
+                : fact.label}
+          </strong>{" "}
+          {fact.detail}{" "}
           <a href={safeHttp(fact.url)} target="_blank" rel="noreferrer">
             Source <ArrowUpRight size={12} />
           </a>
@@ -187,7 +204,7 @@ export function OpportunityCard({
                 onChange={(e) => onSelect(e.target.checked)}
               />
             )}
-            {presence[item.websiteStatus]}
+            {presenceLabels[status]}
           </div>
           <h3>{item.name}</h3>
           <p className="dc-place">
@@ -197,28 +214,164 @@ export function OpportunityCard({
               ` · ${item.distanceKm.toLocaleString("en", { maximumFractionDigits: 1 })} km from city centre`}
           </p>
         </div>
-        <span className="dc-priority" data-level={item.priority}>
-          {priorities[item.priority]}
+        <span className="dc-priority" data-level={priority}>
+          {priorities[priority]}
         </span>
       </div>
       <div className="dc-links">
         <a href={mapsLink(item)} target="_blank" rel="noreferrer">
           Google Maps <ArrowUpRight size={13} />
         </a>
+        {!website && (
+          <a href={searchWebsiteLink(item)} target="_blank" rel="noreferrer">
+            Search the web <ArrowUpRight size={13} />
+          </a>
+        )}
         {link && (
           <a href={safeHttp(link)} target="_blank" rel="noreferrer">
-            {website ? "Visit website" : "Visit social profile"}{" "}
+            {website
+              ? item.url
+                ? "Visit website"
+                : "Visit " + new URL(website).hostname
+              : "Visit social profile"}{" "}
             <ArrowUpRight size={13} />
           </a>
         )}
       </div>
       <div className="dc-suggestion">
         <strong>
-          {item.priority === "review" && !item.pageSignals ? "Consider " : ""}
-          {advice.service}
+          {advice.service && priority === "review" && !item.pageSignals
+            ? "Consider "
+            : ""}
+          {advice.service ||
+            (website
+              ? "Review the saved website"
+              : "Check for an existing website")}
         </strong>
         <p>{advice.reason}</p>
+        {!website && (
+          <details className="dc-site-check">
+            <summary>
+              {suggestion
+                ? "Review possible website · " +
+                  new URL(suggestion.website).hostname
+                : "Find or add website"}
+            </summary>
+            {!suggestion && item.market && listingPoint(item) && (
+              <button
+                className="wk-secondary"
+                type="button"
+                disabled={!canSave || task.busy}
+                onClick={() =>
+                  task.run(async () => {
+                    const result = await action<{
+                      suggestion: WebsiteSuggestion | null;
+                      provider: string;
+                    }>("find-lead-website", { opportunity: item });
+                    const provider =
+                      result.provider === "openstreetmap"
+                        ? "OpenStreetMap"
+                        : "the licensed directory";
+                    if (!result.suggestion)
+                      return (
+                        "No unique match in " +
+                        provider +
+                        ". A website may still exist. Check Google Maps or search the web."
+                      );
+                    setSuggestion(result.suggestion);
+                    setAddress(result.suggestion.website);
+                  })
+                }
+              >
+                {task.busy ? "Working…" : "Check another directory · 1 search"}
+              </button>
+            )}
+            {suggestion && (
+              <div role="status" className="dc-site-match">
+                <strong>Possible match · {suggestion.name}</strong>
+                <p>{suggestion.location}</p>
+                <div className="dc-links">
+                  <a
+                    href={safeHttp(suggestion.website)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Review website ↗
+                  </a>
+                  <a
+                    href={safeHttp(suggestion.sourceUrl)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {suggestion.sourceUrl.startsWith(
+                      "https://www.openstreetmap.org/",
+                    )
+                      ? "© OpenStreetMap contributors"
+                      : "Check source"}{" "}
+                    ↗
+                  </a>
+                </div>
+                {suggestion.phoneConflict && (
+                  <p>
+                    The listed phone numbers differ. Confirm the business and
+                    address before saving.
+                  </p>
+                )}
+              </div>
+            )}
+            <form
+              className="wk-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void task.run(async () => {
+                  await action("save-lead-website", {
+                    ...(saved?.prospectId
+                      ? { prospectId: saved.prospectId }
+                      : { opportunity: item }),
+                    url: address.trim(),
+                  });
+                  setAddress("");
+                  setSuggestion(null);
+                  onChange();
+                  return "Website saved to the prospect.";
+                });
+              }}
+            >
+              <label className="wk-field">
+                Business website
+                <input
+                  inputMode="url"
+                  type="text"
+                  value={address}
+                  placeholder="example.com"
+                  required
+                  maxLength={2048}
+                  disabled={task.busy}
+                  onChange={(e) => setAddress(e.target.value)}
+                />
+              </label>
+              <small>
+                Confirm this is {item.name}’s own site.{" "}
+                {!saved?.prospectId &&
+                  "This also saves the lead to your pipeline."}
+              </small>
+              <button
+                className="wk-secondary"
+                disabled={!canSave || task.busy || !address.trim()}
+                type="submit"
+              >
+                Save website
+              </button>
+            </form>
+          </details>
+        )}
       </div>
+      {multiplePhones(channels) && (
+        <p className="wk-note">
+          Multiple phone numbers found. Compare the sources before contacting
+          this business.
+        </p>
+      )}
       {channels.length ? (
         <ul className="dc-contacts" aria-label="Public business contacts">
           {channels.map((c) => (
@@ -329,7 +482,7 @@ export function OpportunityCard({
               Research business
             </Link>
           )}
-          {saved?.prospectId && item.url && !changed && (
+          {saved?.prospectId && website && !changed && (
             <Link
               className="wk-text-link"
               href={

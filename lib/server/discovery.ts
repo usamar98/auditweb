@@ -20,6 +20,7 @@ import {
 import { searchOverture } from "./discovery-overture";
 import { listingRecord, visibleContacts } from "./discovery-contacts";
 import { issueOpportunity } from "./discovery-market-proof";
+import { suggestWebsites } from "./discovery-website-match";
 import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
 import {
   collectBusinesses,
@@ -111,6 +112,7 @@ export async function searchDirectory(
   input: DiscoveryQuery,
   center: CityCenter,
   checkedAt: string,
+  businessName?: string,
 ) {
   const filters: unknown[] = [
     ["address_info.country_code", "=", input.country],
@@ -135,17 +137,24 @@ export async function searchDirectory(
       },
       body: JSON.stringify([
         {
-          categories: [lookupCategory(input.industry).directory],
+          title: businessName?.slice(0, 200),
+          categories: businessName
+            ? undefined
+            : [lookupCategory(input.industry).directory],
           filters,
-          limit: DISCOVERY_RESULT_LIMIT,
-          location_coordinate:
-            input.radiusKm === null
+          limit: businessName ? 10 : DISCOVERY_RESULT_LIMIT,
+          location_coordinate: businessName
+            ? [center.latitude.toFixed(6), center.longitude.toFixed(6), 1].join(
+                ",",
+              )
+            : input.radiusKm === null
               ? undefined
               : [center.latitude, center.longitude, input.radiusKm].join(","),
         },
       ]),
       signal: AbortSignal.timeout(20000),
       cache: "no-store",
+      redirect: "error",
     },
   ).catch(() => {
     throw new HttpError(
@@ -184,7 +193,11 @@ export async function searchDirectory(
   );
 }
 
-type SearchBatch = { provider: Opportunity["source"]; rows: Opportunity[] };
+type SearchBatch = {
+  provider: Opportunity["source"];
+  rows: Opportunity[];
+  alsoChecked?: Opportunity[];
+};
 async function fullestSource(
   primary: () => Promise<SearchBatch>,
   secondary: () => Promise<SearchBatch>,
@@ -203,9 +216,19 @@ async function fullestSource(
   try {
     const next = await secondary();
     const rows = collectBusinesses(next.rows, DISCOVERY_RESULT_LIMIT);
-    return first && first.rows.length >= rows.length
-      ? first
-      : { ...next, rows };
+    if (!first) return { ...next, rows };
+    const [selected, other] =
+      first.rows.length >= rows.length
+        ? [first, { ...next, rows }]
+        : [{ ...next, rows }, first];
+    // Sparse searches already called a second source. Its links can help
+    // without another billed lookup or altering the signed primary record.
+    const alsoChecked = [
+      ...(selected.alsoChecked ?? []),
+      ...other.rows,
+      ...(other.alsoChecked ?? []),
+    ].filter((item) => item.url);
+    return alsoChecked.length ? { ...selected, alsoChecked } : selected;
   } catch (error) {
     if (first) return first;
     throw error;
@@ -222,21 +245,34 @@ export function searchOpenSources(
   );
 }
 
-export async function discover(
-  workspace: Pick<Workspace, "id">,
-  raw: unknown,
-  options: { scheduled?: boolean } = {},
-): Promise<DiscoverySearchResult> {
-  const input = discoveryQuerySchema.parse(raw);
-  const plans = checked(
-    await service().rpc("active_plan", { wid: workspace.id }),
-  );
+export async function discoveryAccess(wid: string, checkedAt: string) {
+  const plans = checked(await service().rpc("active_plan", { wid }));
   const plan = Array.isArray(plans) ? plans[0] : plans;
   const licensed = Boolean(
     plan.discovery_limit &&
     process.env.DATAFORSEO_LOGIN &&
     process.env.DATAFORSEO_PASSWORD &&
     process.env.DATAFORSEO_LICENSE_CONFIRMED === "true",
+  );
+  const monthlyBudget = () =>
+    limit(
+      "discovery:" + wid + ":" + checkedAt.slice(0, 7),
+      plan.discovery_limit || 3,
+      32 * 86400,
+    );
+  return { plan, licensed, monthlyBudget };
+}
+
+export async function discover(
+  workspace: Pick<Workspace, "id">,
+  raw: unknown,
+  options: { scheduled?: boolean } = {},
+): Promise<DiscoverySearchResult> {
+  const input = discoveryQuerySchema.parse(raw);
+  const checkedAt = new Date().toISOString();
+  const { plan, licensed, monthlyBudget } = await discoveryAccess(
+    workspace.id,
+    checkedAt,
   );
   if (options.scheduled && !plan.discovery_limit)
     throw new HttpError(402, "Market watches require a paid plan.");
@@ -247,15 +283,8 @@ export async function discover(
     );
   lookupCategory(input.industry);
   const city = await resolveCity(input);
-  const checkedAt = new Date().toISOString();
   // Bound unsuccessful attempts without consuming a trial search during a map outage.
   await limit("discovery-burst:" + workspace.id, 5, 60);
-  const monthlyBudget = () =>
-    limit(
-      "discovery:" + workspace.id + ":" + checkedAt.slice(0, 7),
-      plan.discovery_limit || 3,
-      32 * 86400,
-    );
   if (licensed) await monthlyBudget();
   const searchPublic = () =>
     searchOpenSources(
@@ -268,7 +297,11 @@ export async function discover(
   });
   // Rating filters require licensed records. Other sparse searches can use
   // an independent source, preserving a single verifiable directory baseline.
-  const { provider, rows: fetched } = !licensed
+  const {
+    provider,
+    rows: fetched,
+    alsoChecked,
+  } = !licensed
     ? await searchPublic()
     : input.minRating
       ? await searchLicensed()
@@ -287,7 +320,9 @@ export async function discover(
   const unique = collectBusinesses(fetched, DISCOVERY_RESULT_LIMIT);
   const results = options.scheduled
     ? rankOpportunities(unique.map(listingRecord))
-    : rankOpportunities(await visibleContacts(workspace.id, await checkLinkedSites(unique)));
+    : rankOpportunities(
+        await visibleContacts(workspace.id, await checkLinkedSites(unique)),
+      );
   const market = {
     industry: input.industry,
     city: input.city,
@@ -308,6 +343,10 @@ export async function discover(
     checkedAt,
     marketLabel: city.label,
     coverage,
+    ...(!options.scheduled &&
+      alsoChecked?.length && {
+        websiteSuggestions: suggestWebsites(results, alsoChecked),
+      }),
     results: results.map((row) =>
       issueOpportunity(workspace.id, { ...row, market }),
     ),

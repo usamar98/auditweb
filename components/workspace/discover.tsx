@@ -5,7 +5,12 @@ import { countryCode } from "./market-fields";
 import { DiscoverySearch, type SearchDraft } from "./discovery-search";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { contactChannel, directContact } from "@/lib/discovery/lead";
+import {
+  contactChannel,
+  directContact,
+  leadPresence,
+  presenceLabels,
+} from "@/lib/discovery/lead";
 import {
   Bell,
   Bookmark,
@@ -59,9 +64,7 @@ type Section = (typeof sections)[number]["title"];
 
 const filters = {
   all: "All businesses",
-  not_listed: "No website listed",
-  social_only: "Social profile only",
-  website: "Website listed",
+  ...presenceLabels,
 };
 type Filter = keyof typeof filters;
 
@@ -196,8 +199,21 @@ export function Discover() {
     reload();
   };
   const stored = hub.data;
-  const saved = new Map(Object.entries(stored?.membership ?? {}));
-  stored?.saved.forEach((item) => saved.set(item.id, item));
+  const saved = new Map<string, DiscoveryHub["membership"][string]>(
+    (stored?.saved ?? []).map((item) => [item.id, item]),
+  );
+  // Membership also contains the current prospect URL when a listing is incomplete.
+  for (const [id, entry] of Object.entries(stored?.membership ?? {}))
+    saved.set(id, entry);
+  const profiles = new Map(data.prospects.map((p) => [p.id, p]));
+  function presenceOf(item: Opportunity) {
+    const entry = saved.get(item.id);
+    return leadPresence(
+      item,
+      entry,
+      profiles.get(entry?.prospectId ?? "")?.url,
+    );
+  }
   const ids = (result?.response.results || [])
     .map((r) => saved.get(r.id)?.prospectId)
     .filter(Boolean);
@@ -275,7 +291,7 @@ export function Discover() {
   function contactsFor(item: Opportunity) {
     const entry = saved.get(item.id);
     const storedContacts =
-      entry?.prospectId && (entry.url === undefined || entry.url === item.url)
+      entry?.prospectId && !presenceOf(item).changed
         ? stored?.contacts?.[entry.prospectId]
         : undefined;
     return [
@@ -292,12 +308,15 @@ export function Discover() {
       <div className="dc-cards">
         {items.map((item) => (
           <OpportunityCard
-            key={item.id}
+            key={item.id + "@" + item.checkedAt}
             item={item}
+            suggestedWebsite={
+              selectable
+                ? result?.response.websiteSuggestions?.[item.id]
+                : undefined
+            }
             saved={saved.get(item.id)}
-            profile={data.prospects.find(
-              (p) => p.id === saved.get(item.id)?.prospectId,
-            )}
+            presence={presenceOf(item)}
             canSave={!!stored?.storageReady && !bulk.busy}
             contacts={contactsFor(item)}
             prior={known.data?.[saved.get(item.id)?.prospectId ?? ""]}
@@ -347,7 +366,7 @@ export function Discover() {
   const visible =
     filter === "all"
       ? matching
-      : matching.filter((item) => item.websiteStatus === filter);
+      : matching.filter((item) => presenceOf(item).status === filter);
   if (order === "name") visible.sort((a, b) => a.name.localeCompare(b.name));
   if (order === "contact")
     visible.sort(
@@ -365,7 +384,7 @@ export function Discover() {
         for (const item of picked) {
           const known = saved.get(item.id);
           const pid =
-            known?.prospectId && known.url === item.url
+            known?.prospectId && !presenceOf(item).changed
               ? known.prospectId
               : (
                   await action<{ prospectId: string | null }>(
@@ -539,7 +558,7 @@ export function Discover() {
                           {key === "all"
                             ? matching.length
                             : matching.filter(
-                                (item) => item.websiteStatus === key,
+                                (item) => presenceOf(item).status === key,
                               ).length}
                         </span>
                       </button>
@@ -664,7 +683,9 @@ export function Discover() {
                             Save selected ({picked.length})
                           </button>
                           {data.workspace.plan === "agency" &&
-                            picked.every((item) => item.url) && (
+                            picked.every(
+                              (item) => presenceOf(item).website,
+                            ) && (
                               <button
                                 className="wk-primary"
                                 disabled={bulk.busy}

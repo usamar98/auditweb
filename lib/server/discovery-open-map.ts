@@ -290,6 +290,7 @@ export async function searchOpenMap(
   input: DiscoveryQuery,
   city: DiscoveryCity,
   checkedAt: string,
+  businessName?: string,
 ) {
   // Resolve an administrative area containing the selected GeoNames point.
   // Never send an unscoped global category query if the city has no boundary.
@@ -304,7 +305,9 @@ export async function searchOpenMap(
   } else {
     scope = `(around:${input.radiusKm * 1000},${city.latitude},${city.longitude})`;
   }
-  const sets = lookupCategory(input.industry).tags.map(
+  const sets = businessName ? [
+    `nwr["name"=${JSON.stringify(businessName)}][~"^(website|contact:website|url)$"~"."](around:150,${city.latitude},${city.longitude});`
+  ] : lookupCategory(input.industry).tags.map(
     ([key, value]) => `nwr["${key}"="${value}"]["name"]${scope};`,
   );
   const query = `[out:json][timeout:6][maxsize:33554432];${area}(${sets.join("")});out body center ${DISCOVERY_RESULT_LIMIT * 2};`;

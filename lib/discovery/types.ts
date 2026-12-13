@@ -90,8 +90,16 @@ export type Opportunity = z.infer<typeof opportunitySchema> & {
   saveToken?: string;
 };
 export type LeadContact = NonNullable<Opportunity["contacts"]>[number];
+export type WebsiteSuggestion = {
+  website: string;
+  name: string;
+  location: string;
+  sourceUrl: string;
+  phoneConflict: boolean;
+};
 export interface DiscoverySearchResult {
   results: Opportunity[];
+  websiteSuggestions?: Record<string, WebsiteSuggestion>;
   provider: Opportunity["source"];
   checkedAt: string;
   marketLabel?: string;

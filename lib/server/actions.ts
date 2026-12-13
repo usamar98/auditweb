@@ -21,6 +21,7 @@ import { auditDetail, branding, owned, proposalDetail } from "./records";
 import { checkout, checkoutSchema, portal, stripeClient } from "./billing";
 import { applyServiceTemplate, startQuickPitch, retryQuickPitch } from "./quick-pitches";
 import { discover } from "./discovery";
+import { findLeadWebsite, saveLeadWebsite } from "./discovery-website";
 import { changeProposalLink, restoreProposalLink } from "./proposal-delivery";
 import { templates } from "@/lib/sales/types";
 import { watchMarket, unwatchMarket, saveOpportunity, unsaveOpportunity, similarOpportunities } from "./discovery-markets";
@@ -378,6 +379,10 @@ export async function act(w: Workspace, action: string, raw: unknown) {
       return unwatchMarket(w, raw);
     case "save-opportunity":
       return saveOpportunity(w, raw);
+    case "find-lead-website":
+      return findLeadWebsite(w, raw);
+    case "save-lead-website":
+      return saveLeadWebsite(w, raw);
     case "unsave-opportunity":
       return unsaveOpportunity(w, raw);
     case "similar-opportunities":

@@ -54,7 +54,7 @@ test("directory preserves absent sites and social-only URLs with dated evidence"
   const noWebsite = listing(null)!;
   assert.equal(noWebsite.websiteStatus, "not_listed");
   assert.equal(noWebsite.url, null);
-  assert.equal(noWebsite.priority, "high");
+  assert.equal(noWebsite.priority, "review");
   assert.equal(noWebsite.evidence[0].url, noWebsite.sourceUrl);
   assert.match(noWebsite.evidence[0].detail, /source record/);
   assert.equal(noWebsite.reviewCount, 17);

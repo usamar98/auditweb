@@ -69,7 +69,7 @@ test("direct contacts require a public source, and saved evidence cannot substit
     "https://wa.me/12025550101",
   );
   assert.equal(new URL(mapsLink(item)).searchParams.get("query"), "30.2,-97.7");
-  assert.equal(leadAdvice(item).service, "New website development");
+  assert.equal(leadAdvice(item).service, undefined);
   const previous = process.env.SUPABASE_SERVICE_ROLE_KEY;
   process.env.SUPABASE_SERVICE_ROLE_KEY = "local-fixture";
   try {

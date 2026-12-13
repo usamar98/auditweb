@@ -41,7 +41,7 @@ export function matchesCity(
 // at the same street address. Keep separate branches at different addresses.
 export function collectBusinesses(rows: Opportunity[], max: number) {
   const ids = new Set<string>(),
-    addresses = new Set<string>();
+    addresses = new Map<string, number>();
   const result: Opportunity[] = [];
   for (const row of rows) {
     if (ids.has(row.id)) continue;
@@ -52,10 +52,15 @@ export function collectBusinesses(rows: Opportunity[], max: number) {
             .toLowerCase()
             .replace(/[^\p{L}\p{N}|]+/gu, "")
         : null;
-    if (address && addresses.has(address)) continue;
-    if (address) addresses.add(address);
+    const duplicate = address ? addresses.get(address) : undefined;
+    if (duplicate !== undefined) {
+      // Prefer the fuller record, with its own evidence, even at the result cap.
+      if (!result[duplicate].url && row.url) result[duplicate] = row;
+      continue;
+    }
+    if (result.length >= max) continue;
+    if (address) addresses.set(address, result.length);
     result.push(row);
-    if (result.length === max) break;
   }
   return result;
 }

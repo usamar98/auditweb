@@ -10,7 +10,7 @@ import {
   MessageSquare,
   Send,
 } from "lucide-react";
-import { whatsappLink } from "@/lib/discovery/lead";
+import { multiplePhones, whatsappLink } from "@/lib/discovery/lead";
 import type { LeadContact } from "@/lib/discovery/types";
 import { action, api, errorText } from "./client";
 import { Field, Panel, useTask } from "./ui";
@@ -505,9 +505,11 @@ export function ProposalDelivery({
             phoneHint={
               channel === "WhatsApp"
                 ? whatsApp && "+" + whatsApp.split("/").pop()
-                : contacts.find(
-                    (c) => c.kind === "phone" && c.value.startsWith("+"),
-                  )?.value
+                : multiplePhones(contacts)
+                  ? undefined
+                  : contacts.find(
+                      (c) => c.kind === "phone" && c.value.startsWith("+"),
+                    )?.value
             }
             shareUrl={shareUrl}
             title={title}

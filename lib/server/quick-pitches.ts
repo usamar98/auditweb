@@ -19,6 +19,7 @@ const input = z
     prospectId: uuid.optional(),
     opportunity: z.object({ saveToken: z.string() }).passthrough().optional(),
     website: z.string().max(2048).nullable(),
+    confirmedNewSite: z.boolean().optional(),
     options,
     maxCredits: z.literal([0, 1]),
   })
@@ -99,6 +100,11 @@ async function finishPitch(row: RequestRow) {
 
 export async function startQuickPitch(w: Workspace, raw: unknown) {
   const request = input.parse(raw);
+  if (!request.website && !request.confirmedNewSite)
+    throw new HttpError(
+      400,
+      "Check for an existing website and confirm the new-site pitch first.",
+    );
   if (
     !request.website &&
     (request.options.template !== "New website development" ||

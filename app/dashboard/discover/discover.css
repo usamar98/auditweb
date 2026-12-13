@@ -526,6 +526,35 @@
   display: block;
   margin-bottom: 3px;
 }
+.dc-site-check {
+  margin-top: 9px;
+}
+.dc-site-check summary {
+  color: var(--wk-green);
+  font-weight: 600;
+  cursor: pointer;
+}
+.dc-site-check .wk-form,
+.dc-site-check > button,
+.dc-site-match {
+  margin-top: 12px;
+}
+.dc-site-check .wk-form {
+  gap: 8px;
+  max-width: 460px;
+}
+.dc-site-check button {
+  justify-self: start;
+  white-space: normal;
+}
+.dc-site-match {
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--wk-surface);
+}
+.dc-site-match p:last-child {
+  margin-top: 8px;
+}
 .dc-cards .dc-contacts {
   padding: 0;
   margin: 0;

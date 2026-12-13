@@ -32,7 +32,9 @@ POST to `/api/workspace/{action}`. The verified session determines the workspace
 | ad-evidence | prospectId, sourceUrl, evidence, confirmed. Records the dated observation and updates the current report for confirmed activity |
 | advertising-review | prospectId and adCopy. Compares supplied terms with the latest completed audit’s title, description and headings and saves the observation. |
 | redesign | auditId and optional structured content overrides |
-| quick-pitch | Unique id (UUID), prospectId or signed opportunity, website (URL or null), options (template, price, timeline, currency), maxCredits (0 or 1). Creates private drafts only. |
+| find-lead-website | Signed opportunity with a market and map location. Checks another directory using one discovery search. Returns a possible website for review or a null suggestion. |
+| save-lead-website | A business url and either a prospectId or a signed opportunity. Fills an empty prospect website and preserves the original directory evidence. |
+| quick-pitch | Unique id (UUID), prospectId or signed opportunity, website (URL or null), options (template, price, timeline, currency), maxCredits (0 or 1). When website is null, require confirmedNewSite set to true and zero audit credits. Creates private drafts only. |
 | retry-pitch | id of a pending pitch request. Reuses the approved audit and terms. |
 | proposal | auditId and optional redesignId |
 | proposal-update | id and optional title, sections, price, timeline and ROI assumptions |

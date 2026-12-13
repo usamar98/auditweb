@@ -128,15 +128,15 @@ export function listingOpportunity(input: Listing): Opportunity | null {
   const observation = website
     ? `The listing for ${name} links to ${website.hostname}.`
     : social
-      ? `The listing for ${name} points to ${social.hostname} and includes no separate website.`
-      : `No website appears in the source record for ${name}. An independent site may still exist.`;
+      ? `The listing for ${name} points to ${social.hostname}. A separate website may exist.`
+      : `The source record for ${name} has an empty website field. Website ownership is unknown.`;
   const evidence: Opportunity["evidence"] = [
     {
       label: website
         ? "Website listed"
         : social
-          ? "Social profile only"
-          : "No website listed",
+          ? "Social profile listed"
+          : "Website missing from directory",
       detail: observation,
       url: sourceUrl,
       checkedAt,
@@ -160,16 +160,10 @@ export function listingOpportunity(input: Listing): Opportunity | null {
     url: website?.href ?? null,
     socialUrl: social?.href ?? null,
     websiteStatus: status,
-    priority: website
-      ? "review"
-      : social || (reviewCount ?? 0) >= 10
-        ? "high"
-        : "medium",
+    priority: "review",
     pitchAngle: website
       ? "Review the customer journey before pitching a change."
-      : social
-        ? "Suggest a dedicated website where customers can find services and enquire directly."
-        : "Confirm the business’s web address, then discuss a website or adding the existing site to its listing.",
+      : "Check for an existing website before choosing a service.",
     evidence,
   };
 }

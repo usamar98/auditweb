@@ -419,12 +419,12 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
     page.getByText(/30 businesses found within 25 km/),
   ).toBeVisible();
   await expect(button("Watch this market")).toBeEnabled();
-  await expect(button("Website listed")).toContainText("28");
+  await expect(button("Website available")).toContainText("28");
   await page
     .getByRole("searchbox", { name: "Filter results by name" })
     .fill("JUNIPER");
   await expect(page.getByRole("article")).toHaveCount(1);
-  await expect(button("Website listed")).toContainText("1");
+  await expect(button("Website available")).toContainText("1");
   await page.getByText("Research filters", { exact: true }).click();
   await fits();
   const platform = page.getByRole("combobox", {
@@ -467,9 +467,9 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
     await expect(card.getByText("Dec 2, 2026", { exact: false })).toBeVisible();
   }
   for (const [index, label] of [
-    "No website listed",
-    "Social profile only",
-    "Website listed",
+    "Website unverified",
+    "Social profile listed",
+    "Website available",
   ].entries()) {
     await button(label).click();
     await expect(page.getByRole("article")).toHaveCount(index === 2 ? 28 : 1);
@@ -494,7 +494,7 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
   const withoutWebsite = page
     .getByRole("article")
     .filter({ hasText: rows[0].name });
-  await expect(withoutWebsite).toContainText("No website listed");
+  await expect(withoutWebsite).toContainText("Website unverified");
   await expect(withoutWebsite.getByRole("link", { name: /audit/ })).toHaveCount(
     0,
   );
@@ -887,12 +887,17 @@ test("Discover shows sourced contacts and creates private pitches with or withou
   await dialog.getByLabel("Project price (USD)").fill("900");
   await dialog.getByLabel("Delivery timeline").fill("3 weeks");
   await button("Generate private pitch").click();
+  await expect(dialog).toBeVisible();
+  expect(posts.map((p) => p.action)).toEqual(["discover"]);
+  await dialog.getByLabel(/I checked for an existing website/).check();
+  await button("Generate private pitch").click();
   await expect(page).toHaveURL(/proposals\/new-site$/);
   expect(posts[1]).toMatchObject({
     action: "quick-pitch",
     body: {
       website: null,
       maxCredits: 0,
+      confirmedNewSite: true,
       opportunity: { id: businesses[0].id },
       options: {
         price: 900,
@@ -970,6 +975,180 @@ test("Discover shows sourced contacts and creates private pitches with or withou
     "elm",
     "quick-pitch",
   ]);
+  expect(errors).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+});
+
+test("An incomplete Overture entry stays unverified until the owner saves a website, including on old shortlists", async ({
+  page,
+}) => {
+  const originUrl =
+    "https://explore.overturemaps.org/?feature=places.place.6745784f";
+  const checkedAt = "2026-12-13T09:00:00.000Z";
+  const item = {
+    id: "overture:6745784f",
+    source: "overture",
+    sourceUrl: originUrl,
+    saveToken: "signed-fixture",
+    checkedAt,
+    market: {
+      city: "New York",
+      industry: "Roofing",
+      country: "US",
+      radiusKm: 10,
+    },
+    coordinates: { latitude: 40.7203, longitude: -74.0003 },
+    name: "Manhattan Roofing",
+    location: "447 broadway, Floor 2nd, New York, US-NY",
+    industry: "Roofing",
+    priority: "medium",
+    websiteStatus: "not_listed",
+    url: null,
+    socialUrl: null,
+    reviewCount: null,
+    rating: null,
+    pitchAngle: "Propose a new site.",
+    evidence: [
+      {
+        label: "No website listed",
+        detail: "Website missing from the source record.",
+        url: originUrl,
+        checkedAt,
+      },
+    ],
+  };
+  const saved = { ...item, prospectId: "roofer" };
+  const site = "https://manhattanroofs.com/";
+  const calls: string[] = [];
+  let confirmed = false;
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route(origin + "/**", async (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname;
+    const ok = (data: unknown) => route.fulfill({ json: { data } });
+    if (path === "/bundle.js")
+      return route.fulfill({
+        contentType: "application/javascript",
+        body: script,
+      });
+    if (path === "/bundle.css")
+      return route.fulfill({ contentType: "text/css", body: css });
+    if (path === "/dashboard/discover")
+      return route.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/bundle.css"><style>*{box-sizing:border-box}body{margin:0}</style><div id="root"></div><script src="/bundle.js"></script>',
+      });
+    if (req.method() === "POST") {
+      const action = path.split("/").pop()!;
+      calls.push(action);
+      if (action === "discover")
+        return ok({ results: [item], checkedAt, provider: "overture" });
+      if (action === "find-lead-website") {
+        expect(req.postDataJSON().opportunity).toMatchObject({
+          id: item.id,
+          url: null,
+          saveToken: item.saveToken,
+        });
+        return ok({
+          provider: "dataforseo",
+          suggestion: {
+            name: item.name,
+            location: "447 Broadway 2nd FL #264, New York, NY",
+            website: site,
+            sourceUrl: "https://maps.google.com/?cid=1",
+            phoneConflict: true,
+          },
+        });
+      }
+      if (action === "save-lead-website") {
+        expect(req.postDataJSON()).toEqual({
+          prospectId: "roofer",
+          url: "manhattanroofs.com",
+        });
+        confirmed = true;
+        return ok({ prospectId: "roofer", website: site });
+      }
+    }
+    if (path === "/api/workspace")
+      return ok({
+        workspace: { name: "Studio", plan: "agency" },
+        prospects: [],
+        audits: [],
+        proposals: [],
+        branding: { currency: "USD" },
+        credits: { allowance: 1, extra: 0 },
+        preferences: {
+          industries: ["Roofing"],
+          cities: ["New York"],
+          countries: ["US"],
+        },
+      });
+    if (path === "/api/workspace/discovery-hub")
+      return ok({
+        markets: [],
+        saved: [saved],
+        savedTotal: 1,
+        matches: [],
+        wins: [],
+        storageReady: true,
+        membership: {
+          [item.id]: { prospectId: "roofer", url: confirmed ? site : null },
+        },
+      });
+    if (path === "/api/prospect-intelligence") return ok({});
+    if (path === "/api/workspace/discovery-cities") return ok({ cities: [] });
+    return route.fulfill({ status: 404 });
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const lead = page.getByRole("article");
+  await page.goto(origin + "/dashboard/discover");
+  await button("Shortlist").click();
+  await expect(lead).toContainText("Website unverified");
+  await expect(lead).toContainText("Review first");
+  await expect(lead).not.toContainText("New website development");
+  await expect(
+    lead.getByRole("link", { name: "Search the web" }),
+  ).toHaveAttribute("href", /Manhattan\+Roofing.*447\+broadway/);
+  await lead.getByText("Find or add website").click();
+  await button("Check another directory · 1 search").click();
+  await expect(lead).toContainText("phone numbers differ");
+  const field = lead.getByLabel("Business website");
+  await expect(field).toHaveValue(site);
+  expect(calls).toEqual(["find-lead-website"]);
+  await field.fill("manhattanroofs.com");
+  await button("Save website").click();
+  await expect(
+    lead.getByRole("link", { name: /Visit manhattanroofs/ }),
+  ).toHaveAttribute("href", site);
+  await page.reload();
+  await button("Shortlist").click();
+  await expect(lead).toContainText("Website available");
+  await expect(lead).not.toContainText("No website listed");
+  await expect(
+    lead.getByRole("button", { name: /Check website contacts/ }),
+  ).toBeEnabled();
+  await expect(lead.getByRole("link", { name: /Review audit/ })).toBeVisible();
+  await button("Find opportunities").click();
+  await button("Find businesses").click();
+  await expect(button("Website unverified")).toContainText("0");
+  await expect(button("Website available")).toContainText("1");
+  await button("Website available").click();
+  await expect(lead).toContainText(item.name);
+  await button("Create pitch").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(site);
+  await expect(dialog).toContainText("Up to 1 audit credit");
+  await expect(dialog.getByLabel("Service")).not.toHaveValue(
+    "New website development",
+  );
+  await button("Cancel").click();
+  expect(calls).toEqual(["find-lead-website", "save-lead-website", "discover"]);
   expect(errors).toEqual([]);
   expect(
     await page.evaluate(

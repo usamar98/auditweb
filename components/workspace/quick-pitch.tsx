@@ -135,6 +135,9 @@ function PitchDialog({
                 ? { prospectId }
                 : { opportunity }),
               website,
+              ...(!website && {
+                confirmedNewSite: values.has("confirmedNewSite"),
+              }),
               options,
               maxCredits,
             });
@@ -149,6 +152,12 @@ function PitchDialog({
         }}
       >
         {reason && <p className="wk-note">{reason}</p>}
+        {!website && (
+          <label className="wk-check">
+            <input type="checkbox" name="confirmedNewSite" required />I checked
+            for an existing website and want to propose a new site.
+          </label>
+        )}
         <Field label="Service">
           {website ? (
             <select name="template" defaultValue={service}>

@@ -26,6 +26,20 @@ export function whatsappLink(value: string) {
   }
 }
 
+// Older Overture shortlist entries stored the map pin only in the source URL.
+export function listingPoint(item: Partial<Opportunity>) {
+  if (item.coordinates) return item.coordinates;
+  if (item.source !== "overture") return;
+  const match = item.sourceUrl?.match(
+    /^https:\/\/explore\.overturemaps\.org\/[^#]*#\d+\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/,
+  );
+  if (!match) return;
+  const latitude = Number(match[1]),
+    longitude = Number(match[2]);
+  if (Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)
+    return { latitude, longitude };
+}
+
 export function mapsLink(
   item: Pick<Opportunity, "name" | "location"> & Partial<Opportunity>,
 ) {
@@ -37,7 +51,7 @@ export function mapsLink(
     )
   )
     return item.sourceUrl;
-  const point = item.coordinates;
+  const point = listingPoint(item);
   const query =
     point && /(?:^|, )Near /i.test(item.location)
       ? point.latitude + "," + point.longitude
@@ -58,20 +72,71 @@ export function directContact(c: Pick<LeadContact, "kind" | "value">) {
   return ["email", "phone", "whatsapp"].includes(contactChannel(c));
 }
 
+export const presenceLabels = {
+  not_listed: "Website unverified",
+  social_only: "Social profile listed",
+  website: "Website available",
+};
+
+// Keep the signed directory record intact. A missing directory field never
+// clears a website already supplied by the workspace.
+export function leadPresence(
+  item: Opportunity,
+  saved?: { url?: string | null },
+  profileWebsite?: string | null,
+) {
+  const website = item.url || profileWebsite || saved?.url || null;
+  const changed =
+    !!item.url && saved?.url !== undefined && saved.url !== item.url;
+  const status = website
+    ? "website"
+    : item.websiteStatus === "social_only"
+      ? "social_only"
+      : "not_listed";
+  return {
+    website,
+    changed,
+    status,
+    priority: item.url ? item.priority : "review",
+  } as const;
+}
+
+export function searchWebsiteLink(
+  item: Pick<Opportunity, "name" | "location">,
+) {
+  return (
+    "https://www.google.com/search?" +
+    new URLSearchParams({
+      q: [item.name, item.location, "official website"].join(" "),
+    })
+  );
+}
+
+export function multiplePhones(
+  contacts: Pick<LeadContact, "kind" | "value">[],
+) {
+  return (
+    new Set(
+      contacts
+        .filter((c) => c.kind === "phone")
+        .map((c) => c.value.replace(/\D/g, "")),
+    ).size > 1
+  );
+}
+
 export function leadAdvice(
   item: Opportunity,
   prior?: ProspectSignals,
-): { service: SalesTemplate; reason: string } {
+): { service?: SalesTemplate; reason: string } {
   const page = item.pageSignals;
   const score = page?.mobileScore ?? prior?.performance;
   const has = (label: string) => item.evidence.some((e) => e.label === label);
   if (!item.url)
     return {
-      service: "New website development",
       reason:
         item.websiteStatus === "social_only"
-          ? "The listing points to a social profile. Ask whether a dedicated site would help customers enquire."
-          : "No website appears in this listing. Confirm the current address before proposing a new site.",
+          ? "The directory links to a social profile. Check for a separate business website before pitching."
+          : "The directory did not supply a website. Check the business name and address on Google Maps before pitching.",
     };
   if (page?.viewport === false || has("Mobile viewport missing"))
     return {
