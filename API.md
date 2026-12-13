@@ -66,6 +66,16 @@ POST `/api/worker/claim` with worker bearer authentication to retrieve one job. 
 
 ## Billing and discovery configuration
 
+One **Find businesses** submission starts the local search and the selected sources in parallel. The browser keeps each response independent. Switching result views reuses these responses. If a source fails, completed results remain available.
+
+| Source | Request | Monthly Discover usage |
+| --- | --- | --- |
+| Local businesses | `POST /api/workspace/discover` or `similar-opportunities` for a won client | One search under the existing plan limits |
+| Active Buyer Radar | `GET /api/radar/discover?industry=Dentists&city=Leeds&country=GB` | Paid workspace, no additional discovery search |
+| Ad opportunities | `POST /api/workspace/ad-opportunities/search` using the same niche, city and country with `locationKind` set to `city` | One more search for a fresh lookup when the ad provider is configured |
+
+The Radar response contains `total` and up to 20 `results` ordered by buyer intent and deadline. It checks the authorized public and workspace request pool for active records in the buyer's city and country, then matches the niche and known aliases against buyer details and notice text. Radius and weekly market watches apply to local listings. Radar and ad records retain their own source links and save operations.
+
 Vercel calls GET `/api/cron/audits` with the cron bearer secret to process one queued job. Successful enqueue requests also schedule work immediately after the response. The database lease controls concurrency across both entry points.
 
 Schedule GET `/api/cron/email` with the cron bearer secret to retry opted-in owner engagement notifications. Configure Resend credentials and a verified sending address. The delivery queue deduplicates each proposal and engagement event per day.

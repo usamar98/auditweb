@@ -7,7 +7,7 @@ import type { Opportunity } from "../lib/discovery/types";
 const origin = "http://discover.localhost";
 let script: string;
 let css: string;
-test.beforeAll(async () => {
+async function discoveryBundle(ads = false) {
   const bundle = await build({
     entryPoints: ["e2e/fixtures/discovery-browser.tsx"],
     bundle: true,
@@ -15,7 +15,14 @@ test.beforeAll(async () => {
     write: false,
     jsx: "automatic",
     outdir: "fixture",
-    define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
+    define: {
+      "process.env.NODE_ENV": '"production"',
+      "process.env": JSON.stringify(ads ? {
+        DATAFORSEO_ADS_ENABLED: "true",
+        DATAFORSEO_LOGIN: "fixture",
+        DATAFORSEO_PASSWORD: "fixture",
+      } : {}),
+    },
     plugins: [
       {
         name: "fixture-navigation",
@@ -39,8 +46,13 @@ test.beforeAll(async () => {
       },
     ],
   });
-  script = bundle.outputFiles.find((file) => file.path.endsWith(".js"))!.text;
-  css = bundle.outputFiles.find((file) => file.path.endsWith(".css"))!.text;
+  return {
+    script: bundle.outputFiles.find((file) => file.path.endsWith(".js"))!.text,
+    css: bundle.outputFiles.find((file) => file.path.endsWith(".css"))!.text,
+  };
+}
+test.beforeAll(async () => {
+  ({ script, css } = await discoveryBundle());
 });
 
 test("advertiser search by city or state finds sponsored placements, checks the linked page and saves the prospect", async ({ page, isMobile }) => {
@@ -235,6 +247,7 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
       });
     const ok = (data: unknown) => route.fulfill({ json: { data } });
     if (pathname === "/api/prospect-intelligence") return ok({});
+    if (pathname === "/api/radar/discover") return ok({ results: [], total: 0 });
     if (pathname === "/api/workspace/discovery-cities") {
       const params = new URL(route.request().url()).searchParams;
       return ok({
@@ -635,6 +648,288 @@ test("bulk screening shows dated evidence, audit reuse and an explicit credit ce
   expect(pageErrors).toEqual([]);
 });
 
+test("one Discover search returns active requests, local matches and ads with independent saving and fallback", async ({
+  page,
+}, testInfo) => {
+  const bundle = await discoveryBundle(true);
+  const checkedAt = "2026-12-14T04:00:00Z";
+  const local = {
+    id: "overture:dentist",
+    name: "Oak Dental",
+    source: "overture",
+    industry: "Dentists",
+    location: "12 High Street, Leeds",
+    sourceUrl: "https://explore.overturemaps.org/?feature=places.place.oak",
+    websiteStatus: "website",
+    url: "https://www.oak.example.org/",
+    socialUrl: null,
+    priority: "review",
+    checkedAt,
+    pitchAngle: "Review online booking.",
+    evidence: [
+      {
+        label: "Website",
+        detail: "Business listing",
+        url: "https://oak.example.org/",
+        checkedAt,
+      },
+    ],
+    saveToken: "signed-local",
+  };
+  const buyer = {
+    id: "radar-id",
+    buyer: "City Dental",
+    title: "New booking website",
+    service: "Website design",
+    source: "uk-ft",
+    sourceUrl: "https://www.find-tender.service.gov.uk/Notice/example",
+    location: "Leeds",
+    country: "GB",
+    verifiedAt: checkedAt,
+    deadline: "2027-02-20T00:00:00Z",
+    evidence: "We require a website for our dental clinics.",
+    budget_min: null,
+    budget_max: null,
+    budget_estimate: 14500,
+    currency: "GBP",
+    website: "https://city.example.org",
+    saved: false,
+    prospectId: null,
+  };
+  const placement = {
+    platform: "google",
+    headline: "Book dental care",
+    copy: "Dental exams in Leeds",
+    observedAt: checkedAt,
+    adUrl: null,
+    adUrlKind: null,
+    landingUrl: null,
+    sourceUrl: "https://www.google.com/search?q=dentists",
+  };
+  const ad = {
+    ...placement,
+    placements: [placement],
+    id: "sponsored-oak",
+    business: "Oak Dental",
+    domain: "oak.example.org",
+    saveToken: "signed-ad",
+    landing: null,
+  };
+  const market = { industry: "Dentists", city: "Leeds", country: "GB" };
+  const queries: string[] = [];
+  const writes: { path: string; body: unknown }[] = [];
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  let plan = "agency";
+  let fail: "local" | "ads" | null = null;
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(origin + "/**", async (route) => {
+    const req = route.request(),
+      url = new URL(req.url()),
+      path = url.pathname;
+    const ok = (data: unknown) => route.fulfill({ json: { data } });
+    if (path === "/bundle.js")
+      return route.fulfill({
+        contentType: "application/javascript",
+        body: bundle.script,
+      });
+    if (path === "/bundle.css")
+      return route.fulfill({ contentType: "text/css", body: bundle.css });
+    if (path === "/dashboard/discover")
+      return route.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/bundle.css"><style>*{box-sizing:border-box}body{margin:0}</style><div id="root"></div><script src="/bundle.js"></script>',
+      });
+    if (path === "/api/workspace")
+      return ok({
+        workspace: { plan, name: "Example Studio" },
+        credits: { allowance: 3, extra: 0 },
+        prospects: [],
+        audits: [],
+        preferences: {
+          industries: ["Dentists"],
+          countries: ["United Kingdom"],
+          cities: ["Leeds"],
+        },
+      });
+    if (path === "/api/workspace/discovery-hub")
+      return ok({
+        markets: [],
+        wins: [],
+        saved: [],
+        matches: [],
+        membership: {},
+        storageReady: true,
+        savedTotal: 0,
+      });
+    if (path === "/api/workspace/discovery-cities") return ok({ cities: [] });
+    if (path === "/api/prospect-intelligence") return ok({});
+    if (path === "/api/workspace/discover") {
+      queries.push("local");
+      expect(req.postDataJSON()).toEqual({ ...market, radiusKm: 15 });
+      await gate;
+      if (fail === "local")
+        return route.fulfill({
+          status: 503,
+          json: { error: "Directory offline." },
+        });
+      return ok({ results: [local], checkedAt, provider: "overture" });
+    }
+    if (path === "/api/radar/discover") {
+      queries.push("buyers");
+      expect(req.method()).toBe("GET");
+      expect(Object.fromEntries(url.searchParams)).toEqual(market);
+      return ok({ results: [buyer], total: 1 });
+    }
+    if (path === "/api/workspace/ad-opportunities/search") {
+      queries.push("ads");
+      expect(req.postDataJSON()).toEqual({
+        niche: market.industry,
+        city: market.city,
+        country: market.country,
+        locationKind: "city",
+      });
+      if (fail === "ads")
+        return route.fulfill({
+          status: 503,
+          json: { error: "Ad provider offline." },
+        });
+      return ok({
+        location: "Leeds, GB",
+        locationKind: "city",
+        searchedAt: checkedAt,
+        sources: [{ platform: "google", status: "ok" }],
+        results: [ad],
+      });
+    }
+    if (
+      path === "/api/radar" ||
+      path === "/api/workspace/ad-opportunities/save"
+    ) {
+      writes.push({ path, body: req.postDataJSON() });
+      return ok({
+        prospectId:
+          path === "/api/radar" ? "buyer-prospect" : "advertiser-prospect",
+      });
+    }
+    return route.fulfill({ status: 404 });
+  });
+  const find = page.getByRole("button", {
+    name: "Find businesses",
+    exact: true,
+  });
+  const filters = page.getByRole("group", { name: "Filter by lead source" });
+  const radar = page.getByRole("checkbox", { name: "Active Buyer Radar" });
+  const ads = page.getByRole("checkbox", { name: "Ad opportunities" });
+  await page.goto(origin + "/dashboard/discover");
+  await expect(radar).toBeChecked();
+  await expect(ads).toBeChecked();
+  await expect(page.getByText(/Uses up to 2 monthly searches/)).toBeVisible();
+  expect(queries).toEqual([]);
+  await find.click();
+  await expect(page.getByText("City Dental", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Book dental care", { exact: true }).first(),
+  ).toBeVisible();
+  await expect(find).toHaveCount(0);
+  release();
+  await expect(find).toBeEnabled();
+  expect(queries.slice().sort()).toEqual(["ads", "buyers", "local"]);
+  expect(writes).toEqual([]);
+  const localCard = page
+    .locator(".dc-cards > article")
+    .filter({ hasText: "Oak Dental" });
+  await expect(localCard).toHaveCount(1);
+  await expect(localCard).toContainText("Also found on this website domain");
+  await expect(
+    page.locator("summary").filter({ hasText: "Book dental care" }),
+  ).toHaveCount(1);
+  await expect(
+    filters.getByRole("button", { name: /Active Buyer Radar/ }),
+  ).toContainText("1");
+  await expect(
+    filters.getByRole("button", { name: /Ad opportunities/ }),
+  ).toContainText("1");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath("combined-results.png"),
+    fullPage: true,
+  });
+  await page.getByText("City Dental", { exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "View request" }),
+  ).toHaveAttribute("href", buyer.sourceUrl);
+  await page.getByRole("button", { name: "Add to prospects" }).click();
+  await expect(
+    page.getByRole("link", { name: "Open saved prospect" }),
+  ).toHaveAttribute("href", "/dashboard/prospects/buyer-prospect");
+  await filters.getByRole("button", { name: /Ad opportunities/ }).click();
+  await expect(page.getByText("City Dental", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Watch this market" }),
+  ).toHaveCount(0);
+  await page.locator("summary").filter({ hasText: "Book dental care" }).click();
+  await page.getByRole("button", { name: "Save prospect" }).click();
+  await expect(
+    page.getByRole("link", { name: "Open saved prospect" }),
+  ).toHaveAttribute("href", "/dashboard/prospects/advertiser-prospect");
+  expect(writes).toEqual([
+    { path: "/api/radar", body: { action: "prospect", id: "radar-id" } },
+    {
+      path: "/api/workspace/ad-opportunities/save",
+      body: { token: "signed-ad" },
+    },
+  ]);
+  await filters.getByRole("button", { name: "All results" }).click();
+  await localCard
+    .locator("summary")
+    .filter({ hasText: "Book dental care" })
+    .click();
+  await expect(
+    localCard.getByRole("link", { name: "Open saved prospect" }),
+  ).toBeVisible();
+  expect(queries).toHaveLength(3);
+  fail = "ads";
+  await find.click();
+  await expect(page.getByText(/Ad provider offline/)).toBeVisible();
+  await expect(page.getByText("City Dental", { exact: true })).toBeVisible();
+  await expect(localCard).toBeVisible();
+  await expect(page.getByText("Book dental care", { exact: true })).toHaveCount(
+    0,
+  );
+  fail = "local";
+  await find.click();
+  await expect(page.getByText(/Directory offline/)).toBeVisible();
+  await expect(page.getByText("City Dental", { exact: true })).toBeVisible();
+  await expect(
+    page.locator("summary").filter({ hasText: "Book dental care" }),
+  ).toBeVisible();
+  await expect(localCard).toHaveCount(0);
+  fail = null;
+  await radar.uncheck();
+  await ads.uncheck();
+  queries.length = 0;
+  await find.click();
+  await expect(localCard).toBeVisible();
+  await expect(filters).toHaveCount(0);
+  expect(queries).toEqual(["local"]);
+  plan = "free";
+  await page.reload();
+  await expect(ads).toBeDisabled();
+  await expect(radar).toBeDisabled();
+  await find.click();
+  await expect(localCard).toBeVisible();
+  expect(queries).toEqual(["local", "local"]);
+  expect(errors).toEqual([]);
+});
+
 test("Discover shows sourced contacts and creates private pitches with or without a website", async ({
   page,
 }) => {
@@ -705,6 +1000,7 @@ test("Discover shows sourced contacts and creates private pitches with or withou
         contentType: "text/html",
         body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/bundle.css"><style>*{box-sizing:border-box}body{margin:0}</style><div id="root"></div><script src="/bundle.js"></script>',
       });
+    if (path === "/api/radar/discover") return ok({ results: [], total: 0 });
     if (req.method() === "POST") {
       const action = path.split("/").pop()!,
         body = req.postDataJSON();
@@ -1081,6 +1377,7 @@ test("Discover fills a missing site and phone from Maps without changing an olde
         contentType: "text/html",
         body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/bundle.css"><style>*{box-sizing:border-box}body{margin:0}</style><div id="root"></div><script src="/bundle.js"></script>',
       });
+    if (path === "/api/radar/discover") return ok({ results: [], total: 0 });
     if (req.method() === "POST") {
       const action = path.split("/").pop()!;
       calls.push(action);

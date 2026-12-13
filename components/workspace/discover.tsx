@@ -3,6 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { countryCode } from "./market-fields";
 import { DiscoverySearch, type SearchDraft } from "./discovery-search";
+import { useDiscoverySearch } from "./use-discovery-search";
+import { SourceEvidence, SourceSummary } from "./discovery-sources";
+import {
+  groupDiscovery,
+  type SourceLead,
+  type SourceView,
+} from "@/lib/discovery/combined";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -21,11 +28,7 @@ import {
   SlidersHorizontal,
   Upload,
 } from "lucide-react";
-import type {
-  DiscoveryQuery,
-  DiscoverySearchResult,
-  Opportunity,
-} from "@/lib/discovery/types";
+import type { DiscoveryQuery, Opportunity } from "@/lib/discovery/types";
 import type { DiscoveryHub } from "@/lib/discovery/market-types";
 import {
   DEFAULT_DISCOVERY_RADIUS_KM,
@@ -155,8 +158,21 @@ function MarketWatches({
   );
 }
 
-export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
+export function Discover({
+  mapsLimit = 0,
+  adsConfigured = false,
+}: {
+  mapsLimit?: number;
+  adsConfigured?: boolean;
+}) {
   const { data, reload } = useWorkspace();
+  const paid = data.workspace.plan !== "free";
+  const [enabled, setEnabled] = useState({ buyers: true, ads: true });
+  const sources = {
+    buyers: paid && enabled.buyers,
+    ads: paid && adsConfigured && enabled.ads,
+  };
+  const [view, setView] = useState<SourceView>("all");
   const router = useRouter();
   const [channel, setChannel] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
@@ -182,18 +198,15 @@ export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
   const [name, setName] = useState("");
   const [researchFilters, setResearchFilters] =
     useState<ResearchFilters>(emptyResearchFilters);
-  const [result, setResult] = useState<{
-    search: DiscoveryQuery;
-    response: DiscoverySearchResult;
-    draft: SearchDraft;
-  } | null>(null);
+  const searchTask = useDiscoverySearch();
+  const { result } = searchTask;
+  const response = result?.local.data;
   const params = new URLSearchParams({ page: String(savedPage) });
-  result?.response.results.forEach((item) => params.append("id", item.id));
+  response?.results.forEach((item) => params.append("id", item.id));
   const hub = useResource<DiscoveryHub>(
     "/api/workspace/discovery-hub?" + params,
   );
-  const searchTask = useTask(),
-    watchTask = useTask();
+  const watchTask = useTask();
   const refreshing = () => {
     hub.reload();
     reload();
@@ -214,7 +227,7 @@ export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
       profiles.get(entry?.prospectId ?? "")?.url,
     );
   }
-  const ids = (result?.response.results || [])
+  const ids = (response?.results || [])
     .map((r) => saved.get(r.id)?.prospectId)
     .filter(Boolean);
   const known = useResource<Record<string, ProspectSignals>>(
@@ -242,26 +255,27 @@ export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
       country,
       radiusKm,
     };
-    void searchTask.run(async () => {
-      const response = await action<DiscoverySearchResult>(
-        seed ? "similar-opportunities" : "discover",
-        seed ? { ...query, id: seed } : query,
-      );
-      const service = discoveryPresets.find((item) => item.name === preset);
-      setName("");
-      setChannel("");
-      setSelected([]);
-      setFilter("all");
-      setResearchFilters({ ...emptyResearchFilters, ...service?.filters });
-      setResult({ search: query, response, draft });
-    });
+    const service = discoveryPresets.find((item) => item.name === preset);
+    setName("");
+    setChannel("");
+    setSelected([]);
+    setFilter("all");
+    setView("all");
+    setResearchFilters({ ...emptyResearchFilters, ...service?.filters });
+    void searchTask.start(
+      query,
+      draft,
+      sources,
+      stored?.wins.find((win) => win.id === seed),
+    );
   }
+  const activeSearch = result?.search;
   useEffect(() => {
-    if (result) {
+    if (activeSearch) {
       resultsPanel.current?.focus({ preventScroll: true });
       resultsPanel.current?.scrollIntoView({ block: "start" });
     }
-  }, [result]);
+  }, [activeSearch]);
   function editSearch() {
     searchPanel.current?.focus({ preventScroll: true });
     searchPanel.current?.scrollIntoView({ block: "start" });
@@ -285,7 +299,7 @@ export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
       preset: "",
       region: "",
     });
-    setResult(null);
+    searchTask.clear();
     setSection("Find opportunities");
   };
   function contactsFor(item: Opportunity) {
@@ -308,6 +322,21 @@ export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
       ).values(),
     ].sort((a, b) => Number(directContact(b)) - Number(directContact(a)));
   }
+  const evidence = (leads: SourceLead[], related = false) => (
+    <SourceEvidence
+      leads={leads}
+      related={related}
+      savedAds={result?.savedAds}
+      onBuyer={(buyer) => {
+        searchTask.updateBuyer(buyer);
+        if (buyer.prospectId) reload();
+      }}
+      onAd={(id, pid) => {
+        searchTask.saveAd(id, pid);
+        hub.reload();
+      }}
+    />
+  );
   const cards = (items: Opportunity[], selectable = false) => (
     <>
       <div className="dc-cards">
@@ -315,10 +344,13 @@ export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
           <OpportunityCard
             key={item.id + "@" + item.checkedAt}
             item={item}
-            suggestedWebsite={
-              selectable
-                ? result?.response.websiteSuggestions?.[item.id]
+            related={
+              selectable && grouped.related.has(item.id)
+                ? evidence(grouped.related.get(item.id)!, true)
                 : undefined
+            }
+            suggestedWebsite={
+              selectable ? response?.websiteSuggestions?.[item.id] : undefined
             }
             saved={saved.get(item.id)}
             presence={presenceOf(item)}
@@ -352,8 +384,9 @@ export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
         database update is applied.
       </p>
     ) : null;
-  const rows = result?.response.results ?? [];
-  const maps = result?.response.maps;
+  const rows = response?.results ?? [];
+  const maps = response?.maps;
+  const showLocal = view === "all" || view === "local";
   const matching = rows.filter(
     (item) =>
       item.name.toLowerCase().includes(name.trim().toLowerCase()) &&
@@ -373,6 +406,27 @@ export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
     filter === "all"
       ? matching
       : matching.filter((item) => presenceOf(item).status === filter);
+  const grouped = groupDiscovery(
+    view === "all" ? rows : [],
+    result?.buyers?.data?.results ?? [],
+    result?.ads?.data?.results ?? [],
+    (item) => presenceOf(item).website,
+    result?.seed,
+  );
+  const extraLeads =
+    view === "all"
+      ? [
+          ...grouped.separate,
+          ...rows
+            .filter((row) => !visible.includes(row))
+            .flatMap((row) => grouped.related.get(row.id) ?? []),
+        ]
+      : grouped.separate.filter((lead) => lead.source === view);
+  if (order === "priority" && grouped.related.size)
+    visible.sort(
+      (a, b) =>
+        Number(grouped.related.has(b.id)) - Number(grouped.related.has(a.id)),
+    );
   if (order === "name") visible.sort((a, b) => a.name.localeCompare(b.name));
   if (order === "contact")
     visible.sort(
@@ -435,7 +489,7 @@ export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
     <>
       <Heading
         title="Discover"
-        description="Find businesses, check public contacts and turn a promising lead into a private pitch."
+        description="Search local businesses, active buyer requests and advertisers by niche and city."
       />
       <nav className="wk-tabs dc-nav" aria-label="Discovery views">
         {sections.map(({ title, icon: Icon }) => (
@@ -465,13 +519,15 @@ export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
           >
             <DiscoverySearch
               draft={draft}
+              sources={sources}
+              adsConfigured={adsConfigured}
+              setSources={setEnabled}
               mapsLimit={data.workspace.plan === "free" ? 0 : mapsLimit}
               wins={stored?.wins ?? []}
               update={updateDraft}
               busy={searchTask.busy}
               onSearch={runSearch}
             />
-            {searchTask.feedback}
           </section>
           {result && (
             <section
@@ -492,288 +548,317 @@ export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
                   Edit search
                 </button>
               </header>
-              <div className="dc-results-toolbar">
-                <p role="status">
-                  {rows.length} {rows.length === 1 ? "business" : "businesses"}{" "}
-                  {result.search.radiusKm === null
-                    ? "found in the selected city · No radius"
-                    : "found within " + result.search.radiusKm + " km"}
-                  {result.response.marketLabel &&
-                    " · " + result.response.marketLabel}{" "}
-                  · Checked {dateLabel(result.response.checkedAt)}
-                  {result.response.coverage && (
-                    <small className="dc-coverage">
-                      {result.response.coverage}
-                    </small>
-                  )}
-                  {rows.length > 0 && (
-                    <small className="dc-coverage">
-                      {maps ? (
-                        <>
-                          {maps.failed === maps.attempted
-                            ? "Google Maps checks unavailable"
-                            : `Google Maps matched ${maps.matched} of ${maps.attempted - maps.failed} checked`}
-                          {maps.failed > 0 &&
-                            maps.failed < maps.attempted &&
-                            " · " + maps.failed + " unavailable"}
-                          {maps.attempted < rows.length &&
-                            " · " +
-                              (rows.length - maps.attempted) +
-                              " unchecked"}
-                        </>
-                      ) : (
-                        "Google Maps auto-check is off for this workspace."
-                      )}
-                    </small>
-                  )}
-                </p>
-                {stored?.storageReady &&
-                  data.workspace.plan !== "free" &&
-                  (result.search.radiusKm === null ? (
-                    <small className="wk-note">
-                      Choose a distance to enable weekly watches.
-                    </small>
-                  ) : watch ? (
-                    <button
-                      className="wk-secondary"
-                      onClick={() => setSection("Market watches")}
-                    >
-                      <Bell size={14} />
-                      Watching market
-                    </button>
-                  ) : (
-                    <div className="dc-watch">
-                      <button
-                        className="wk-secondary"
-                        disabled={watchTask.busy}
-                        onClick={() =>
-                          watchTask.run(async () => {
-                            await action("watch-market", {
-                              ...result.search,
-                              baseline: result.draft.seed
-                                ? []
-                                : result.response.results,
-                            });
-                            hub.reload();
-                            return "Weekly market watch saved.";
-                          })
-                        }
-                      >
-                        <Bell size={14} />
-                        Watch this market
-                      </button>
-                      <small>Uses one search per week.</small>
-                    </div>
-                  ))}
-              </div>
-              {result.search.radiusKm !== null && watchTask.feedback}
-              {rows.length > 0 && (
+              <SourceSummary
+                run={result}
+                view={view}
+                choose={setView}
+                counts={grouped.counts}
+              />
+              {evidence(extraLeads)}
+              {showLocal && response && (
                 <>
-                  <div
-                    className="dc-filters"
-                    role="group"
-                    aria-label="Filter by web presence"
-                  >
-                    {(Object.keys(filters) as Filter[]).map((key) => (
-                      <button
-                        key={key}
-                        aria-describedby={"dc-count-" + key}
-                        aria-pressed={filter === key}
-                        onClick={() => setFilter(key)}
-                      >
-                        {filters[key]}
-                        <span
-                          className="dc-count"
-                          id={"dc-count-" + key}
-                          aria-hidden="true"
-                        >
-                          {key === "all"
-                            ? matching.length
-                            : matching.filter(
-                                (item) => presenceOf(item).status === key,
-                              ).length}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="dc-tools">
-                    <div className="dc-input">
-                      <Search size={16} aria-hidden="true" />
-                      <input
-                        type="search"
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
-                        aria-label="Filter results by name"
-                        placeholder="Filter by business name"
-                      />
-                    </div>
-                    <select
-                      aria-label="Filter by contact"
-                      value={channel}
-                      onChange={(e) => setChannel(e.target.value)}
-                    >
-                      <option value="">Any contact status</option>
-                      <option value="direct">
-                        Has phone, email or WhatsApp
-                      </option>
-                      <option value="phone">Phone</option>
-                      <option value="email">Business email</option>
-                      <option value="whatsapp">WhatsApp</option>
-                      <option value="contact_page">Contact page</option>
-                    </select>
-                    <select
-                      aria-label="Sort businesses"
-                      value={order}
-                      onChange={(e) => setOrder(e.target.value)}
-                    >
-                      <option value="priority">Priority first</option>
-                      <option value="contact">Direct contacts first</option>
-                      <option value="name">Business name</option>
-                    </select>
-                    <span className="wk-note" role="status">
-                      Showing {visible.length} of {rows.length}
-                    </span>
-                    {(filter !== "all" ||
-                      !!name ||
-                      !!channel ||
-                      activeFilters.length > 0) && (
-                      <button
-                        type="button"
-                        className="wk-text-link"
-                        onClick={clearFilters}
-                      >
-                        Clear all filters
-                      </button>
-                    )}
-                  </div>
-                  <details className="dc-research">
-                    <summary className="dc-disclosure">
-                      <SlidersHorizontal size={15} aria-hidden="true" />
-                      Research filters
-                      {activeFilters.length > 0 && (
-                        <span className="dc-count">{activeFilters.length}</span>
-                      )}
-                      <ChevronDown size={15} aria-hidden="true" />
-                    </summary>
-                    <p className="wk-note">
-                      These filters use checked homepages and past audits. They
-                      hide listings with missing data.
-                    </p>
-                    <div className="dc-options">
-                      {researchFields.map(([key, label, options]) => (
-                        <Field key={key} label={label}>
-                          <select
-                            value={researchFilters[key]}
-                            onChange={(e) => changeFilter(key, e.target.value)}
-                          >
-                            <option value="">Any</option>
-                            {options.map((option) => (
-                              <option key={option} value={option}>
-                                {optionLabel(option)}
-                              </option>
-                            ))}
-                          </select>
-                        </Field>
-                      ))}
-                    </div>
-                  </details>
-                  {activeFilters.length > 0 && (
-                    <p className="wk-note dc-applied">
-                      {activeFilters
-                        .map(
-                          ([key, label]) =>
-                            label + " · " + optionLabel(researchFilters[key]),
-                        )
-                        .join(" / ")}
-                    </p>
+                  {(result.buyers || result.ads) && (
+                    <h3 className="dc-local-title">Local businesses</h3>
                   )}
-                  {showStorage()}
-                  {stored?.storageReady && visible.length > 0 && (
-                    <div className="dc-bulk">
-                      <label className="wk-check">
-                        <input
-                          type="checkbox"
-                          disabled={bulk.busy}
-                          checked={picked.length === visible.length}
-                          onChange={(e) =>
-                            setSelected(
-                              e.target.checked
-                                ? visible.map((row) => row.id)
-                                : [],
-                            )
-                          }
-                        />
-                        Select all shown ({visible.length})
-                      </label>
-                      {picked.length > 0 ? (
-                        <>
+                  <div className="dc-results-toolbar">
+                    <p role="status">
+                      {rows.length}{" "}
+                      {rows.length === 1 ? "business" : "businesses"}{" "}
+                      {result.search.radiusKm === null
+                        ? "found in the selected city · No radius"
+                        : "found within " + result.search.radiusKm + " km"}
+                      {response.marketLabel && " · " + response.marketLabel} ·
+                      Checked {dateLabel(response.checkedAt)}
+                      {response.coverage && (
+                        <small className="dc-coverage">
+                          {response.coverage}
+                        </small>
+                      )}
+                      {rows.length > 0 && (
+                        <small className="dc-coverage">
+                          {maps ? (
+                            <>
+                              {maps.failed === maps.attempted
+                                ? "Google Maps checks unavailable"
+                                : `Google Maps matched ${maps.matched} of ${maps.attempted - maps.failed} checked`}
+                              {maps.failed > 0 &&
+                                maps.failed < maps.attempted &&
+                                " · " + maps.failed + " unavailable"}
+                              {maps.attempted < rows.length &&
+                                " · " +
+                                  (rows.length - maps.attempted) +
+                                  " unchecked"}
+                            </>
+                          ) : (
+                            "Google Maps auto-check is off for this workspace."
+                          )}
+                        </small>
+                      )}
+                    </p>
+                    {stored?.storageReady &&
+                      data.workspace.plan !== "free" &&
+                      (result.search.radiusKm === null ? (
+                        <small className="wk-note">
+                          Choose a distance to enable weekly watches.
+                        </small>
+                      ) : watch ? (
+                        <button
+                          className="wk-secondary"
+                          onClick={() => setSection("Market watches")}
+                        >
+                          <Bell size={14} />
+                          Watching market
+                        </button>
+                      ) : (
+                        <div className="dc-watch">
                           <button
                             className="wk-secondary"
-                            disabled={bulk.busy}
-                            onClick={() => saveSelection(false)}
+                            disabled={watchTask.busy}
+                            onClick={() =>
+                              watchTask.run(async () => {
+                                await action("watch-market", {
+                                  ...result.search,
+                                  baseline: result.draft.seed
+                                    ? []
+                                    : response.results,
+                                });
+                                hub.reload();
+                                return "Weekly market watch saved.";
+                              })
+                            }
                           >
-                            Save selected ({picked.length})
+                            <Bell size={14} />
+                            Watch this market
                           </button>
-                          {data.workspace.plan === "agency" &&
-                            picked.every(
-                              (item) => presenceOf(item).website,
-                            ) && (
-                              <button
-                                className="wk-primary"
-                                disabled={bulk.busy}
-                                onClick={() => saveSelection(true)}
+                          <small>Uses one search per week.</small>
+                        </div>
+                      ))}
+                  </div>
+                  {result.search.radiusKm !== null && watchTask.feedback}
+                  {rows.length > 0 && (
+                    <>
+                      <div
+                        className="dc-filters"
+                        role="group"
+                        aria-label="Filter by web presence"
+                      >
+                        {(Object.keys(filters) as Filter[]).map((key) => (
+                          <button
+                            key={key}
+                            aria-describedby={"dc-count-" + key}
+                            aria-pressed={filter === key}
+                            onClick={() => setFilter(key)}
+                          >
+                            {filters[key]}
+                            <span
+                              className="dc-count"
+                              id={"dc-count-" + key}
+                              aria-hidden="true"
+                            >
+                              {key === "all"
+                                ? matching.length
+                                : matching.filter(
+                                    (item) => presenceOf(item).status === key,
+                                  ).length}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="dc-tools">
+                        <div className="dc-input">
+                          <Search size={16} aria-hidden="true" />
+                          <input
+                            type="search"
+                            value={name}
+                            onChange={(event) => setName(event.target.value)}
+                            aria-label="Filter results by name"
+                            placeholder="Filter by business name"
+                          />
+                        </div>
+                        <select
+                          aria-label="Filter by contact"
+                          value={channel}
+                          onChange={(e) => setChannel(e.target.value)}
+                        >
+                          <option value="">Any contact status</option>
+                          <option value="direct">
+                            Has phone, email or WhatsApp
+                          </option>
+                          <option value="phone">Phone</option>
+                          <option value="email">Business email</option>
+                          <option value="whatsapp">WhatsApp</option>
+                          <option value="contact_page">Contact page</option>
+                        </select>
+                        <select
+                          aria-label="Sort businesses"
+                          value={order}
+                          onChange={(e) => setOrder(e.target.value)}
+                        >
+                          <option value="priority">Priority first</option>
+                          <option value="contact">Direct contacts first</option>
+                          <option value="name">Business name</option>
+                        </select>
+                        <span className="wk-note" role="status">
+                          Showing {visible.length} of {rows.length}
+                        </span>
+                        {(filter !== "all" ||
+                          !!name ||
+                          !!channel ||
+                          activeFilters.length > 0) && (
+                          <button
+                            type="button"
+                            className="wk-text-link"
+                            onClick={clearFilters}
+                          >
+                            Clear all filters
+                          </button>
+                        )}
+                      </div>
+                      <details className="dc-research">
+                        <summary className="dc-disclosure">
+                          <SlidersHorizontal size={15} aria-hidden="true" />
+                          Research filters
+                          {activeFilters.length > 0 && (
+                            <span className="dc-count">
+                              {activeFilters.length}
+                            </span>
+                          )}
+                          <ChevronDown size={15} aria-hidden="true" />
+                        </summary>
+                        <p className="wk-note">
+                          These filters use checked homepages and past audits.
+                          They hide listings with missing data.
+                        </p>
+                        <div className="dc-options">
+                          {researchFields.map(([key, label, options]) => (
+                            <Field key={key} label={label}>
+                              <select
+                                value={researchFilters[key]}
+                                onChange={(e) =>
+                                  changeFilter(key, e.target.value)
+                                }
                               >
-                                Save & review bulk pitches
+                                <option value="">Any</option>
+                                {options.map((option) => (
+                                  <option key={option} value={option}>
+                                    {optionLabel(option)}
+                                  </option>
+                                ))}
+                              </select>
+                            </Field>
+                          ))}
+                        </div>
+                      </details>
+                      {activeFilters.length > 0 && (
+                        <p className="wk-note dc-applied">
+                          {activeFilters
+                            .map(
+                              ([key, label]) =>
+                                label +
+                                " · " +
+                                optionLabel(researchFilters[key]),
+                            )
+                            .join(" / ")}
+                        </p>
+                      )}
+                      {showStorage()}
+                      {stored?.storageReady && visible.length > 0 && (
+                        <div className="dc-bulk">
+                          <label className="wk-check">
+                            <input
+                              type="checkbox"
+                              disabled={bulk.busy}
+                              checked={picked.length === visible.length}
+                              onChange={(e) =>
+                                setSelected(
+                                  e.target.checked
+                                    ? visible.map((row) => row.id)
+                                    : [],
+                                )
+                              }
+                            />
+                            Select all shown ({visible.length})
+                          </label>
+                          {picked.length > 0 ? (
+                            <>
+                              <button
+                                className="wk-secondary"
+                                disabled={bulk.busy}
+                                onClick={() => saveSelection(false)}
+                              >
+                                Save selected ({picked.length})
                               </button>
-                            )}
-                        </>
-                      ) : (
-                        <small>
-                          {
-                            visible.filter((item) =>
-                              contactsFor(item).some(directContact),
-                            ).length
-                          }{" "}
-                          with direct contacts · Published details don’t imply
-                          consent.
-                        </small>
+                              {data.workspace.plan === "agency" &&
+                                picked.every(
+                                  (item) => presenceOf(item).website,
+                                ) && (
+                                  <button
+                                    className="wk-primary"
+                                    disabled={bulk.busy}
+                                    onClick={() => saveSelection(true)}
+                                  >
+                                    Save & review bulk pitches
+                                  </button>
+                                )}
+                            </>
+                          ) : (
+                            <small>
+                              {
+                                visible.filter((item) =>
+                                  contactsFor(item).some(directContact),
+                                ).length
+                              }{" "}
+                              with direct contacts · Published details don’t
+                              imply consent.
+                            </small>
+                          )}
+                          {bulk.busy && (
+                            <small role="status">
+                              Saving leads · {done} of {picked.length}
+                            </small>
+                          )}
+                          {bulk.feedback}
+                        </div>
                       )}
-                      {bulk.busy && (
-                        <small role="status">
-                          Saving leads · {done} of {picked.length}
-                        </small>
+                    </>
+                  )}
+                  {visible.length ? (
+                    cards(visible, true)
+                  ) : rows.length ? (
+                    <Empty title="No matches for these filters">
+                      <button className="wk-text-link" onClick={clearFilters}>
+                        Show all {rows.length}{" "}
+                        {rows.length === 1 ? "business" : "businesses"}
+                      </button>
+                    </Empty>
+                  ) : (
+                    <Empty
+                      title={
+                        extraLeads.length
+                          ? "No local listings found"
+                          : "No listings found for this search"
+                      }
+                    >
+                      Try a nearby city or a broader business type. Directory
+                      coverage varies by market.
+                      {nextRadius && (
+                        <button
+                          type="button"
+                          className="wk-text-link"
+                          onClick={() => {
+                            updateDraft({
+                              ...result.draft,
+                              radiusKm: nextRadius,
+                            });
+                            editSearch();
+                          }}
+                        >
+                          Set search radius to {nextRadius} km
+                        </button>
                       )}
-                      {bulk.feedback}
-                    </div>
+                    </Empty>
                   )}
                 </>
-              )}
-              {visible.length ? (
-                cards(visible, true)
-              ) : rows.length ? (
-                <Empty title="No matches for these filters">
-                  <button className="wk-text-link" onClick={clearFilters}>
-                    Show all {rows.length}{" "}
-                    {rows.length === 1 ? "business" : "businesses"}
-                  </button>
-                </Empty>
-              ) : (
-                <Empty title="No listings found for this search">
-                  Try a nearby city or a broader business type. Directory
-                  coverage varies by market.
-                  {nextRadius && (
-                    <button
-                      type="button"
-                      className="wk-text-link"
-                      onClick={() => {
-                        updateDraft({ ...result.draft, radiusKm: nextRadius });
-                        editSearch();
-                      }}
-                    >
-                      Set search radius to {nextRadius} km
-                    </button>
-                  )}
-                </Empty>
               )}
             </section>
           )}

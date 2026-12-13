@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   Bookmark,
@@ -133,6 +133,7 @@ function ContactRow({ contact }: { contact: LeadContact }) {
 
 export function OpportunityCard({
   item,
+  related,
   suggestedWebsite,
   saved,
   presence,
@@ -144,6 +145,7 @@ export function OpportunityCard({
   onChange,
 }: {
   item: Opportunity;
+  related?: ReactNode;
   suggestedWebsite?: WebsiteSuggestion;
   presence: ReturnType<typeof leadPresence>;
   saved?: { prospectId: string | null; url?: string | null };
@@ -248,6 +250,7 @@ export function OpportunityCard({
           </a>
         )}
       </div>
+      {related}
       <div className="dc-suggestion">
         <strong>
           {advice.service && priority === "review" && !item.pageSignals

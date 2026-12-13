@@ -1,5 +1,13 @@
 import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
 
+export function adSearchConfigured() {
+  return Boolean(
+    process.env.DATAFORSEO_ADS_ENABLED === "true" &&
+    process.env.DATAFORSEO_LOGIN?.trim() &&
+    process.env.DATAFORSEO_PASSWORD?.trim(),
+  );
+}
+
 export function directoryConfigured() {
   return Boolean(
     process.env.DATAFORSEO_LOGIN?.trim() &&

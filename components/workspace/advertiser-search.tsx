@@ -121,9 +121,41 @@ function PlacementEvidence({ item }: { item: AdPlacement }) {
   );
 }
 
-function AdvertiserCard({ item }: { item: AdSearchCard }) {
+export function AdSourceNotices({
+  sources,
+}: {
+  sources: AdSearchResponse["sources"];
+}) {
+  return (
+    sources.some(({ status }) => status !== "ok") && (
+      <ul className="ad-search-notices" aria-label="Source availability">
+        {sources.map(
+          ({ platform, status }) =>
+            status !== "ok" && (
+              <li key={platform}>
+                <strong>{adPlatformLabels[platform]}</strong> ·{" "}
+                {status === "skipped" && platform !== "transparency"
+                  ? "Location targeting unavailable for this area"
+                  : sourceNotices[status]}
+              </li>
+            ),
+        )}
+      </ul>
+    )
+  );
+}
+
+export function AdvertiserCard({
+  item,
+  savedId,
+  onSaved,
+}: {
+  item: AdSearchCard;
+  savedId?: string;
+  onSaved?: (id: string) => void;
+}) {
   const { reload } = useWorkspace();
-  const [prospectId, setProspectId] = useState("");
+  const [prospectId, setProspectId] = useState(savedId ?? "");
   const save = useTask();
   return (
     <article className="dc-card" aria-label={item.business}>
@@ -136,7 +168,12 @@ function AdvertiserCard({ item }: { item: AdSearchCard }) {
       <ul className="ad-placements" aria-label="Advertising evidence">
         {item.placements.map((placement) => (
           <PlacementEvidence
-            key={JSON.stringify([placement.platform, placement.adUrl, placement.sourceUrl, placement.headline])}
+            key={JSON.stringify([
+              placement.platform,
+              placement.adUrl,
+              placement.sourceUrl,
+              placement.headline,
+            ])}
             item={placement}
           />
         ))}
@@ -193,6 +230,7 @@ function AdvertiserCard({ item }: { item: AdSearchCard }) {
                   { token: item.saveToken },
                 );
                 setProspectId(saved.prospectId);
+                onSaved?.(saved.prospectId);
                 reload();
               })
             }
@@ -378,17 +416,7 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
             {result.results.length} {result.results.length === 1 ? "business" : "businesses"} with ad evidence. Searched{" "}
             <ObservationTime value={result.searchedAt} />.
           </p>
-          {result.sources.some(({ status }) => status !== "ok") && (
-            <ul className="ad-search-notices" aria-label="Source availability">
-              {result.sources.map(({ platform, status }) => status !== "ok" && (
-                <li key={platform}>
-                  <strong>{adPlatformLabels[platform]}</strong> · {status === "skipped" && platform !== "transparency"
-                    ? "Location targeting unavailable for this area"
-                    : sourceNotices[status]}
-                </li>
-              ))}
-            </ul>
-          )}
+          <AdSourceNotices sources={result.sources} />
           {result.results.length > 0 ? (
             <div className="ad-result-list">
               {result.results.map((item) => (

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import {
   BriefcaseBusiness,
+  CheckCircle2,
   ChevronDown,
   House,
   LoaderCircle,
@@ -18,6 +19,7 @@ import {
   DISCOVERY_RESULT_LIMIT,
 } from "@/lib/discovery/limits";
 import type { DiscoveryWin } from "@/lib/discovery/market-types";
+import type { SourceSelection } from "@/lib/discovery/combined";
 import { discoveryPresets } from "@/lib/discovery/research-filters";
 import type { DiscoveryQuery } from "@/lib/discovery/types";
 import {
@@ -47,6 +49,9 @@ const shortcuts = new Map([
 export function DiscoverySearch({
   draft,
   mapsLimit,
+  sources,
+  adsConfigured,
+  setSources,
   update,
   wins,
   busy,
@@ -54,6 +59,9 @@ export function DiscoverySearch({
 }: {
   draft: SearchDraft;
   mapsLimit: number;
+  sources: SourceSelection;
+  adsConfigured: boolean;
+  setSources: (sources: SourceSelection) => void;
   update: (changes: Partial<SearchDraft>) => void;
   wins: DiscoveryWin[];
   busy: boolean;
@@ -80,7 +88,7 @@ export function DiscoverySearch({
     >
       <fieldset disabled={busy}>
         <div className="dc-finder-head">
-          <h2>Find local businesses</h2>
+          <h2>Find leads</h2>
           <button
             type="button"
             className="dc-disclosure"
@@ -203,6 +211,49 @@ export function DiscoverySearch({
             );
           })}
         </div>
+        <div
+          className="dc-search-sources"
+          role="group"
+          aria-label="Search sources"
+        >
+          <span>
+            <CheckCircle2 size={16} aria-hidden="true" />
+            Local businesses
+          </span>
+          <label>
+            <input
+              type="checkbox"
+              checked={sources.buyers}
+              disabled={data.workspace.plan === "free"}
+              onChange={(e) =>
+                setSources({ ...sources, buyers: e.target.checked })
+              }
+            />
+            Active Buyer Radar
+            {data.workspace.plan === "free" && <small>Paid plan</small>}
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={sources.ads}
+              disabled={!adsConfigured || data.workspace.plan === "free"}
+              onChange={(e) =>
+                setSources({ ...sources, ads: e.target.checked })
+              }
+            />
+            Ad opportunities
+            {data.workspace.plan === "free" ? (
+              <small>Paid plan</small>
+            ) : !adsConfigured ? (
+              <small>Setup required</small>
+            ) : null}
+          </label>
+          <small className="dc-usage" role="status">
+            {sources.ads
+              ? "Uses up to 2 monthly searches"
+              : "Uses 1 monthly search"}
+          </small>
+        </div>
         <div className="dc-search-grid">
           <NicheField
             value={industry}
@@ -259,14 +310,17 @@ export function DiscoverySearch({
           </button>
         </div>
         <p className="wk-note">
-          {radiusKm === null &&
-            "Search across the selected city without a distance limit. "}
-          Up to {DISCOVERY_RESULT_LIMIT} businesses per search. No audit credits
+          {radiusKm === null
+            ? "Search across the selected city without a distance limit. "
+            : (sources.buyers || sources.ads) &&
+              "Radius applies only to local listings. "}
+          {sources.ads && "A fresh ad search uses one extra search. "}
+          Up to {DISCOVERY_RESULT_LIMIT} local businesses. No audit credits
           used.
           {data.workspace.plan === "free" &&
             " Free includes 3 searches per month."}
           {mapsLimit > 0 &&
-            ` Discover automatically checks Google Maps for websites and public contacts on up to ${mapsLimit} ${mapsLimit === 1 ? "lead" : "leads"}.`}
+            ` Google Maps checks websites and public contacts for up to ${mapsLimit} ${mapsLimit === 1 ? "lead" : "leads"}.`}
         </p>
       </fieldset>
     </form>

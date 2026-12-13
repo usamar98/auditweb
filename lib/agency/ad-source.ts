@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { validatePublicUrl } from "../intelligence/network";
 import { HttpError } from "../server/http";
+import { adSearchConfigured } from "../server/discovery-config";
 import { directAdLandingUrl } from "./ad-landing";
 import { requestAdData } from "./ad-dataforseo";
 import type { AdLocation } from "./ad-location";
@@ -15,12 +16,7 @@ export type AdSearchInput = {
 };
 export type { SponsoredAd } from "./ad-search-types";
 
-export const adSearchConfigured = () =>
-  Boolean(
-    process.env.DATAFORSEO_ADS_ENABLED === "true" &&
-    process.env.DATAFORSEO_LOGIN?.trim() &&
-    process.env.DATAFORSEO_PASSWORD?.trim(),
-  );
+export { adSearchConfigured };
 
 const unavailable = () =>
   new HttpError(

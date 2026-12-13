@@ -1,6 +1,15 @@
 import { Discover } from "@/components/workspace/discover";
-import { googleMapsLookupLimit } from "@/lib/server/discovery-config";
+import {
+  adSearchConfigured,
+  googleMapsLookupLimit,
+} from "@/lib/server/discovery-config";
 import "./discover.css";
+import "../ads/ads.css";
 export default function Page() {
-  return <Discover mapsLimit={googleMapsLookupLimit()} />;
+  return (
+    <Discover
+      mapsLimit={googleMapsLookupLimit()}
+      adsConfigured={adSearchConfigured()}
+    />
+  );
 }
