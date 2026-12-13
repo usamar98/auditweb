@@ -224,7 +224,7 @@ export function homepageEvidence(
   return {
     ...row,
     pageSignals,
-    evidence: [...findings, ...row.evidence],
+    evidence: [...findings, ...row.evidence].slice(0, 10),
     priority: findings.length >= 2 ? "high" : "medium",
     pitchAngle: angles[findings[0].label],
   };
@@ -246,7 +246,14 @@ export function rankOpportunities(rows: Opportunity[]) {
 
 export async function checkLinkedSites(rows: Opportunity[]) {
   const checked = new Map<string, Opportunity>();
-  const sites = rows.filter((row) => row.url).slice(0, 4);
+  const sites = rows
+    .filter((row) => row.url)
+    .sort(
+      (a, b) =>
+        Number(!!b.googleMaps?.addedWebsite) -
+        Number(!!a.googleMaps?.addedWebsite),
+    )
+    .slice(0, 4);
   const signal = AbortSignal.timeout(6500);
   const policy = crawlPolicy(signal);
   // Two sites at a time share a single deadline. Failed or disallowed checks add no finding.

@@ -43,6 +43,7 @@ export function listingPoint(item: Partial<Opportunity>) {
 export function mapsLink(
   item: Pick<Opportunity, "name" | "location"> & Partial<Opportunity>,
 ) {
+  if (item.googleMaps) return item.googleMaps.sourceUrl;
   if (
     item.source === "dataforseo" &&
     item.sourceUrl &&
@@ -85,9 +86,16 @@ export function leadPresence(
   saved?: { url?: string | null },
   profileWebsite?: string | null,
 ) {
-  const website = item.url || profileWebsite || saved?.url || null;
+  const savedWebsite = profileWebsite || saved?.url;
+  const website =
+    item.googleMaps?.addedWebsite && savedWebsite
+      ? savedWebsite
+      : item.url || savedWebsite || null;
   const changed =
-    !!item.url && saved?.url !== undefined && saved.url !== item.url;
+    !!item.url &&
+    website === item.url &&
+    saved?.url !== undefined &&
+    saved.url !== item.url;
   const status = website
     ? "website"
     : item.websiteStatus === "social_only"
@@ -97,7 +105,7 @@ export function leadPresence(
     website,
     changed,
     status,
-    priority: item.url ? item.priority : "review",
+    priority: item.url && item.url === website ? item.priority : "review",
   } as const;
 }
 
@@ -131,6 +139,11 @@ export function leadAdvice(
   const page = item.pageSignals;
   const score = page?.mobileScore ?? prior?.performance;
   const has = (label: string) => item.evidence.some((e) => e.label === label);
+  if (!item.url && item.googleMaps)
+    return {
+      reason:
+        "The matching Google Maps listing has no usable website link. A separate website may still exist.",
+    };
   if (!item.url)
     return {
       reason:

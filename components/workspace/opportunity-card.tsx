@@ -122,7 +122,10 @@ function ContactRow({ contact }: { contact: LeadContact }) {
         target="_blank"
         rel="noreferrer"
       >
-        Contact source <ArrowUpRight size={12} />
+        {contact.verification?.includes("Google Maps")
+          ? "Google Maps source"
+          : "Contact source"}{" "}
+        <ArrowUpRight size={12} />
       </a>
     </li>
   );
@@ -157,13 +160,17 @@ export function OpportunityCard({
     suggestedWebsite ?? null,
   );
   const [address, setAddress] = useState(suggestedWebsite?.website ?? "");
-  const advice: ReturnType<typeof leadAdvice> =
-    website && !item.url
-      ? {
-          reason:
-            "The saved prospect has a website. Review it before choosing a service.",
-        }
-      : leadAdvice(item, prior);
+  const usingSavedWebsite = !!website && website !== item.url;
+  const advice: ReturnType<typeof leadAdvice> = usingSavedWebsite
+    ? {
+        reason:
+          item.googleMaps?.addedWebsite && item.url
+            ? "Google Maps lists " +
+              new URL(item.url).hostname +
+              ". This lead keeps your saved website."
+            : "The saved prospect has a website. Review it before choosing a service.",
+      }
+    : leadAdvice(item, prior);
   const link =
     website ||
     (item.socialUrl && !whatsappLink(item.socialUrl) ? item.socialUrl : null);
@@ -204,7 +211,9 @@ export function OpportunityCard({
                 onChange={(e) => onSelect(e.target.checked)}
               />
             )}
-            {presenceLabels[status]}
+            {item.googleMaps?.addedWebsite && !usingSavedWebsite
+              ? "Website from Google Maps"
+              : presenceLabels[status]}
           </div>
           <h3>{item.name}</h3>
           <p className="dc-place">
@@ -219,8 +228,9 @@ export function OpportunityCard({
         </span>
       </div>
       <div className="dc-links">
-        <a href={mapsLink(item)} target="_blank" rel="noreferrer">
-          Google Maps <ArrowUpRight size={13} />
+        <a href={safeHttp(mapsLink(item))} target="_blank" rel="noreferrer">
+          {item.googleMaps ? "Google Maps match" : "Google Maps"}{" "}
+          <ArrowUpRight size={13} />
         </a>
         {!website && (
           <a href={searchWebsiteLink(item)} target="_blank" rel="noreferrer">
@@ -230,7 +240,7 @@ export function OpportunityCard({
         {link && (
           <a href={safeHttp(link)} target="_blank" rel="noreferrer">
             {website
-              ? item.url
+              ? !usingSavedWebsite
                 ? "Visit website"
                 : "Visit " + new URL(website).hostname
               : "Visit social profile"}{" "}
@@ -424,7 +434,7 @@ export function OpportunityCard({
         </button>
       )}
 
-      {item.pageSignals && (
+      {item.pageSignals && !usingSavedWebsite && (
         <p className="wk-note">
           Homepage checked ·{" "}
           {item.pageSignals.technologies.join(", ") || "Platform unknown"} ·{" "}

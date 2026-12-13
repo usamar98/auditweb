@@ -46,12 +46,14 @@ const shortcuts = new Map([
 
 export function DiscoverySearch({
   draft,
+  mapsLimit,
   update,
   wins,
   busy,
   onSearch,
 }: {
   draft: SearchDraft;
+  mapsLimit: number;
   update: (changes: Partial<SearchDraft>) => void;
   wins: DiscoveryWin[];
   busy: boolean;
@@ -263,6 +265,8 @@ export function DiscoverySearch({
           used.
           {data.workspace.plan === "free" &&
             " Free includes 3 searches per month."}
+          {mapsLimit > 0 &&
+            ` Discover automatically checks Google Maps for websites and public contacts on up to ${mapsLimit} ${mapsLimit === 1 ? "lead" : "leads"}.`}
         </p>
       </fieldset>
     </form>

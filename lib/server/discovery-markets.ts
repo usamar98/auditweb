@@ -254,7 +254,7 @@ export async function discoveryHub(
 function storageSnapshot(wid: string, opportunity: z.infer<typeof signedItem>) {
   const item = verifiedOpportunity(wid, opportunity, opportunity.saveToken);
   if (
-    item.source === "dataforseo" &&
+    (item.source === "dataforseo" || item.googleMaps) &&
     process.env.DATAFORSEO_LICENSE_CONFIRMED !== "true"
   )
     throw new HttpError(403, "Licensed storage is disabled.");

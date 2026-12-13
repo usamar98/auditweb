@@ -155,7 +155,7 @@ function MarketWatches({
   );
 }
 
-export function Discover() {
+export function Discover({ mapsLimit = 0 }: { mapsLimit?: number }) {
   const { data, reload } = useWorkspace();
   const router = useRouter();
   const [channel, setChannel] = useState("");
@@ -290,13 +290,18 @@ export function Discover() {
   };
   function contactsFor(item: Opportunity) {
     const entry = saved.get(item.id);
+    const presence = presenceOf(item);
     const storedContacts =
-      entry?.prospectId && !presenceOf(item).changed
+      entry?.prospectId && !presence.changed
         ? stored?.contacts?.[entry.prospectId]
         : undefined;
+    const fresh =
+      item.googleMaps?.addedWebsite && presence.website !== item.url
+        ? []
+        : (item.contacts ?? []);
     return [
       ...new Map(
-        [...(item.contacts ?? []), ...(storedContacts ?? [])].map((c) => [
+        [...(storedContacts ?? []), ...fresh].map((c) => [
           c.kind + "/" + c.value,
           c,
         ]),
@@ -348,6 +353,7 @@ export function Discover() {
       </p>
     ) : null;
   const rows = result?.response.results ?? [];
+  const maps = result?.response.maps;
   const matching = rows.filter(
     (item) =>
       item.name.toLowerCase().includes(name.trim().toLowerCase()) &&
@@ -383,8 +389,13 @@ export function Discover() {
       try {
         for (const item of picked) {
           const known = saved.get(item.id);
+          const presence = presenceOf(item);
+          const updateContacts =
+            item.googleMaps &&
+            item.contacts?.length &&
+            item.url === presence.website;
           const pid =
-            known?.prospectId && !presenceOf(item).changed
+            known?.prospectId && !presence.changed && !updateContacts
               ? known.prospectId
               : (
                   await action<{ prospectId: string | null }>(
@@ -454,6 +465,7 @@ export function Discover() {
           >
             <DiscoverySearch
               draft={draft}
+              mapsLimit={data.workspace.plan === "free" ? 0 : mapsLimit}
               wins={stored?.wins ?? []}
               update={updateDraft}
               busy={searchTask.busy}
@@ -492,6 +504,26 @@ export function Discover() {
                   {result.response.coverage && (
                     <small className="dc-coverage">
                       {result.response.coverage}
+                    </small>
+                  )}
+                  {rows.length > 0 && (
+                    <small className="dc-coverage">
+                      {maps ? (
+                        <>
+                          {maps.failed === maps.attempted
+                            ? "Google Maps checks unavailable"
+                            : `Google Maps matched ${maps.matched} of ${maps.attempted - maps.failed} checked`}
+                          {maps.failed > 0 &&
+                            maps.failed < maps.attempted &&
+                            " · " + maps.failed + " unavailable"}
+                          {maps.attempted < rows.length &&
+                            " · " +
+                              (rows.length - maps.attempted) +
+                              " unchecked"}
+                        </>
+                      ) : (
+                        "Google Maps auto-check is off for this workspace."
+                      )}
                     </small>
                   )}
                 </p>

@@ -656,6 +656,13 @@ test("Discover shows sourced contacts and creates private pitches with or withou
     id: "overture:" + i,
     name,
     url: i ? "https://example.org/" : null,
+    googleMaps: i
+      ? {
+          addedWebsite: true,
+          sourceUrl: "https://maps.google.com/?cid=1234567",
+          checkedAt,
+        }
+      : undefined,
     industry: "Dentists",
     location: "112 Main Street, Austin, TX",
     source: "overture",
@@ -703,7 +710,12 @@ test("Discover shows sourced contacts and creates private pitches with or withou
         body = req.postDataJSON();
       posts.push({ action, body });
       if (action === "discover")
-        return ok({ results: businesses, checkedAt, provider: "overture" });
+        return ok({
+          results: businesses,
+          checkedAt,
+          provider: "overture",
+          maps: { attempted: 2, matched: 1, failed: 0 },
+        });
       if (action === "quick-pitch") {
         hasWebsite = !!body.website;
         return ok({
@@ -930,6 +942,16 @@ test("Discover shows sourced contacts and creates private pitches with or withou
   });
   await search();
   const elm = card("Elm Dental");
+  await expect(
+    page.getByText("Google Maps matched 1 of 2 checked"),
+  ).toBeVisible();
+  await expect(elm.getByText("Website from Google Maps")).toBeVisible();
+  await expect(
+    elm.getByRole("link", { name: "Google Maps match" }),
+  ).toHaveAttribute("href", "https://maps.google.com/?cid=1234567");
+  await expect(
+    elm.getByRole("link", { name: "Visit website" }),
+  ).toHaveAttribute("href", "https://example.org/");
   await elm
     .getByRole("button", { name: /Save & check website contacts/ })
     .click();
@@ -983,7 +1005,7 @@ test("Discover shows sourced contacts and creates private pitches with or withou
   ).toBe(true);
 });
 
-test("An incomplete Overture entry stays unverified until the owner saves a website, including on old shortlists", async ({
+test("Discover fills a missing site and phone from Maps without changing an older shortlist until saved", async ({
   page,
 }) => {
   const originUrl =
@@ -1023,6 +1045,22 @@ test("An incomplete Overture entry stays unverified until the owner saves a webs
   };
   const saved = { ...item, prospectId: "roofer" };
   const site = "https://manhattanroofs.com/";
+  const mapsUrl = "https://maps.google.com/?cid=12345";
+  const enriched = {
+    ...item,
+    url: site,
+    websiteStatus: "website",
+    googleMaps: { sourceUrl: mapsUrl, addedWebsite: true, checkedAt },
+    contacts: [
+      {
+        kind: "phone",
+        value: "+12125550102",
+        source_url: mapsUrl,
+        observed_at: checkedAt,
+        verification: "Published on Google Maps via DataForSEO",
+      },
+    ],
+  };
   const calls: string[] = [];
   let confirmed = false;
   const errors: string[] = [];
@@ -1047,7 +1085,12 @@ test("An incomplete Overture entry stays unverified until the owner saves a webs
       const action = path.split("/").pop()!;
       calls.push(action);
       if (action === "discover")
-        return ok({ results: [item], checkedAt, provider: "overture" });
+        return ok({
+          results: [confirmed ? item : enriched],
+          checkedAt,
+          provider: "overture",
+          maps: { attempted: 1, matched: confirmed ? 0 : 1, failed: 0 },
+        });
       if (action === "find-lead-website") {
         expect(req.postDataJSON().opportunity).toMatchObject({
           id: item.id,
@@ -1108,6 +1151,24 @@ test("An incomplete Overture entry stays unverified until the owner saves a webs
     page.getByRole("button", { name, exact: true });
   const lead = page.getByRole("article");
   await page.goto(origin + "/dashboard/discover");
+  await button("Find businesses").click();
+  await expect(lead).toContainText("Website from Google Maps");
+  await expect(
+    lead.getByRole("link", { name: "Visit website" }),
+  ).toHaveAttribute("href", site);
+  await expect(
+    lead.getByRole("link", { name: "Google Maps source" }),
+  ).toHaveAttribute("href", mapsUrl);
+  await expect(
+    lead.getByRole("link", { name: "+12125550102" }),
+  ).toHaveAttribute("href", "tel:+12125550102");
+  await expect(
+    lead.getByRole("button", { name: /Update saved lead/ }),
+  ).toBeEnabled();
+  await page.getByLabel("Filter by contact").selectOption("phone");
+  await expect(lead).toContainText(item.name);
+  expect(calls).toEqual(["discover"]);
+  await page.reload();
   await button("Shortlist").click();
   await expect(lead).toContainText("Website unverified");
   await expect(lead).toContainText("Review first");
@@ -1120,7 +1181,7 @@ test("An incomplete Overture entry stays unverified until the owner saves a webs
   await expect(lead).toContainText("phone numbers differ");
   const field = lead.getByLabel("Business website");
   await expect(field).toHaveValue(site);
-  expect(calls).toEqual(["find-lead-website"]);
+  expect(calls).toEqual(["discover", "find-lead-website"]);
   await field.fill("manhattanroofs.com");
   await button("Save website").click();
   await expect(
@@ -1148,7 +1209,12 @@ test("An incomplete Overture entry stays unverified until the owner saves a webs
     "New website development",
   );
   await button("Cancel").click();
-  expect(calls).toEqual(["find-lead-website", "save-lead-website", "discover"]);
+  expect(calls).toEqual([
+    "discover",
+    "find-lead-website",
+    "save-lead-website",
+    "discover",
+  ]);
   expect(errors).toEqual([]);
   expect(
     await page.evaluate(

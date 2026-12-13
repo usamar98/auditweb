@@ -20,6 +20,11 @@ import {
 import { searchOverture } from "./discovery-overture";
 import { listingRecord, visibleContacts } from "./discovery-contacts";
 import { issueOpportunity } from "./discovery-market-proof";
+import { checkGoogleMaps } from "./discovery-google-maps";
+import {
+  directoryAuthorization,
+  directoryConfigured,
+} from "./discovery-config";
 import { suggestWebsites } from "./discovery-website-match";
 import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
 import {
@@ -125,15 +130,13 @@ export async function searchDirectory(
     ]);
   if (input.minRating)
     filters.push("and", ["rating.value", ">=", input.minRating]);
-  const credentials =
-    process.env.DATAFORSEO_LOGIN + ":" + process.env.DATAFORSEO_PASSWORD;
   const response = await fetch(
     "https://api.dataforseo.com/v3/business_data/business_listings/search/live",
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: "Basic " + Buffer.from(credentials).toString("base64"),
+        Authorization: directoryAuthorization(),
       },
       body: JSON.stringify([
         {
@@ -248,12 +251,7 @@ export function searchOpenSources(
 export async function discoveryAccess(wid: string, checkedAt: string) {
   const plans = checked(await service().rpc("active_plan", { wid }));
   const plan = Array.isArray(plans) ? plans[0] : plans;
-  const licensed = Boolean(
-    plan.discovery_limit &&
-    process.env.DATAFORSEO_LOGIN &&
-    process.env.DATAFORSEO_PASSWORD &&
-    process.env.DATAFORSEO_LICENSE_CONFIRMED === "true",
-  );
+  const licensed = Boolean(plan.discovery_limit && directoryConfigured());
   const monthlyBudget = () =>
     limit(
       "discovery:" + wid + ":" + checkedAt.slice(0, 7),
@@ -307,21 +305,35 @@ export async function discover(
       ? await searchLicensed()
       : await fullestSource(searchLicensed, searchPublic);
   if (!licensed) await monthlyBudget();
-  checked(
-    await service()
-      .from("api_usage")
-      .insert({
-        workspace_id: workspace.id,
-        provider: licensed ? "dataforseo" : provider,
-        operation: "listing search",
-        units: 1,
-      }),
-  );
   const unique = collectBusinesses(fetched, DISCOVERY_RESULT_LIMIT);
+  const { rows: leads, stats: maps } = await checkGoogleMaps(
+    unique,
+    input,
+    city,
+    licensed && !options.scheduled,
+  );
+  const searchUsage = {
+    workspace_id: workspace.id,
+    provider: licensed ? "dataforseo" : provider,
+    operation: "listing search",
+    units: 1,
+  };
+  const usage = maps?.attempted
+    ? [
+        searchUsage,
+        {
+          workspace_id: workspace.id,
+          provider: "dataforseo",
+          operation: "Google Maps live lookup",
+          units: maps.attempted,
+        },
+      ]
+    : searchUsage;
+  checked(await service().from("api_usage").insert(usage));
   const results = options.scheduled
-    ? rankOpportunities(unique.map(listingRecord))
+    ? rankOpportunities(leads.map(listingRecord))
     : rankOpportunities(
-        await visibleContacts(workspace.id, await checkLinkedSites(unique)),
+        await visibleContacts(workspace.id, await checkLinkedSites(leads)),
       );
   const market = {
     industry: input.industry,
@@ -343,6 +355,7 @@ export async function discover(
     checkedAt,
     marketLabel: city.label,
     coverage,
+    ...(maps && { maps }),
     ...(!options.scheduled &&
       alsoChecked?.length && {
         websiteSuggestions: suggestWebsites(results, alsoChecked),

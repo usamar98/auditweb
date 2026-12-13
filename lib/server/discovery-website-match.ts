@@ -3,15 +3,15 @@ import type { Opportunity, WebsiteSuggestion } from "../discovery/types";
 import { isBusinessWebsite } from "../research/business-host";
 import { distanceKm } from "./discovery-geo";
 
-const words = (value: string) =>
+export const businessWords = (value: string) =>
   value
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
-const street = (location: string) => {
-  const address = words(location.split(/[,#]/)[0])
+export const numberedStreet = (location: string) => {
+  const address = businessWords(location.split(/[,#]/)[0])
     .replace(
       /\s+(?:\d+(?:st|nd|rd|th)\s+)?(?:fl|floor|suite|ste|unit|apt)\b.*$/,
       "",
@@ -33,21 +33,21 @@ export function matchWebsite(
   rows: Opportunity[],
 ): WebsiteSuggestion | null {
   const point = listingPoint(item);
-  if (item.url || !point || !words(item.name)) return null;
+  if (item.url || !point || !businessWords(item.name)) return null;
   const candidates = new Map<string, WebsiteSuggestion>();
-  const address = street(item.location),
+  const address = numberedStreet(item.location),
     known = phones(item);
   for (const row of rows) {
     if (
       !row.url ||
       !row.coordinates ||
       row.id === item.id ||
-      words(row.name) !== words(item.name)
+      businessWords(row.name) !== businessWords(item.name)
     )
       continue;
     const url = new URL(row.url);
     if (!isBusinessWebsite(url)) continue;
-    const other = street(row.location);
+    const other = numberedStreet(row.location);
     const distance = distanceKm(point, row.coordinates);
     if (
       address && other ? address !== other || distance > 0.15 : distance > 0.04

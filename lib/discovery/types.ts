@@ -38,6 +38,15 @@ export const opportunitySchema = z.object({
     .optional(),
   distanceKm: z.number().nonnegative().optional(),
   sourceUrl: webLink,
+  googleMaps: z
+    .object({
+      sourceUrl: webLink.regex(
+        /^https:\/\/(?:www\.google\.com\/maps\/search\/\?|maps\.google\.com\/\?cid=)/,
+      ),
+      checkedAt,
+      addedWebsite: z.boolean(),
+    })
+    .optional(),
   coordinates: z
     .object({
       latitude: z.number().min(-90).max(90),
@@ -99,6 +108,7 @@ export type WebsiteSuggestion = {
 };
 export interface DiscoverySearchResult {
   results: Opportunity[];
+  maps?: { attempted: number; matched: number; failed: number };
   websiteSuggestions?: Record<string, WebsiteSuggestion>;
   provider: Opportunity["source"];
   checkedAt: string;

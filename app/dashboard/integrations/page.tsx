@@ -4,13 +4,13 @@ import { requireWorkspace } from "@/lib/server/session";
 import { telegramConfig } from "@/lib/server/proposal-telegram";
 import { voiceConfigured } from "@/lib/server/pitch-video";
 import { adSearchConfigured } from "@/lib/agency/ad-source";
+import {
+  directoryConfigured,
+  googleMapsLookupLimit,
+} from "@/lib/server/discovery-config";
 export default async function Integrations() {
   await requireWorkspace();
-  const directory = !!(
-    process.env.DATAFORSEO_LOGIN &&
-    process.env.DATAFORSEO_PASSWORD &&
-    process.env.DATAFORSEO_LICENSE_CONFIRMED === "true"
-  );
+  const mapsLimit = googleMapsLookupLimit();
   const providers = [
     [
       "UK Find a Tender",
@@ -20,10 +20,18 @@ export default async function Integrations() {
     ],
     [
       "Business discovery",
-      directory
+      directoryConfigured()
         ? "Licensed and open sources configured"
         : "Open sources enabled",
       "OpenStreetMap and Overture Places power geographic discovery.",
+      "/dashboard/discover",
+    ],
+    [
+      "Google Maps in Discover",
+      mapsLimit ? "Automatic checks configured" : "Automatic checks off",
+      mapsLimit
+        ? `Paid workspaces can check up to ${mapsLimit} ${mapsLimit === 1 ? "lead" : "leads"} per search for a website and public contacts. DataForSEO bills each lookup.`
+        : "Automatic checks require a licensed DataForSEO account and Google Maps Live enabled on the server. You can still open listings manually.",
       "/dashboard/discover",
     ],
     [
