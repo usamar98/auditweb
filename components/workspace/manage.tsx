@@ -1,7 +1,16 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Palette } from "lucide-react";
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  Building2,
+  Banknote,
+  Globe2,
+  MapPin,
+  Palette,
+  Tags,
+} from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -93,14 +102,17 @@ function PreferencesForm({
         });
       }}
     >
-      <Field label="Workspace type">
-        <select name="workspaceType" defaultValue={p.workspaceType ?? "agency"}>
-          <option value="agency">Agency</option>
-          <option value="solo">Solo</option>
-        </select>
-      </Field>
       <div className="wk-two">
-        <Field label="Workspace name">
+        <Field label="Workspace type" icon={BriefcaseBusiness}>
+          <select
+            name="workspaceType"
+            defaultValue={p.workspaceType ?? "agency"}
+          >
+            <option value="agency">Agency</option>
+            <option value="solo">Solo</option>
+          </select>
+        </Field>
+        <Field label="Workspace name" icon={Building2}>
           <input
             required={!onboarding}
             maxLength={120}
@@ -109,18 +121,19 @@ function PreferencesForm({
             placeholder="Your name or business name"
           />
         </Field>
-        {!onboarding && (
-          <Field label="Website or portfolio">
-            <input
-              type="url"
-              name="website"
-              defaultValue={p.website}
-              placeholder="https://example.com"
-            />
-          </Field>
-        )}
       </div>
+      {!onboarding && (
+        <Field label="Website or portfolio" icon={Globe2}>
+          <input
+            type="url"
+            name="website"
+            defaultValue={p.website}
+            placeholder="https://example.com"
+          />
+        </Field>
+      )}
       <Field
+        icon={Tags}
         label="Services offered"
         hint="Separate multiple services with commas."
       >
@@ -131,29 +144,15 @@ function PreferencesForm({
           placeholder="Web design, local SEO"
         />
       </Field>
-      <Field label="Target industries">
-        <input
-          name="industries"
-          defaultValue={p.industries?.join(", ")}
-          placeholder="Roofing, HVAC, landscaping"
-        />
-      </Field>
       <div className="wk-two">
-        <Field label="Target countries">
+        <Field label="Target industries" icon={BriefcaseBusiness}>
           <input
-            name="countries"
-            defaultValue={p.countries?.join(", ")}
-            placeholder="United States"
+            name="industries"
+            defaultValue={p.industries?.join(", ")}
+            placeholder="Roofing, HVAC, landscaping"
           />
         </Field>
-        <Field label="Target cities">
-          <input
-            name="cities"
-            defaultValue={p.cities?.join(", ")}
-            placeholder="Austin, Dallas"
-          />
-        </Field>
-        <Field label="Average project value">
+        <Field label="Average project value" icon={Banknote}>
           <input
             type="number"
             min="0"
@@ -161,6 +160,20 @@ function PreferencesForm({
             name="averageProjectValue"
             defaultValue={p.averageProjectValue}
             placeholder="5000"
+          />
+        </Field>
+        <Field label="Target countries" icon={Globe2}>
+          <input
+            name="countries"
+            defaultValue={p.countries?.join(", ")}
+            placeholder="United States"
+          />
+        </Field>
+        <Field label="Target cities" icon={MapPin}>
+          <input
+            name="cities"
+            defaultValue={p.cities?.join(", ")}
+            placeholder="Austin, Dallas"
           />
         </Field>
         {!onboarding && (
@@ -212,7 +225,7 @@ export function Onboarding({
   intent: PurchaseIntent | null;
 }) {
   return (
-    <main className="wk-auth">
+    <main className="wk-auth wk-onboarding">
       <header>
         <Link href="/">
           <Brand />
@@ -221,8 +234,8 @@ export function Onboarding({
       <section className="wk-auth-card wide">
         <h1>Who would you like to pitch?</h1>
         <p>
-          Choose your market to personalize discovery. You can leave these
-          fields blank and explore with your free audit.
+          Set your defaults for Discover. You can skip these fields and update
+          them later in Settings.
         </p>
         <PreferencesForm
           workspace={workspace}

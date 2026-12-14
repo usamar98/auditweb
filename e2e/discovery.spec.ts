@@ -55,6 +55,58 @@ test.beforeAll(async () => {
   ({ script, css } = await discoveryBundle());
 });
 
+test("workspace tools and keyboard search are available without running a lead search", async ({ page, isMobile }) => {
+  await page.route(origin + "/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/bundle.js") return route.fulfill({ contentType: "application/javascript", body: script });
+    if (path === "/bundle.css") return route.fulfill({ contentType: "text/css", body: css });
+    if (path === "/dashboard/branding") return route.fulfill({ contentType: "text/html", body: "<h1>Branding</h1>" });
+    if (path === "/dashboard/discover") return route.fulfill({
+      contentType: "text/html",
+      body: '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/bundle.css"><style>body{margin:0}</style><div id="root"></div><script src="/bundle.js"></script>',
+    });
+    if (path === "/api/workspace") return route.fulfill({ json: { data: {
+      workspace: { name: "Fixture agency", plan: "agency" },
+      preferences: {}, credits: { allowance: 2, extra: 0 },
+      prospects: [{ id: "oak", name: "Oak Dental", location: "Leeds" }],
+    } } });
+    if (path === "/api/workspace/discovery-hub") return route.fulfill({ json: { data: {
+      markets: [], wins: [], saved: [], matches: [], membership: {}, storageReady: true, savedTotal: 0,
+    } } });
+    return route.fulfill({ status: 404 });
+  });
+  await page.goto(origin + "/dashboard/discover");
+  await expect(page.getByRole("button", { name: "Find businesses" })).toBeVisible();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  if (isMobile) await button("Open navigation").click();
+  const tools = button("Pitch Studio tools");
+  await tools.click();
+  await expect(tools).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("link", { name: "Website audits", exact: true })).toBeVisible();
+  if (isMobile) {
+    await page.keyboard.press("Escape");
+    await expect(button("Open navigation")).toBeFocused();
+  }
+  await expect(page).toHaveURL(origin + "/dashboard/discover");
+  await button("Search workspace").click();
+  const dialog = page.getByRole("dialog", { name: "Search workspace" });
+  const input = dialog.getByRole("textbox");
+  await expect(input).toBeFocused();
+  await input.fill("leeds");
+  const match = dialog.getByRole("link", { name: "Oak Dental" });
+  await expect(match).toHaveAttribute("href", "/dashboard/prospects/oak");
+  await input.press("ArrowDown");
+  await expect(match).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByText("Oak Dental")).toHaveCount(0);
+  await page.keyboard.press("Control+k");
+  await expect(input).toHaveValue("");
+  await input.fill("branding");
+  await input.press("Enter");
+  await expect(page).toHaveURL(origin + "/dashboard/branding");
+});
+
 test("advertiser search by city or state finds sponsored placements, checks the linked page and saves the prospect", async ({ page, isMobile }) => {
   const stamp = "2026-12-03T12:45:00Z";
   const sourceUrl = "https://www.google.com/search?q=roofing";
@@ -716,6 +768,7 @@ test("one Discover search returns active requests, local matches and ads with in
     landing: null,
   };
   const market = { industry: "Dentists", city: "Leeds", country: "GB" };
+  let language: string | undefined;
   const queries: string[] = [];
   const writes: { path: string; body: unknown }[] = [];
   const errors: string[] = [];
@@ -769,7 +822,7 @@ test("one Discover search returns active requests, local matches and ads with in
     if (path === "/api/prospect-intelligence") return ok({});
     if (path === "/api/workspace/discover") {
       queries.push("local");
-      expect(req.postDataJSON()).toEqual({ ...market, radiusKm: 15 });
+      expect(req.postDataJSON()).toEqual({ ...market, ...(language && {language}), radiusKm: 15 });
       await gate;
       if (fail === "local")
         return route.fulfill({
@@ -781,13 +834,14 @@ test("one Discover search returns active requests, local matches and ads with in
     if (path === "/api/radar/discover") {
       queries.push("buyers");
       expect(req.method()).toBe("GET");
-      expect(Object.fromEntries(url.searchParams)).toEqual(market);
+      expect(Object.fromEntries(url.searchParams)).toEqual({...market, ...(language && {language})});
       return ok({ results: [buyer], total: 1 });
     }
     if (path === "/api/workspace/ad-opportunities/search") {
       queries.push("ads");
       expect(req.postDataJSON()).toEqual({
         niche: market.industry,
+        ...(language && {language}),
         city: market.city,
         country: market.country,
         locationKind: "city",
@@ -913,6 +967,25 @@ test("one Discover search returns active requests, local matches and ads with in
   ).toBeVisible();
   await expect(localCard).toHaveCount(0);
   fail = null;
+  const countryField = page.getByRole("combobox", {name:"Country", exact:true});
+  await countryField.selectOption("BR");
+  await expect(page.locator(".dc-finder p[aria-live]")).toContainText("Português · dentista");
+  await page.getByRole("button",{name:"More options"}).click();
+  const languageField = page.getByRole("combobox",{name:"Search language",exact:true});
+  await expect(languageField).toHaveValue("");
+  await languageField.selectOption("de");
+  await expect(page.locator(".dc-finder p[aria-live]")).toContainText("Deutsch · Zahnarzt");
+  await countryField.selectOption("GB");
+  await page.getByRole("combobox",{name:"City",exact:true}).fill("Leeds");
+  language = "de";
+  queries.length = 0;
+  await find.click();
+  await expect(localCard).toBeVisible();
+  await expect(find).toBeEnabled();
+  expect(queries.slice().sort()).toEqual(["ads","buyers","local"]);
+  language = undefined;
+  await languageField.selectOption("");
+  await page.getByRole("button",{name:"More options"}).click();
   await radar.uncheck();
   await ads.uncheck();
   queries.length = 0;

@@ -112,6 +112,30 @@ test("opportunity map, sample proposal and filtered market", async ({
     ),
   ).toBe(true);
 });
+test("sample pitch carousel opens the selected business and wraps both ways", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const preview = page.getByRole("group", { name: "Sample pitch preview" });
+  const next = preview.getByRole("button", { name: "Next sample business" });
+  const previous = preview.getByRole("button", {
+    name: "Previous sample business",
+  });
+  await expect(preview).toContainText("Lone Star Roofing");
+  await previous.click();
+  await expect(preview).toContainText("Capital City Cleaners");
+  await next.click();
+  await next.click();
+  await expect(preview).toContainText("ClearFlow Plumbing");
+  await preview.getByRole("button", { name: "Open sample report" }).click();
+  const report = page.getByRole("dialog");
+  await expect(
+    report.getByRole("heading", { name: "ClearFlow Plumbing" }),
+  ).toBeVisible();
+  await report.getByRole("button", { name: "Close sample report" }).click();
+  await expect(report).not.toBeVisible();
+});
+
 test("hero motion runs automatically in view and respects reduced motion", async ({
   page,
   isMobile,

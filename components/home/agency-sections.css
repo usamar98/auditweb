@@ -1,21 +1,12 @@
 .pa-agency {
-  --agency-paper: #fff;
-  --agency-ink: #151715;
-  --agency-muted: #545b57;
-  --agency-line: #dde2df;
-  --agency-panel: #f6f7f5;
-  --agency-accent: #08795c;
+  --agency-paper: var(--paper);
+  --agency-ink: var(--ink);
+  --agency-muted: var(--muted);
+  --agency-line: var(--line);
+  --agency-panel: var(--pale);
+  --agency-accent: var(--green);
   background: var(--agency-paper);
   color: var(--agency-ink);
-}
-
-html[data-theme="dark"] .pa-agency {
-  --agency-paper: #111713;
-  --agency-ink: #f1f3ef;
-  --agency-muted: #b5bdb6;
-  --agency-line: #3a433c;
-  --agency-panel: #1c231e;
-  --agency-accent: #8fddbc;
 }
 
 .pa-agency section {
@@ -30,7 +21,7 @@ html[data-theme="dark"] .pa-agency {
   font-size: clamp(2.25rem, 4.5vw, 4.1rem);
   line-height: 0.99;
   font-weight: 600;
-  letter-spacing: -0.072em;
+  letter-spacing: -0.056em;
   text-wrap: balance;
 }
 .pa-agency h3 {

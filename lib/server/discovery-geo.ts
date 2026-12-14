@@ -1,8 +1,10 @@
 import type { DiscoveryQuery, Opportunity } from "../discovery/types";
+import { localCity } from "../discovery/city-names";
 
 export type Coordinates = { latitude: number; longitude: number };
 export type CityCenter = Coordinates & {
   cityName?: string;
+  adminCode?: string;
   namesakes?: Coordinates[];
 };
 
@@ -27,7 +29,8 @@ export function matchesCity(
   if (typeof locality !== "string") return false;
   const expected = listingCityName(input, center);
   if (
-    fold(locality) !== fold(expected) &&
+    fold(localCity(input.country, locality)) !==
+      fold(localCity(input.country, expected)) &&
     !(center?.cityName && fold(locality) === fold(center.cityName))
   )
     return false;

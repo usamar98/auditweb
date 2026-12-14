@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Bookmark,
   Check,
+  CircleHelp,
   MapPin,
   Mail,
   Phone,
@@ -43,9 +44,37 @@ const priorities = {
 export function Attribution({ sources }: { sources: string[] }) {
   const map = sources.includes("openstreetmap");
   const places = sources.includes("overture");
-  if (!map && !places) return null;
+  const registers = [
+    [
+      "denue",
+      "Fuente: INEGI, DENUE",
+      "https://www.inegi.org.mx/app/mapa/denue/",
+    ],
+    [
+      "cnpj",
+      "Receita Federal · CNPJ via Minha Receita",
+      "https://docs.minhareceita.org/",
+    ],
+    [
+      "sirene",
+      "INSEE · Sirene via Recherche d’entreprises",
+      "https://www.data.gouv.fr/dataservices/api-recherche-dentreprises",
+    ],
+  ].filter(([source]) => sources.includes(source));
+  if (!map && !places && !registers.length) return null;
   return (
     <div className="dc-credits">
+      {registers.map(([source, label, href]) => (
+        <a
+          key={source}
+          className="dc-attribution"
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {label}
+        </a>
+      ))}
       {map && (
         <a
           className="dc-attribution"
@@ -204,7 +233,7 @@ export function OpportunityCard({
     <article className="dc-card" data-selected={selected}>
       <div className="dc-card-header">
         <div>
-          <div className="dc-presence">
+          <div className="dc-presence" data-status={status}>
             {onSelect && (
               <input
                 type="checkbox"
@@ -212,6 +241,9 @@ export function OpportunityCard({
                 checked={selected}
                 onChange={(e) => onSelect(e.target.checked)}
               />
+            )}
+            {status === "not_listed" && (
+              <CircleHelp size={14} aria-hidden="true" />
             )}
             {item.googleMaps?.addedWebsite && !usingSavedWebsite
               ? "Website from Google Maps"

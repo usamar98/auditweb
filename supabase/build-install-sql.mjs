@@ -90,6 +90,7 @@ const acquisitionMigrations = [
   "20261203100100_prospect_research.sql",
   "20261203100200_studio_proposals.sql",
   "20261203100300_agency_packages.sql",
+  "20261214101709_international_buyer_sources.sql",
 ];
 const acquisitionSql = [
   "-- SiteToPitch client acquisition upgrade for existing projects with Discover through 20261202123849.",

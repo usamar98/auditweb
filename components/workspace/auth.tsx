@@ -5,7 +5,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+} from "lucide-react";
+import { PitchMachine } from "@/components/home/pitch-machine";
 import { Brand } from "@/components/brand";
 import { readAttribution } from "@/lib/attribution";
 import { authClient } from "./client";
@@ -61,7 +69,7 @@ export function AuthPage({
     return url.href;
   }
   return (
-    <main className="wk-auth">
+    <main className="wk-auth wk-entry">
       <header>
         <Link href="/" aria-label="SiteToPitch homepage">
           <Brand />
@@ -174,19 +182,28 @@ export function AuthPage({
         >
           {mode !== "reset" && (
             <Field label="Email address">
-              <input
-                required
-                type="email"
-                autoComplete="email"
-                {...register("email")}
-                placeholder="you@agency.com"
-              />
+              <span className="wk-entry-input">
+                <Mail size={18} aria-hidden="true" />
+                <input
+                  required
+                  type="email"
+                  autoComplete="email"
+                  {...register("email")}
+                  placeholder="you@agency.com"
+                />
+              </span>
             </Field>
           )}
           {mode !== "forgot" && (
             <Field label={mode === "reset" ? "New password" : "Password"}>
-              <span className="wk-password">
+              <span className="wk-password wk-entry-input">
+                <LockKeyhole size={18} aria-hidden="true" />
                 <input
+                  placeholder={
+                    mode === "login"
+                      ? "Enter your password"
+                      : "At least 8 characters"
+                  }
                   required
                   minLength={mode === "login" ? 1 : 8}
                   {...register("password")}
@@ -208,12 +225,16 @@ export function AuthPage({
           )}
           {mode === "reset" && (
             <Field label="Confirm password">
-              <input
-                required
-                type="password"
-                {...register("confirm")}
-                autoComplete="new-password"
-              />
+              <span className="wk-entry-input">
+                <LockKeyhole size={18} aria-hidden="true" />
+                <input
+                  placeholder="Repeat your password"
+                  required
+                  type="password"
+                  {...register("confirm")}
+                  autoComplete="new-password"
+                />
+              </span>
             </Field>
           )}
           {mode === "login" && (
@@ -252,6 +273,15 @@ export function AuthPage({
           )}
         </div>
       </section>
+      <aside className="wk-entry-art" aria-hidden="true">
+        <PitchMachine />
+        <h2>
+          From first look to <em>first pitch.</em>
+        </h2>
+        <p>
+          Find a lead, show what you’d change and share a proposal in one link.
+        </p>
+      </aside>
     </main>
   );
 }

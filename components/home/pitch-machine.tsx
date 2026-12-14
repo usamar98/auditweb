@@ -1,20 +1,16 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useId, useState } from "react";
 import Image from "next/image";
 import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUp,
   ArrowUpRight,
-  CalendarDays,
-  Check,
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
+  CircleCheck,
   House,
   Leaf,
-  Search,
+  LockKeyhole,
+  MapPin,
   Snowflake,
   Sparkles,
   Wrench,
@@ -22,360 +18,191 @@ import {
 import { examples, type Sample } from "@/lib/marketing";
 import "./pitch-machine.css";
 
-type Side = "signals" | "pitches";
-interface Props {
-  side: Side;
-  onReport: (item: Sample) => void;
-}
-
-const treatments = {
+const concepts = {
   roof: {
     icon: House,
-    pitch: "A visible estimate request",
-    label: "Estimate action",
+    title: "Built for Texas skies.",
     photo: "/roofline-concept.webp",
-  },
-  pipes: {
-    icon: Wrench,
-    pitch: "A shorter service form",
-    label: "Inquiry form",
-    photo: "",
-  },
-  air: {
-    icon: Snowflake,
-    pitch: "A service-specific snippet",
-    label: "Search preview",
-    photo: "",
+    action: "Request an estimate",
+    change: "Add a mobile estimate button",
   },
   leaf: {
     icon: Leaf,
-    pitch: "A path from gallery to inquiry",
-    label: "Project gallery",
+    title: "Room to grow.",
     photo: "/design/garden.webp",
+    action: "Plan a garden",
+    change: "Connect the gallery to an inquiry",
+  },
+  pipes: {
+    icon: Wrench,
+    title: "Request a plumber",
+    photo: "",
+    action: "Request service",
+    change: "Shorten the service request form",
+  },
+  air: {
+    icon: Snowflake,
+    title: "AC repair in Austin, TX",
+    photo: "",
+    action: "Search preview",
+    change: "Write a local service description",
   },
   clean: {
     icon: Sparkles,
-    pitch: "Booking in the first screen",
-    label: "Booking flow",
+    title: "A cleaner home.",
     photo: "",
+    action: "Book a cleaning",
+    change: "Move booking to the first screen",
   },
-} as const;
+};
 
-function treatment(item: Sample) {
-  return treatments[item.icon as keyof typeof treatments] ?? treatments.clean;
+function conceptFor(item: Sample) {
+  return concepts[item.icon as keyof typeof concepts] ?? concepts.clean;
 }
 
-function MiniBrowser({ children }: { children: React.ReactNode }) {
+// These are illustrative client sites, separate from the interactive report controls.
+function ConceptSite({ item }: { item: Sample }) {
+  const { icon: Icon, photo, title, action } = conceptFor(item);
   return (
-    <span className="pm-mini-browser">
-      <span className="pm-mini-chrome">
-        <i />
-        <i />
-        <i />
-      </span>
-      {children}
-    </span>
-  );
-}
-
-/** The miniatures are illustrations. Each enclosing card opens its matching sample report. */
-function Artwork({ item, side }: { item: Sample; side: Side }) {
-  const proposed = side === "pitches";
-  const { photo } = treatment(item);
-  if (photo) {
-    const garden = item.icon === "leaf";
-    return (
-      <span
-        className={
-          "pm-art pm-photo-art pm-" + item.color + (proposed ? " pm-after" : "")
-        }
-        aria-hidden="true"
-      >
-        <MiniBrowser>
-          <span className="pm-mini-photo">
-            <Image
-              src={photo}
-              alt=""
-              fill
-              sizes="(max-width: 650px) 48vw, 155px"
-              draggable={false}
-            />
-            {proposed ? (
-              <span className="pm-photo-brand">
-                {garden ? "Oakline" : "Lone Star"}
-                <i>
-                  {garden ? "Plan a garden" : "Get an estimate"}{" "}
-                  <ArrowUpRight />
-                </i>
-              </span>
-            ) : (
-              <span className="pm-photo-proof">
-                {garden ? "Project gallery" : "Service page"}
-              </span>
-            )}
-          </span>
-        </MiniBrowser>
-        {!proposed && (
-          <span className="pm-proof-pin">
-            <Search />
-          </span>
-        )}
-      </span>
-    );
-  }
-  if (item.icon === "pipes") {
-    return (
-      <span
-        className={"pm-art pm-form-art" + (proposed ? " pm-after" : "")}
-        aria-hidden="true"
-      >
-        <MiniBrowser>
-          <span className="pm-form-body">
-            <b>Service request</b>
-            <span className="pm-fields">
-              {Array.from({ length: proposed ? 2 : 8 }, (_, i) => (
-                <i key={i} />
-              ))}
-            </span>
-            {proposed && (
-              <em>
-                Request service <ArrowRight />
-              </em>
-            )}
-          </span>
-        </MiniBrowser>
-        <span className="pm-proof-pin">
-          {proposed ? <Check /> : <ClipboardList />}
+    <div className="pm-browser" aria-hidden="true">
+      <div className="pm-chrome">
+        <span>
+          <i />
+          <i />
+          <i />
         </span>
-      </span>
-    );
-  }
-  if (item.icon === "air") {
-    return (
-      <span
-        className={"pm-art pm-search-art" + (proposed ? " pm-after" : "")}
-        aria-hidden="true"
-      >
-        <span className="pm-search-paper">
-          <span className="pm-search-box">
-            <Search />
-            <i />
-          </span>
-          <span className="pm-search-result">
-            <b>Hill Country HVAC</b>
-            <i />
-            <i className={proposed ? "" : "missing"} />
-          </span>
-        </span>
-        <span className="pm-proof-pin">
-          {proposed ? <Check /> : <Search />}
-        </span>
-      </span>
-    );
-  }
-  return (
-    <span
-      className={"pm-art pm-book-art" + (proposed ? " pm-after" : "")}
-      aria-hidden="true"
-    >
-      <MiniBrowser>
-        <span className="pm-calendar">
-          <b>
-            <CalendarDays />
-            Book a visit
-          </b>
-          <span>
-            {Array.from({ length: 14 }, (_, i) => (
-              <i key={i} className={i === 9 ? "chosen" : ""} />
-            ))}
-          </span>
-        </span>
-      </MiniBrowser>
-      <span className="pm-proof-pin">{proposed ? <Check /> : <Search />}</span>
-    </span>
-  );
-}
-
-function RailCard({
-  item,
-  side,
-  onReport,
-  initiallyVisible,
-}: {
-  item: Sample;
-  side: Side;
-  onReport: Props["onReport"];
-  initiallyVisible: boolean;
-}) {
-  const { icon: Icon, pitch } = treatment(item);
-  return (
-    <button
-      type="button"
-      className="pm-card"
-      data-pm-card=""
-      tabIndex={initiallyVisible ? 0 : -1}
-      aria-hidden={!initiallyVisible}
-      aria-label={
-        "Open " +
-        item.name +
-        " sample report: " +
-        (side === "signals" ? item.issue : pitch)
-      }
-      onClick={() => onReport(item)}
-    >
-      <span className="pm-card-top">
-        <Icon size={12} strokeWidth={1.8} />
-        <span>{item.industry}</span>
-        <ArrowUpRight className="pm-open" size={11} />
-      </span>
-      <Artwork item={item} side={side} />
-      <span className="pm-card-copy">
-        <b>{side === "signals" ? item.issue : pitch}</b>
-        <small>{item.name}</small>
-      </span>
-    </button>
-  );
-}
-
-function MobileComparison({ onReport }: { onReport: Props["onReport"] }) {
-  const [index, setIndex] = useState(0);
-  const item = examples[index];
-  const id = useId();
-  return (
-    <div className="pm-mobile">
-      <div className="pm-mobile-heading">
-        <b>Sample pitch preview</b>
-        <span className="pm-mobile-nav">
-          <button
-            type="button"
-            aria-controls={id}
-            aria-label="Previous sample business"
-            onClick={() =>
-              setIndex((index + examples.length - 1) % examples.length)
-            }
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <button
-            type="button"
-            aria-controls={id}
-            aria-label="Next sample business"
-            onClick={() => setIndex((index + 1) % examples.length)}
-          >
-            <ChevronRight size={16} />
-          </button>
+        <span>
+          <LockKeyhole /> {item.icon === "air" ? action : "Redesign preview"}
         </span>
       </div>
-      <div className="pm-mobile-case" id={id}>
-        <div>
-          <span className="pm-mobile-identity">
-            {item.name}
-            <small>{item.industry}</small>
-          </span>
-          <div className="pm-mobile-pair">
-            <div>
-              <span>Website signal</span>
-              <Artwork item={item} side="signals" />
-              <b>{item.issue}</b>
-            </div>
-            <i>
-              <ArrowRight size={13} />
-            </i>
-            <div>
-              <span>Pitch idea</span>
-              <Artwork item={item} side="pitches" />
-              <b>{treatment(item).pitch}</b>
-            </div>
-          </div>
+      <div className={"pm-site pm-" + item.icon}>
+        {photo && (
+          <Image
+            src={photo}
+            alt=""
+            fill
+            loading="eager"
+            sizes="(max-width: 640px) 84vw, 520px"
+            unoptimized
+          />
+        )}
+        <div className="pm-name">
+          <Icon /> {item.name}
         </div>
-        <button
-          type="button"
-          className="pm-mobile-report"
-          onClick={() => onReport(item)}
-        >
-          Open sample report <ArrowUpRight size={14} />
-        </button>
+        <div className="pm-copy">
+          <strong>{title}</strong>
+          {item.icon === "pipes" && (
+            <div className="pm-fields">
+              <span>Phone number</span>
+              <span>Service needed</span>
+            </div>
+          )}
+          {item.icon === "clean" && (
+            <div className="pm-days">
+              {["Mon", "Tue", "Wed", "Thu", "Fri"].map((day) => (
+                <span key={day}>{day}</span>
+              ))}
+            </div>
+          )}
+          {item.icon === "air" ? (
+            <p>
+              Book air conditioning repair and seasonal maintenance from Hill
+              Country HVAC in Austin, Texas.
+            </p>
+          ) : (
+            <span className="pm-action">
+              {action} <ArrowUpRight />
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-export function PitchMachine({ side, onReport }: Props) {
-  const frame = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const root = frame.current;
-    if (!root || typeof IntersectionObserver === "undefined") return;
-    // Only cards actually on screen appear in the keyboard and screen-reader order.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const card = entry.target as HTMLButtonElement;
-          const available = entry.intersectionRatio >= 0.78;
-          card.tabIndex = available ? 0 : -1;
-          card.setAttribute("aria-hidden", String(!available));
-        }
-      },
-      { root, threshold: [0, 0.78, 1] },
+export function PitchMachine({
+  onReport,
+}: {
+  onReport?: (item: Sample) => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const item = examples[index];
+  const id = useId();
+  const { change } = conceptFor(item);
+  function step(offset: number) {
+    setIndex(
+      (current) => (current + offset + examples.length) % examples.length,
     );
-    root
-      .querySelectorAll("[data-pm-card]")
-      .forEach((card) => observer.observe(card));
-    return () => observer.disconnect();
-  }, []);
+  }
   return (
-    <aside
-      className={"pitch-machine pm-" + side}
-      aria-label={
-        side === "signals" ? "Sample website signals" : "Sample pitch previews"
-      }
+    <div
+      className="pitch-machine"
+      role="group"
+      aria-label="Sample pitch preview"
     >
-      <div className="pm-desktop">
-        <div className="pm-caption">
-          {side === "signals" ? (
-            <>
-              Sample site signals <ArrowUp size={13} />
-            </>
-          ) : (
-            <>
-              Sample pitch ideas <ArrowDown size={13} />
-            </>
-          )}
+      <div className="pm-canvas">
+        <div className="pm-radar" aria-hidden="true">
+          <div className="pm-track" />
+          <MapPin />
         </div>
-        <div className="pm-frame" ref={frame}>
-          <div className="pm-columns">
-            {[0, 1].map((col) => {
-              const order = Array.from(
-                { length: examples.length },
-                (_, i) => examples[(2 * i + col) % examples.length],
-              );
-              return (
-                <div
-                  className="pm-track"
-                  key={col}
-                  style={
-                    { "--pm-duration": (col ? 69 : 76) + "s" } as CSSProperties
-                  }
-                >
-                  {[0, 1].map((copy) => (
-                    <div className="pm-cycle" key={copy}>
-                      {order.map((item, i) => (
-                        <RailCard
-                          key={item.name}
-                          item={item}
-                          side={side}
-                          onReport={onReport}
-                          initiallyVisible={copy === 0 && i < 2}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
+        <div id={id} aria-live="polite">
+          <div className="pm-lead">
+            <span className="pm-score">
+              <svg viewBox="0 0 50 50" aria-hidden="true">
+                <circle cx="25" cy="25" r="22" />
+                <circle
+                  cx="25"
+                  cy="25"
+                  r="22"
+                  pathLength="100"
+                  strokeDasharray={item.score + " 100"}
+                />
+              </svg>
+              {item.score}
+            </span>
+            <div>
+              <small>Sample lead · {item.city}</small>
+              <strong>{item.name}</strong>
+            </div>
+          </div>
+          <ConceptSite item={item} />
+          <div className="pm-recommendation">
+            <div>
+              <CircleCheck />
+              {item.issue}
+            </div>
+            <strong>{change}</strong>
+            {onReport && (
+              <button type="button" onClick={() => onReport(item)}>
+                Open sample report <ArrowUpRight size={15} />
+              </button>
+            )}
           </div>
         </div>
+        {onReport && (
+          <div className="pm-controls">
+            <button
+              type="button"
+              aria-label="Previous sample business"
+              aria-controls={id}
+              onClick={() => step(-1)}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <span>
+              {index + 1} / {examples.length}
+            </span>
+            <button
+              type="button"
+              aria-label="Next sample business"
+              aria-controls={id}
+              onClick={() => step(1)}
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        )}
       </div>
-      {side === "pitches" && <MobileComparison onReport={onReport} />}
-    </aside>
+    </div>
   );
 }

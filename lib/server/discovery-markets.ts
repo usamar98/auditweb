@@ -270,8 +270,11 @@ export async function watchMarket(w: Workspace, raw: unknown) {
   const baseline = input.baseline.map((row) =>
     listingRecord(storageSnapshot(w.id, row)),
   );
+  // Register hits may have displaced map entries at the page limit. Let the
+  // first scheduled lookup establish a full baseline for mixed searches.
   const matchesMarket = baseline.every(
     (item) =>
+      ["dataforseo", "overture", "openstreetmap"].includes(item.source) &&
       item.market?.industry.toLowerCase() === input.industry.toLowerCase() &&
       item.market?.city.toLowerCase() === input.city.toLowerCase() &&
       item.market?.country === input.country &&
@@ -352,7 +355,7 @@ function businessHost(url: string | null) {
 export async function similarOpportunities(w: Workspace, raw: unknown) {
   const input = searchMarket
     .partial({ industry: true, city: true })
-    .extend({ id: uuid })
+    .extend({ id: uuid, language: discoveryQuerySchema.shape.language })
     .parse(raw);
   const seed = winWithCity(
     required(
@@ -373,6 +376,7 @@ export async function similarOpportunities(w: Workspace, raw: unknown) {
     industry,
     city,
     country: input.country,
+    language: input.language,
     radiusKm: input.radiusKm,
   });
   const seedHost = businessHost(seed.url);

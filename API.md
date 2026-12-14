@@ -26,7 +26,7 @@ POST to `/api/workspace/{action}`. The verified session determines the workspace
 | prospect-update | id, optional status, tags and notes |
 | audit | prospectId or url. Returns audit id and jobId |
 | bulk-audit | ids, up to 60 prospect IDs with eligible paid access |
-| discover | industry, city, two-letter country, optional radiusKm (5, 10, 15, 25, 50 or null), optional minRating for licensed listings. Omit radiusKm for 15 km or pass null for a city search with no distance limit. Returns up to 30 matching businesses with optional Google Maps checks. |
+| discover | industry, city, two-letter country, optional language, optional radiusKm (5, 10, 15, 25, 50 or null), optional minRating for licensed listings. Omit radiusKm for 15 km or pass null for a city search with no distance limit. Returns up to 30 matching businesses with optional Google Maps checks. |
 | ad-opportunities/search | `niche`, `city` (city, state or province text), two-letter `country`, optional `locationKind`. Send `auto` for typed text, or the suggestion's `city` or `state` kind and value. Older callers can omit the kind to keep existing city resolution. |
 | ad-opportunities/save | `token` from a result's `saveToken`. Saves its evidence to a prospect when the installation permits storage. |
 | ad-evidence | prospectId, sourceUrl, evidence, confirmed. Records the dated observation and updates the current report for confirmed activity |
@@ -74,7 +74,11 @@ One **Find businesses** submission starts the local search and the selected sour
 | Active Buyer Radar | `GET /api/radar/discover?industry=Dentists&city=Leeds&country=GB` | Paid workspace, no additional discovery search |
 | Ad opportunities | `POST /api/workspace/ad-opportunities/search` using the same niche, city and country with `locationKind` set to `city` | One more search for a fresh lookup when the ad provider is configured |
 
-The Radar response contains `total` and up to 20 `results` ordered by buyer intent and deadline. It checks the authorized public and workspace request pool for active records in the buyer's city and country, then matches the niche and known aliases against buyer details and notice text. Radius and weekly market watches apply to local listings. Radar and ad records retain their own source links and save operations.
+All three endpoints and similar-client searches accept an optional `language` field. Omit it to select by country. Supported codes are `en`, `es`, `pt`, `fr`, `de`, `nl`, `it`, `pl`, `tr`, `id` and `ar`. The 16 standard niches have local terms and directory categories. Custom ad keywords are passed through. Language changes do not translate listing names, source quotations or the dashboard.
+
+The Radar response contains `total` and up to 20 `results` ordered by buyer intent and deadline. It checks the authorized public and workspace request pool for active records in the buyer's city and country, then matches the niche and known aliases against buyer details and notice text. EU and Brazilian searches also refresh [public notices](RADAR.md) on demand and include a `coverage` note. Radius and weekly market watches apply to local listings. Radar and ad records retain their own source links and save operations.
+
+An interactive business search may include `denue`, `cnpj` and `sirene` entries alongside the primary map source. Read each item's `source` for attribution. Country registers are excluded from rating-filtered queries and weekly watches.
 
 Vercel calls GET `/api/cron/audits` with the cron bearer secret to process one queued job. Successful enqueue requests also schedule work immediately after the response. The database lease controls concurrency across both entry points.
 

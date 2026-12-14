@@ -973,4 +973,12 @@ grant execute on function public.reserve_pitch_video(uuid,uuid,text,boolean),pub
 revoke all on function public.begin_pitch_upload(uuid,uuid,uuid,text,integer),public.abandon_pitch_video(uuid,uuid,uuid),public.claim_pitch_video_cleanup(integer),public.complete_pitch_video_cleanup(uuid,uuid,uuid,boolean) from public,anon,authenticated;
 grant execute on function public.begin_pitch_upload(uuid,uuid,uuid,text,integer),public.abandon_pitch_video(uuid,uuid,uuid),public.claim_pitch_video_cleanup(integer),public.complete_pitch_video_cleanup(uuid,uuid,uuid,boolean) to service_role;
 
+-- Migration 20261214101709_international_buyer_sources.sql
+-- International public notices use the same shared, service-only feed as UK
+-- procurement. The separate workspace ownership constraint remains in place.
+alter table public.radar_opportunities
+  drop constraint if exists radar_opportunities_source_check,
+  add constraint radar_opportunities_source_check
+    check (source in ('uk-ft', 'ted', 'pncp', 'manual'));
+
 commit;

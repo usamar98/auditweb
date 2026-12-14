@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 300" fill="none">
+  <defs>
+    <radialGradient id="light">
+      <stop stop-color="#98ffd2" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#98ffd2" stop-opacity="0"/>
+    </radialGradient>
+    <g id="dot">
+      <circle r="11" fill="#65e7b4" opacity=".24"/>
+      <circle r="4.5" fill="#b5ffde" stroke="#357967" stroke-width="1.5"/>
+    </g>
+  </defs>
+  <circle cx="314" cy="170" r="178" fill="url(#light)"/>
+  <g stroke="#a5fbd7" stroke-opacity=".35">
+    <circle cx="314" cy="170" r="27"/>
+    <circle cx="314" cy="170" r="56"/>
+    <circle cx="314" cy="170" r="92"/>
+    <circle cx="314" cy="170" r="138"/>
+    <circle cx="314" cy="170" r="194" opacity=".6"/>
+  </g>
+  <path d="M6 204c100-27 92-94 160-86s73 98 148 52 70-53 120-37 94-14 126-34" stroke="#ccffb3" stroke-dasharray="4 5" stroke-width="1.6"/>
+  <use href="#dot" x="130" y="122"/>
+  <use href="#dot" x="225" y="161"/>
+  <use href="#dot" x="457" y="138"/>
+  <use href="#dot" x="373" y="64"/>
+  <use href="#dot" x="420" y="260"/>
+  <circle cx="314" cy="170" r="14" fill="#bdfb99" opacity=".4"/>
+  <ellipse cx="314" cy="170" rx="5" ry="2.5" fill="#f9ffe1"/>
+  <path fill="#ceff91" d="M314 165c0 0-18-18-18-31a18 18 0 0 1 36 0c0 13-18 31-18 31Z"/>
+  <circle cx="314" cy="134" r="7" fill="#12684f"/>
+</svg>

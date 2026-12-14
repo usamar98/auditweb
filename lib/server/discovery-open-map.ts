@@ -4,125 +4,40 @@ import { HttpError } from "./http";
 import { listingOpportunity } from "./discovery-evidence";
 import { collectBusinesses, distanceKm, listingCityName, type CityCenter } from "./discovery-geo";
 import { cityLocalName } from "./discovery-city-options";
+import { localCity } from "../discovery/city-names";
 import { DISCOVERY_RESULT_LIMIT } from "../discovery/limits";
+import { localTerms, nicheKey, type NicheKey } from "../discovery/language";
 
-type Category = {
-  aliases: string[];
-  directory: string;
-  tags: [string, string][];
+const mapTags: Record<NicheKey, [string, string][]> = {
+  clothing_store: [["shop", "clothes"]],
+  roofing_contractor: [["craft", "roofer"]],
+  hvac_contractor: [["craft", "hvac"], ["craft", "heating_engineer"]],
+  plumber: [["craft", "plumber"]],
+  landscaper: [["craft", "gardener"], ["craft", "landscaper"]],
+  construction_company: [["craft", "builder"], ["office", "construction_company"]],
+  house_cleaning_service: [["craft", "cleaning"], ["office", "cleaning"]],
+  electrician: [["craft", "electrician"]],
+  dentist: [["amenity", "dentist"], ["healthcare", "dentist"]],
+  hair_salon: [["shop", "hairdresser"], ["shop", "beauty"]],
+  restaurant: [["amenity", "restaurant"]],
+  cafe: [["amenity", "cafe"]],
+  auto_repair_shop: [["shop", "car_repair"]],
+  lawyer: [["office", "lawyer"]],
+  gym: [["leisure", "fitness_centre"]],
+  bakery: [["shop", "bakery"]],
 };
-const categories: Category[] = [
-  {aliases:["clothing stores","clothing store","clothes shops"],directory:"clothing_store",tags:[["shop","clothes"]]},
-  {
-    aliases: ["roofers", "roofing", "roofer"],
-    directory: "roofing_contractor",
-    tags: [["craft", "roofer"]],
-  },
-  {
-    aliases: ["hvac", "heating and air conditioning", "hvac contractors"],
-    directory: "hvac_contractor",
-    tags: [
-      ["craft", "hvac"],
-      ["craft", "heating_engineer"],
-    ],
-  },
-  {
-    aliases: ["plumbing", "plumber", "plumbers"],
-    directory: "plumber",
-    tags: [["craft", "plumber"]],
-  },
-  {
-    aliases: ["landscaping", "landscapers", "landscaper", "gardening"],
-    directory: "landscaper",
-    tags: [
-      ["craft", "gardener"],
-      ["craft", "landscaper"],
-    ],
-  },
-  {
-    aliases: ["construction", "builders", "general contractors"],
-    directory: "construction_company",
-    tags: [
-      ["craft", "builder"],
-      ["office", "construction_company"],
-    ],
-  },
-  {
-    aliases: ["cleaning", "cleaners", "house cleaning"],
-    directory: "house_cleaning_service",
-    tags: [
-      ["craft", "cleaning"],
-      ["office", "cleaning"],
-    ],
-  },
-  {
-    aliases: ["electricians", "electrician", "electrical"],
-    directory: "electrician",
-    tags: [["craft", "electrician"]],
-  },
-  {
-    aliases: ["dentists", "dentistry", "dentist", "dental"],
-    directory: "dentist",
-    tags: [
-      ["amenity", "dentist"],
-      ["healthcare", "dentist"],
-    ],
-  },
-  {
-    aliases: [
-      "salons",
-      "salon",
-      "beauty salons",
-      "hair salons",
-      "hairdressers",
-    ],
-    directory: "hair_salon",
-    tags: [
-      ["shop", "hairdresser"],
-      ["shop", "beauty"],
-    ],
-  },
-  {
-    aliases: ["restaurants", "restaurant"],
-    directory: "restaurant",
-    tags: [["amenity", "restaurant"]],
-  },
-  {
-    aliases: ["cafes", "cafe", "coffee shops"],
-    directory: "cafe",
-    tags: [["amenity", "cafe"]],
-  },
-  {
-    aliases: ["mechanics", "auto repair", "car repair"],
-    directory: "auto_repair_shop",
-    tags: [["shop", "car_repair"]],
-  },
-  {
-    aliases: ["lawyers", "law firms", "attorneys"],
-    directory: "lawyer",
-    tags: [["office", "lawyer"]],
-  },
-  {
-    aliases: ["gyms", "gym", "fitness"],
-    directory: "gym",
-    tags: [["leisure", "fitness_centre"]],
-  },
-  {
-    aliases: ["bakeries", "bakery"],
-    directory: "bakery",
-    tags: [["shop", "bakery"]],
-  },
-];
 
 const fold = (value: string) =>
   value.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 export function lookupCategory(value: string) {
   const niche = fold(value);
-  const known = categories.find(
-    (c) =>
-      c.aliases.includes(niche) || c.directory === niche.replace(/\s+/g, "_"),
-  );
-  if (known) return known;
+  const known = nicheKey(value);
+  if (known)
+    return {
+      directory: known,
+      tags: mapTags[known],
+      aliases: localTerms(known, "en"),
+    };
   const slug = niche.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   if (!slug)
     throw new HttpError(
@@ -160,7 +75,7 @@ export async function resolveCity(
   const city =
     input.country === "US" && Object.hasOwn(aliases, requested)
       ? aliases[requested]
-      : requested;
+      : fold(localCity(input.country, requested));
   const { default: cities } = await import("all-the-cities");
   const candidates = cities.filter(
     (c) =>
@@ -204,7 +119,7 @@ export async function resolveCity(
   ]
     .filter(Boolean)
     .join(", ");
-  const center = { longitude, latitude, label, cityName };
+  const center = { longitude, latitude, label, cityName, adminCode: best.adminCode };
   if (input.radiusKm !== null) return center;
   const namesakes = candidates
     .filter((c) => c !== best)

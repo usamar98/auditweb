@@ -16,7 +16,8 @@ import {
   type AdSearchResponse,
 } from "@/lib/agency/ad-search-types";
 import { api, safeHttp } from "./client";
-import { countryCode, niches } from "./market-fields";
+import { countryCode, LanguageField, LanguagePreview, niches } from "./market-fields";
+import type { SearchLanguage } from "@/lib/discovery/language";
 import { AdLocationField } from "./ad-location-field";
 import { useWorkspace } from "./shell";
 import { Empty, Field, Loading, Panel, useResource, useTask } from "./ui";
@@ -258,6 +259,7 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
   }>(searchUrl);
   const preferences = data.preferences;
   const [niche, setNiche] = useState(preferences?.industries?.[0] ?? "");
+  const [language, setLanguage] = useState<SearchLanguage>();
   const [location, setLocation] = useState(preferences?.cities?.[0] ?? "");
   const [locationKind, setLocationKind] = useState<"city" | "state">();
   const [country, setCountry] = useState(() =>
@@ -321,6 +323,7 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
                 setResult(
                   await api<AdSearchResponse>(searchUrl, {
                     niche: niche.trim(),
+                    language,
                     city: location.trim(),
                     locationKind: locationKind ?? "auto",
                     country: country.trim().toUpperCase(),
@@ -376,7 +379,9 @@ export function AdvertiserSearch({ onManual }: { onManual: () => void }) {
                   }}
                 />
               </Field>
+              <LanguageField country={country} language={language} onChange={setLanguage} />
             </fieldset>
+            <LanguagePreview country={country} industry={niche} language={language} />
             <div className="ad-search-actions">
               <button type="submit" disabled={task.busy} className="wk-primary">
                 {task.busy ? (

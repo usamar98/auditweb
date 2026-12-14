@@ -23,7 +23,13 @@ export default async function Integrations() {
       directoryConfigured()
         ? "Licensed and open sources configured"
         : "Open sources enabled",
-      "OpenStreetMap and Overture Places power geographic discovery.",
+      "OpenStreetMap and Overture Places are supplemented by French and Brazilian business registers. Discover also checks EU and Brazilian tenders on paid searches.",
+      "/dashboard/discover",
+    ],
+    [
+      "Mexico · INEGI DENUE",
+      process.env.INEGI_DENUE_TOKEN?.trim() ? "Configured" : "Optional token required",
+      "Adds Mexican business listings with public contact details where available.",
       "/dashboard/discover",
     ],
     [

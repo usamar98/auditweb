@@ -76,29 +76,22 @@ function Hero({ onReport }: { onReport: (item: Sample) => void }) {
       aria-labelledby="launch-title"
       data-motion={running ? "running" : "paused"}
     >
-      <div className="launch-hero-grid">
-        <div className="launch-wing launch-wing-left">
-          <PitchMachine side="signals" onReport={onReport} />
-        </div>
+      <div className="launch-hero-grid launch-frame">
         <div className="launch-lead">
-          <div className="launch-hero-tag">
-            <span /> For web design and marketing agencies
-          </div>
-          <h1 id="launch-title">
-            <span>Find clients.</span> <span>Show them what’s possible.</span>{" "}
-            <span>Win more projects.</span>
-          </h1>
           <div className="launch-service">
             Pitch{" "}
             <span key={label}>
-              <Icon size={23} strokeWidth={1.8} />
+              <Icon size={17} strokeWidth={1.9} />
               {label}
             </span>
           </div>
+          <h1 id="launch-title">
+            <span>Find clients.</span> <span>Show them</span>{" "}
+            <span>what’s possible.</span> <em>Win more projects.</em>
+          </h1>
           <p>
-            Discover public requests for digital services, uncover website
-            improvements, and turn the evidence into a redesign and a proposal
-            from one workspace.
+            Find businesses that need your services. Turn a website audit into a
+            redesign preview and a proposal your client can open in one link.
           </p>
           <div className="launch-actions">
             <Link className="launch-button launch-primary" href="/register">
@@ -109,12 +102,11 @@ function Hero({ onReport }: { onReport: (item: Sample) => void }) {
             </a>
           </div>
           <div className="launch-trial">
-            <Check size={14} /> First limited audit free <i /> No credit card
+            <Check size={15} /> First limited audit free <Check size={15} /> No
+            credit card
           </div>
         </div>
-        <div className="launch-wing launch-wing-right">
-          <PitchMachine side="pitches" onReport={onReport} />
-        </div>
+        <PitchMachine onReport={onReport} />
       </div>
     </section>
   );

@@ -57,6 +57,9 @@ const workspace = {
 
 test("Radar matches a buyer's city, country and niche, including industry aliases in tenders without a structured industry", () => {
   const matches = buyerMatches(market);
+  const brazil = buyerMatches({industry:"Dentists",city:"São Paulo",country:"BR"});
+  assert.ok(brazil({...request, buyer:"Clínica odontológica Horizonte", country:"Brasil", location:"Sao Paulo, SP"}));
+  assert.ok(!brazil({...request, buyer:"Clínica odontológica Horizonte", country:"Brasil", location:"Rio de Janeiro, RJ"}));
   assert.equal(matches(request), true);
   const other = {
     ...request,

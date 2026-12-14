@@ -52,56 +52,53 @@ export function MarketCombobox<
 
   return (
     <div className="dc-combobox">
-      <Field label={label}>
-        <div className="dc-input">
-          <Icon size={16} aria-hidden="true" />
-          <input
-            type="search"
-            ref={inputRef}
-            required
-            maxLength={maxLength}
-            autoComplete="off"
-            placeholder={placeholder}
-            value={value}
-            role="combobox"
-            aria-autocomplete="list"
-            aria-controls={expanded ? listId : undefined}
-            aria-expanded={expanded}
-            aria-activedescendant={
-              expanded && options[active] ? listId + "-" + active : undefined
+      <Field label={label} icon={Icon}>
+        <input
+          type="search"
+          ref={inputRef}
+          required
+          maxLength={maxLength}
+          autoComplete="off"
+          placeholder={placeholder}
+          value={value}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls={expanded ? listId : undefined}
+          aria-expanded={expanded}
+          aria-activedescendant={
+            expanded && options[active] ? listId + "-" + active : undefined
+          }
+          onFocus={() => toggle(true)}
+          onClick={() => toggle(true)}
+          onBlur={() => toggle(false)}
+          onChange={(event) => {
+            onChange(event.target.value);
+            toggle(true);
+          }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === "Escape" && open) {
+              event.preventDefault();
+              toggle(false);
             }
-            onFocus={() => toggle(true)}
-            onClick={() => toggle(true)}
-            onBlur={() => toggle(false)}
-            onChange={(event) => {
-              onChange(event.target.value);
-              toggle(true);
-            }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing) return;
-              if (event.key === "Escape" && open) {
-                event.preventDefault();
-                toggle(false);
-              }
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                event.preventDefault();
-                if (!open) toggle(true);
-                if (options.length)
-                  setActive(
-                    event.key === "ArrowDown"
-                      ? Math.min(active + 1, options.length - 1)
-                      : active < 0
-                        ? options.length - 1
-                        : Math.max(0, active - 1),
-                  );
-              }
-              if (event.key === "Enter" && expanded && options[active]) {
-                event.preventDefault();
-                choose(options[active]);
-              }
-            }}
-          />
-        </div>
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              if (!open) toggle(true);
+              if (options.length)
+                setActive(
+                  event.key === "ArrowDown"
+                    ? Math.min(active + 1, options.length - 1)
+                    : active < 0
+                      ? options.length - 1
+                      : Math.max(0, active - 1),
+                );
+            }
+            if (event.key === "Enter" && expanded && options[active]) {
+              event.preventDefault();
+              choose(options[active]);
+            }
+          }}
+        />
       </Field>
       {expanded && (
         <ul id={listId} ref={list} role="listbox" aria-label={listLabel}>

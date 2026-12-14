@@ -2453,4 +2453,12 @@ revoke all on function public.save_discovery_lead(uuid,jsonb,jsonb),public.start
 grant execute on function public.save_discovery_lead(uuid,jsonb,jsonb),public.start_quick_pitch(uuid,uuid,uuid,text,jsonb,integer),
   public.save_new_site_proposal(uuid,uuid,jsonb,jsonb),public.finish_quick_pitch(uuid,uuid,jsonb,jsonb,jsonb,text) to service_role;
 
+-- Migration 20261214101709_international_buyer_sources.sql
+-- International public notices use the same shared, service-only feed as UK
+-- procurement. The separate workspace ownership constraint remains in place.
+alter table public.radar_opportunities
+  drop constraint if exists radar_opportunities_source_check,
+  add constraint radar_opportunities_source_check
+    check (source in ('uk-ft', 'ted', 'pncp', 'manual'));
+
 commit;

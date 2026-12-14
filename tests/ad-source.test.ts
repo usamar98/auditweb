@@ -189,6 +189,13 @@ test("each engine targets city coordinates or a named state, including abbreviat
       );
     };
     const result = await searchAdEngine(platform, input, city, fake);
+    await searchAdEngine(platform, { niche: "dentists", country: "BR", city: "São Paulo" },
+      await resolveAdLocation("São Paulo", "BR"), async (_url, init) => {
+        const [task] = JSON.parse(String(init?.body));
+        assert.equal(task.language_code, "pt");
+        assert.equal(task.keyword, "dentista São Paulo");
+        return Response.json(page([ad], new Date().toISOString(), searchSources[platform]));
+      });
     assert.equal(result.ads[0]?.platform, platform);
     assert.equal(result.ads[0]?.adUrlKind, "destination");
     await searchAdEngine(

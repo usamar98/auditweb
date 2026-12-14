@@ -17,7 +17,8 @@
 .radar-card,
 .radar-fold {
   border: 1px solid var(--wk-line, #d5e2da);
-  border-radius: 12px;
+  border-radius: var(--wk-radius, 15px);
+  box-shadow: var(--wk-shadow);
   background: var(--wk-surface, #fff);
   padding: 1rem;
   min-width: 0;
@@ -28,7 +29,10 @@
   display: block;
 }
 .radar-stats strong {
-  font-size: 1.6rem;
+  font-size: 1.8rem;
+  letter-spacing: -0.045em;
+  font-weight: 620;
+  margin-bottom: 0.35rem;
   line-height: 1.2;
 }
 .radar-stats span,
@@ -99,6 +103,8 @@
   overflow-wrap: anywhere;
 }
 .radar-scroll {
+  border-radius: 12px;
+  border: 1px solid var(--wk-line);
   overflow-x: auto;
 }
 .radar-table {
@@ -106,6 +112,14 @@
   min-width: 650px;
   text-align: left;
   border-collapse: collapse;
+}
+.radar-table th {
+  font-weight: 550;
+  background: var(--wk-soft);
+  color: var(--wk-muted);
+}
+.radar-table tbody tr:hover {
+  background: var(--wk-bg);
 }
 .radar-table td,
 .radar-table th {
@@ -120,5 +134,7 @@
   justify-content: space-between;
 }
 .radar-controls [aria-pressed="true"] {
-  outline: 2px solid currentColor;
+  border-color: var(--wk-green);
+  color: var(--wk-green);
+  background: var(--wk-pale);
 }

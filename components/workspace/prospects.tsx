@@ -425,13 +425,16 @@ export function Prospects({
           <button
             className="wk-icon"
             aria-label={board ? "Show table" : "Show kanban board"}
+            title={board ? "Show table" : "Show kanban board"}
             onClick={() => setBoard(!board)}
           >
             {board ? <List size={17} /> : <PanelsTopLeft size={17} />}
+            <span>{board ? "Table view" : "Board view"}</span>
           </button>
           <button
             className="wk-icon"
             aria-label="Export prospects to CSV"
+            title="Export prospects to CSV"
             disabled={task.busy}
             onClick={() =>
               task.run(() =>
@@ -443,6 +446,7 @@ export function Prospects({
             }
           >
             <Download size={17} />
+            <span>Export CSV</span>
           </button>
         </div>
         <details className="wk-evidence-filter">

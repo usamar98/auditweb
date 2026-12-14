@@ -1,31 +1,84 @@
 "use client";
 import { useEffect, useState, type Ref } from "react";
-import { BriefcaseBusiness, MapPin } from "lucide-react";
+import { BriefcaseBusiness, Globe2, Languages, MapPin } from "lucide-react";
 import { discoveryCountries } from "@/lib/discovery/countries";
 import { MarketCombobox } from "./market-combobox";
 import { api } from "./client";
 import { Field } from "./ui";
 
-export const niches = [
-  "Roofing",
-  "Plumbing",
-  "HVAC",
-  "Landscaping",
-  "Cleaning",
-  "Electricians",
-  "Dentists",
-  "Hair salons",
-  "Restaurants",
-  "Cafes",
-  "Construction",
-  "Auto repair",
-  "Law firms",
-  "Gyms",
-  "Bakeries",
-  "Clothing stores",
-];
+import {
+  languageCodes,
+  languageLabels,
+  marketLanguage,
+  nicheNames,
+  searchPhrase,
+  type SearchLanguage,
+} from "@/lib/discovery/language";
+
+export const niches = nicheNames;
+
+export function LanguageField({
+  country,
+  language,
+  onChange,
+}: {
+  country: string;
+  language?: SearchLanguage;
+  onChange: (value?: SearchLanguage) => void;
+}) {
+  return (
+    <Field label="Search language" icon={Languages}>
+      <select
+        value={language ?? ""}
+        onChange={(e) =>
+          onChange(languageCodes.find((code) => code === e.target.value))
+        }
+      >
+        <option value="">
+          Automatic · {languageLabels[marketLanguage(country)]}
+        </option>
+        {languageCodes.map((code) => (
+          <option value={code} key={code} lang={code}>
+            {languageLabels[code]}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+export function LanguagePreview({
+  country,
+  language,
+  industry,
+}: {
+  country: string;
+  language?: SearchLanguage;
+  industry: string;
+}) {
+  const code = marketLanguage(country, language);
+  const term = searchPhrase(industry, country, language);
+  if (!language && code === "en" && term === industry.trim()) return null;
+  return (
+    <p className="wk-note" aria-live="polite">
+      Search language · <strong lang={code}>{languageLabels[code]}</strong>
+      {term && (
+        <>
+          {" "}
+          · <bdi lang={code}>{term}</bdi>
+        </>
+      )}
+    </p>
+  );
+}
 
 const names = new Intl.DisplayNames(["en"], { type: "region" });
+const nativeNames = new Map(
+  languageCodes.map(
+    (code) =>
+      [code, new Intl.DisplayNames([code], { type: "region" })] as const,
+  ),
+);
 const countries = discoveryCountries
   .map((code) => ({ code, name: names.of(code) ?? code }))
   .sort((a, b) => a.name.localeCompare(b.name, "en"));
@@ -37,7 +90,13 @@ export function countryCode(value?: string) {
   if (/^[A-Z]{2}$/.test(text)) return text;
   if (text === "USA") return "US";
   if (text === "UAE") return "AE";
-  return countries.find(({ name }) => name.toUpperCase() === text)?.code ?? "";
+  return (
+    countries.find(
+      ({ name, code }) =>
+        name.toUpperCase() === text ||
+        nativeNames.get(marketLanguage(code))?.of(code)?.toUpperCase() === text,
+    )?.code ?? ""
+  );
 }
 
 export function CountryField({
@@ -48,7 +107,7 @@ export function CountryField({
   onChange: (country: string) => void;
 }) {
   return (
-    <Field label="Country">
+    <Field label="Country" icon={Globe2}>
       <select
         required
         value={discoveryCountries.includes(value) ? value : ""}
@@ -79,18 +138,25 @@ export function nicheChoices(items: string[]) {
 
 export function NicheField({
   value,
+  country = "US",
+  language,
   preferences,
   onChange,
 }: {
   value: string;
+  country?: string;
+  language?: SearchLanguage;
   preferences: string[];
   onChange: (industry: string) => void;
 }) {
   const choices = nicheChoices([...preferences, ...niches]);
   const query = value.trim().toLowerCase();
+  const local = (item: string) => searchPhrase(item, country, language);
   const options = choices.some((item) => item.toLowerCase() === query)
     ? choices
-    : choices.filter((item) => item.toLowerCase().includes(query));
+    : choices.filter((item) =>
+        [item, local(item)].some((term) => term.toLowerCase().includes(query)),
+      );
   return (
     <MarketCombobox
       label="Business niche"
@@ -99,7 +165,13 @@ export function NicheField({
       maxLength={80}
       placeholder="e.g. Roofing"
       value={value}
-      options={options.map((name) => ({ value: name }))}
+      options={options.map((name) => ({
+        value: name,
+        hint:
+          local(name).toLowerCase() !== name.toLowerCase()
+            ? local(name)
+            : undefined,
+      }))}
       onChange={onChange}
     />
   );
@@ -155,6 +227,9 @@ export function CityField({
       name.toLowerCase().startsWith(city.trim().toLowerCase()),
     ),
   ]);
+  // One identical suggestion covers the submit button on small screens.
+  if (suggestions.size === 1 && suggestions.has(city.trim()))
+    suggestions.clear();
   return (
     <MarketCombobox
       label="City"

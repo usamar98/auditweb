@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Menu, X, SunMoon } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, X, SunMoon } from "lucide-react";
 import { Brand } from "./brand";
 import { toolsList } from "@/lib/marketing";
 export function Header() {
@@ -91,8 +91,8 @@ export function Header() {
           <Link href="/login" className="login-link">
             Log in
           </Link>
-          <Link href="/register" className="pa-btn pa-btn-dark nav-cta">
-            Get started
+          <Link href="/register" className="pa-btn pa-btn-primary nav-cta">
+            Get started <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
         </div>
       </div>

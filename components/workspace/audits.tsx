@@ -127,10 +127,13 @@ export function NewAudit({ initialProspect = "", initialName = "" }: { initialPr
               </Field>
             )}
             {!prospect && (
-              <Field label="Website URL">
+              <Field label="Website URL" icon={Globe} hint="Paste a public homepage or a specific service page.">
                 <input
                   required
                   name="url"
+                  inputMode="url"
+                  autoComplete="url"
+                  spellCheck={false}
                   placeholder="example.com"
                   autoCapitalize="none"
                 />

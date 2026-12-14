@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { languageCodes } from "./language";
 import { DEFAULT_DISCOVERY_RADIUS_KM, DISCOVERY_RADII_KM } from "./limits";
 
 // Explicit null searches the selected city. Older clients omit the radius.
@@ -14,6 +15,7 @@ export const discoveryQuerySchema = z.object({
     .regex(/^[A-Z]{2}$/, "Enter a two-letter country code.")
     .default("US"),
   minRating: z.number().min(0).max(5).optional(),
+  language: z.enum(languageCodes).optional(),
   radiusKm: radius.default(DEFAULT_DISCOVERY_RADIUS_KM),
 });
 export type DiscoveryQuery = z.infer<typeof discoveryQuerySchema>;
@@ -31,7 +33,7 @@ export const opportunitySchema = z.object({
   socialUrl: webLink.nullable(),
   industry: z.string().min(1).max(300),
   location: z.string().min(1).max(600),
-  source: z.enum(["openstreetmap", "dataforseo", "overture"]),
+  source: z.enum(["openstreetmap", "dataforseo", "overture", "denue", "cnpj", "sirene"]),
   market: discoveryQuerySchema
     .pick({ industry: true, city: true, country: true })
     .extend({ radiusKm: radius.optional() })

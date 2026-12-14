@@ -2,6 +2,8 @@
 import {
   createContext,
   useContext,
+  useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -13,6 +15,8 @@ import {
   BarChart3,
   BriefcaseBusiness,
   ChevronDown,
+  ChevronRight,
+  CornerDownLeft,
   CreditCard,
   FileChartColumnIncreasing,
   FileText,
@@ -44,7 +48,7 @@ import { Brand } from "@/components/brand";
 import { authClient } from "./client";
 import { accessLabel } from "./offer-selection";
 import { useResource, useTask, Loading } from "./ui";
-import type { Workspace, State } from "./types";
+import type { Workspace, State, Prospect } from "./types";
 
 const listenTheme = (notify: () => void) => {
   window.addEventListener("storage", notify);
@@ -89,6 +93,160 @@ const groups = [
   ],
 ] as const;
 
+const destinations = groups.flat().map(([name, slug, icon]) => ({
+  name,
+  icon,
+  href: slug ? "/dashboard/" + slug : "/dashboard",
+}));
+
+function WorkspaceSearch({ prospects }: { prospects: Prospect[] }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [query, setQuery] = useState("");
+  const [visible, setVisible] = useState(false);
+  function show() {
+    setVisible(true);
+    dialog.current?.showModal();
+  }
+  const term = query.trim().toLowerCase();
+  const pages = destinations.filter((p) => p.name.toLowerCase().includes(term));
+  const matches = visible
+    ? prospects
+        .filter((p) =>
+          [p.name, p.url, p.industry, p.location].some((v) =>
+            v?.toLowerCase().includes(term),
+          ),
+        )
+        .slice(0, 6)
+    : [];
+
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k")
+        return;
+      if (
+        document.querySelector("dialog[open]") ||
+        dialog.current?.closest("[inert]")
+      )
+        return;
+      event.preventDefault();
+      show();
+    }
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, []);
+
+  return (
+    <>
+      <button
+        className="wk-quick"
+        aria-label="Search workspace"
+        aria-haspopup="dialog"
+        onClick={show}
+      >
+        <Search size={17} />
+        <span>Search workspace</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <dialog
+        ref={dialog}
+        className="wk-lookup"
+        aria-label="Search workspace"
+        onClose={() => {
+          setVisible(false);
+          setQuery("");
+        }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          const results = Array.from(
+            e.currentTarget.querySelectorAll<HTMLElement>(
+              "input, .wk-lookup-list a",
+            ),
+          );
+          const index = results.indexOf(e.target as HTMLElement);
+          if (index < 0) return;
+          if (e.key === "Enter" && index === 0) {
+            e.preventDefault();
+            results[1]?.click();
+            return;
+          }
+          if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+          e.preventDefault();
+          const next =
+            (index + (e.key === "ArrowDown" ? 1 : -1) + results.length) %
+            results.length;
+          results[next].focus();
+        }}
+      >
+        <div>
+          <header>
+            <Search size={20} />
+            <input
+              autoFocus
+              type="text"
+              placeholder="Find a page or prospect…"
+              aria-label="Find a page or prospect"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <button
+              className="wk-icon"
+              aria-label="Close search"
+              onClick={() => dialog.current?.close()}
+            >
+              <X size={18} />
+            </button>
+          </header>
+          {visible && (
+            <div
+              className="wk-lookup-list"
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("a"))
+                  dialog.current?.close();
+              }}
+            >
+              {!!matches.length && <h2>Prospects on this page</h2>}
+              {matches.map((p) => (
+                <Link key={p.id} href={"/dashboard/prospects/" + p.id}>
+                  <BriefcaseBusiness size={17} />
+                  {p.name}
+                  <CornerDownLeft size={14} />
+                </Link>
+              ))}
+              {!!pages.length && <h2>Workspace pages</h2>}
+              {pages.map(({ href, name, icon: Icon }) => (
+                <Link key={href} href={href}>
+                  <Icon size={17} />
+                  {name}
+                  <CornerDownLeft size={14} />
+                </Link>
+              ))}
+              {!matches.length && !pages.length && (
+                <p>
+                  No matches on this page. Try another name or open the
+                  pipeline.
+                </p>
+              )}
+            </div>
+          )}
+          <footer>
+            <span>↑ ↓ Navigate · Enter to open · Esc to close</span>
+            <Link
+              className="wk-text-link"
+              href="/dashboard/prospects"
+              onClick={() => dialog.current?.close()}
+            >
+              All prospects <ArrowUpRight size={14} />
+            </Link>
+          </footer>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 export function WorkspaceShell({
   workspace,
   children,
@@ -101,6 +259,43 @@ export function WorkspaceShell({
   const [open, setOpen] = useState(false),
     dark = useSyncExternalStore(listenTheme, readTheme, () => false);
   const [account, setAccount] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const toggle = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+  const profile = useRef<HTMLButtonElement>(null);
+  const dropdown = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open && !account) return;
+    const opener = toggle.current;
+    if (open)
+      sidebar.current?.querySelector<HTMLButtonElement>(".wk-mobile")?.focus();
+    function close(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (account) profile.current?.focus();
+      setAccount(false);
+      setOpen(false);
+    }
+    function outside(event: PointerEvent) {
+      const target = event.target as Node;
+      if (
+        !profile.current?.contains(target) &&
+        !dropdown.current?.contains(target)
+      )
+        setAccount(false);
+    }
+    function resize() {
+      if (window.innerWidth > 760) setOpen(false);
+    }
+    window.addEventListener("keydown", close);
+    window.addEventListener("pointerdown", outside);
+    window.addEventListener("resize", resize);
+    return () => {
+      window.removeEventListener("keydown", close);
+      window.removeEventListener("pointerdown", outside);
+      window.removeEventListener("resize", resize);
+      if (open) opener?.focus();
+    };
+  }, [open, account]);
   const [pages, setPages] = useState<Record<string, number>>({});
   const page = pages[path] || 1;
   const view = useResource<State>("/api/workspace?page=" + page);
@@ -125,12 +320,17 @@ export function WorkspaceShell({
     <div className={"wk-shell" + (dark ? " wk-dark" : "")}>
       {open && (
         <button
-          aria-label="Close navigation"
+          tabIndex={-1}
+          aria-hidden="true"
           className="wk-backdrop"
           onClick={() => setOpen(false)}
         />
       )}
-      <aside className={"wk-sidebar" + (open ? " open" : "")}>
+      <aside
+        ref={sidebar}
+        id="wk-nav"
+        className={"wk-sidebar" + (open ? " open" : "")}
+      >
         <div className="wk-sidebar-brand">
           <Link href="/" aria-label="SiteToPitch homepage">
             <Brand />
@@ -162,21 +362,44 @@ export function WorkspaceShell({
           </div>
         </Link>
         <nav aria-label="Workspace">
+          <div className="wk-nav-label">Workspace</div>
           {groups.map((group) => {
             const [name, slug, Icon] = group[0];
             const current = group.some(([, key]) => active(key));
+            const showTools = expanded[name] ?? current;
             return (
               <div key={name} className="wk-nav-group" data-active={current}>
                 <Link
                   href={slug ? "/dashboard/" + slug : "/dashboard"}
                   aria-current={active(slug) ? "page" : undefined}
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    setOpen(false);
+                    setExpanded({});
+                  }}
                 >
-                  <Icon size={17} aria-hidden="true" />
+                  <Icon size={18} aria-hidden="true" />
                   {name}
                 </Link>
-                {current && group.length > 1 && (
-                  <div className="wk-nav-sub">
+                {group.length > 1 && (
+                  <button
+                    type="button"
+                    className="wk-nav-toggle"
+                    aria-label={name + " tools"}
+                    aria-expanded={showTools}
+                    aria-controls={"tools-" + slug}
+                    onClick={() =>
+                      setExpanded((prev) => ({ ...prev, [name]: !showTools }))
+                    }
+                  >
+                    <ChevronDown size={15} />
+                  </button>
+                )}
+                {group.length > 1 && (
+                  <div
+                    className="wk-nav-sub"
+                    hidden={!showTools}
+                    id={"tools-" + slug}
+                  >
                     {group.slice(1).map(([label, key, Child]) => (
                       <Link
                         key={key}
@@ -202,27 +425,34 @@ export function WorkspaceShell({
           <ArrowUpRight size={14} />
         </Link>
       </aside>
-      <main className="wk-main">
+      <main className="wk-main" inert={open}>
         <header className="wk-top">
           <button
             className="wk-mobile wk-icon"
+            ref={toggle}
+            aria-expanded={open}
+            aria-controls="wk-nav"
             aria-label="Open navigation"
             onClick={() => setOpen(true)}
           >
             <Menu size={20} />
           </button>
-          <span>
-            Workspace <b>/</b>{" "}
-            {groups.flat().find(([, slug]) => active(slug))?.[0]}
+          <Link
+            className="wk-mobile wk-mobile-brand"
+            href="/"
+            aria-label="SiteToPitch home"
+          >
+            <Brand />
+          </Link>
+          <span className="wk-crumb">
+            <Link href="/dashboard">Workspace</Link>
+            <ChevronRight size={14} />
+            <strong>
+              {groups.flat().find(([, slug]) => active(slug))?.[0]}
+            </strong>
           </span>
           <div>
-            <Link
-              href="/dashboard/prospects"
-              className="wk-icon"
-              aria-label="Search prospects"
-            >
-              <Search size={17} />
-            </Link>
+            <WorkspaceSearch prospects={view.data?.prospects ?? []} />
             <button
               className="wk-icon"
               aria-label={dark ? "Use light theme" : "Use dark theme"}
@@ -237,6 +467,7 @@ export function WorkspaceShell({
               {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
             <button
+              ref={profile}
               aria-label="Account menu"
               aria-expanded={account}
               className="wk-profile"
@@ -247,7 +478,7 @@ export function WorkspaceShell({
             </button>
           </div>
           {account && (
-            <div className="wk-account">
+            <div ref={dropdown} className="wk-account">
               <strong>{workspace.email}</strong>
               <Link
                 href="/dashboard/settings"

@@ -125,11 +125,14 @@ export function listingOpportunity(input: Listing): Opportunity | null {
     )
       add("social", url.href);
   }
-  const observation = website
-    ? `The listing for ${name} links to ${website.hostname}.`
-    : social
-      ? `The listing for ${name} points to ${social.hostname}. A separate website may exist.`
-      : `The source record for ${name} has an empty website field. Website ownership is unknown.`;
+  const observation =
+    input.source === "cnpj" || input.source === "sirene"
+      ? "This register does not report website ownership. Check the business website separately."
+      : website
+        ? `The listing for ${name} links to ${website.hostname}.`
+        : social
+          ? `The listing for ${name} points to ${social.hostname}. A separate website may exist.`
+          : `The source record for ${name} has an empty website field. Website ownership is unknown.`;
   const evidence: Opportunity["evidence"] = [
     {
       label: website

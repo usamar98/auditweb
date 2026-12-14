@@ -18,6 +18,7 @@ import {
   searchOpenMap,
 } from "./discovery-open-map";
 import { searchOverture } from "./discovery-overture";
+import { combineRegister, searchRegister } from "./discovery-registers";
 import { listingRecord, visibleContacts } from "./discovery-contacts";
 import { issueOpportunity } from "./discovery-market-proof";
 import { checkGoogleMaps } from "./discovery-google-maps";
@@ -295,17 +296,27 @@ export async function discover(
   });
   // Rating filters require licensed records. Other sparse searches can use
   // an independent source, preserving a single verifiable directory baseline.
-  const {
-    provider,
-    rows: fetched,
-    alsoChecked,
-  } = !licensed
-    ? await searchPublic()
+  const baseline = !licensed
+    ? searchPublic()
     : input.minRating
-      ? await searchLicensed()
-      : await fullestSource(searchLicensed, searchPublic);
+      ? searchLicensed()
+      : fullestSource(searchLicensed, searchPublic);
+  // Weekly watches compare a single provider's baseline. Country registers
+  // supplement interactive searches without altering that comparison.
+  const [base, register] = await Promise.all([
+    baseline.then(
+      (batch) => ({ batch }),
+      (error: unknown) => ({ error }),
+    ),
+    options.scheduled ? undefined : searchRegister(input, city, checkedAt),
+  ]);
+  const fallback = register?.rows[0]?.source;
+  if ("error" in base && !fallback) throw base.error;
+  const batch = "batch" in base ? base.batch : undefined;
+  const provider = batch?.provider ?? fallback!;
+  const alsoChecked = batch?.alsoChecked;
   if (!licensed) await monthlyBudget();
-  const unique = collectBusinesses(fetched, DISCOVERY_RESULT_LIMIT);
+  const unique = combineRegister(batch?.rows ?? [], register?.rows ?? []);
   const { rows: leads, stats: maps } = await checkGoogleMaps(
     unique,
     input,
@@ -345,11 +356,14 @@ export async function discover(
     (input.radiusKm === null
       ? `Up to ${DISCOVERY_RESULT_LIMIT} city matches without a distance limit. `
       : `Up to ${DISCOVERY_RESULT_LIMIT} matches within ${input.radiusKm} km of the city centre. `) +
-    (provider === "overture"
-      ? "Public listings are sampled across the area."
-      : provider === "openstreetmap"
-        ? "Coverage follows mapped businesses."
-        : "Coverage follows the licensed business directory.");
+    (!batch
+      ? "Map directories were unavailable."
+      : provider === "overture"
+        ? "Public listings are sampled across the area."
+        : provider === "openstreetmap"
+          ? "Coverage follows mapped businesses."
+          : "Coverage follows the licensed business directory.") +
+    (register ? " " + register.coverage : "");
   return {
     provider,
     checkedAt,

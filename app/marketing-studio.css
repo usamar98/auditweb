@@ -21,24 +21,33 @@
   display: flex;
   flex-direction: column;
   padding: clamp(22px, 3vw, 44px);
-  border-radius: 13px;
+  border-radius: 21px;
+  box-shadow: 0 6px 18px #11302a08;
   border: 1px solid var(--line);
   background: var(--pale);
   color: var(--ink);
 }
 .offer-card[data-active="true"] {
-  background: #203f30;
-  border-color: #203f30;
+  background: linear-gradient(137deg, #123f37, #0f2928 75%);
+  border-color: #184439;
+  box-shadow: 0 12px 32px -12px #10342e40;
   color: #fffdf5;
 }
 .offer-top {
   margin-bottom: 22px;
 }
 .offer-top span {
-  font: 550 11px var(--mono);
+  font: 550 12px var(--sans);
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
 }
 .offer-card[data-active="true"] .offer-top {
-  color: #d1ecc7;
+  color: #cefaac;
+}
+.offer-card[data-active="true"] .offer-top span {
+  background: #cdffae11;
+  border-color: #cefaac42;
 }
 .offer-card h3 {
   font-size: 22px;
@@ -91,8 +100,12 @@
 }
 .offer-card .pa-btn {
   width: 100%;
-  background: #e1efd2;
+  min-height: 48px;
+  background: #cdffa1;
   color: #1d3c2b;
+}
+.offer-card a.pa-btn:hover {
+  background: #ddffbe;
 }
 .offer-card .pa-btn:disabled {
   cursor: default;

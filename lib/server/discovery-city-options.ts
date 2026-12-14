@@ -1,6 +1,9 @@
+import { cityAlternatives, localCity } from "../discovery/city-names";
+
 type City = (typeof import("all-the-cities"))["default"][number];
 type CityOption = {
   name: string;
+  alternatives: string[];
   region: string;
   label: string;
   qualifiedLabel: string | null;
@@ -27,7 +30,7 @@ export function cityLocalName(
       .replaceAll(".", "") === city.adminCode
   )
     return city.name.slice(0, comma).trim();
-  return city.name;
+  return localCity(city.country, city.name);
 }
 
 function citiesByCountry() {
@@ -81,6 +84,7 @@ async function sortedCities(country: string) {
         (!needsRegion || !!city.adminCode);
       return {
         name,
+        alternatives: cityAlternatives(country,localName).map(fold),
         region: fold(city.adminCode || ""),
         label: region ? localName + ", " + region : localName,
         qualifiedLabel: selectable ? qualifiedLabel : null,
@@ -130,11 +134,11 @@ export async function discoveryCityOptions(
     const label = disambiguate ? option.qualifiedLabel : option.label;
     if (
       !label ||
-      !option.name.startsWith(name) ||
+      !option.alternatives.some((term) => term.startsWith(name)) ||
       (region && !option.region.startsWith(region))
     )
       continue;
-    if (option.name === name) {
+    if (option.alternatives.includes(name)) {
       exact.add(label);
       if (exact.size === maxSuggestions) break;
     } else if (partial.size < maxSuggestions) {

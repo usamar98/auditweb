@@ -1,4 +1,9 @@
 import { createHash } from "node:crypto";
+import {
+  marketLanguage,
+  searchPhrase,
+  type SearchLanguage,
+} from "../discovery/language";
 import { z } from "zod";
 import { validatePublicUrl } from "../intelligence/network";
 import { HttpError } from "../server/http";
@@ -10,6 +15,7 @@ import type { SearchAdPlatform, SponsoredAd } from "./ad-search-types";
 
 export type AdSearchInput = {
   niche: string;
+  language?: SearchLanguage;
   city: string;
   country: string;
   locationKind?: AdLocation["kind"] | "auto";
@@ -249,10 +255,13 @@ export async function searchAdEngine(
   const searchName =
     location.kind === "state" ? location.stateName : location.cityName;
   const task = {
-    keyword: input.niche.trim() + " " + searchName,
+    keyword:
+      searchPhrase(input.niche, input.country, input.language) +
+      " " +
+      searchName,
     ...engineLocation(platform, location),
     ...(platform === "google" ? { se_domain: "google.com" } : {}),
-    language_code: "en",
+    language_code: marketLanguage(input.country, input.language),
     device: "desktop",
     depth: 10,
   };

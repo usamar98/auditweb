@@ -23,6 +23,8 @@ import { parseCsvTable } from "@/components/workspace/csv";
 import { budget } from "@/lib/radar/budget";
 import {
   categories,
+  radarSourceLabels,
+  sources,
   filtersSchema,
   types,
   type Filters,
@@ -63,8 +65,10 @@ type Catalog = {
 function displayDate(s: string | null) {
   return s ? dateLabel(s) : "Unknown";
 }
-const humanSource = (s: string) =>
-  s === "uk-ft" ? "UK Find a Tender" : "Workspace import";
+const humanSource = (s: string) => {
+  const source = sources.find((key) => key === s);
+  return source ? radarSourceLabels[source] : s;
+};
 const visibleState = (o: Row) =>
   o.active
     ? "Active request"
@@ -282,7 +286,7 @@ function FilterForm({
             [
               ["service", "Requested service", categories],
               ["classification", "Evidence type", types],
-              ["source", "Source", ["uk-ft", "manual"]],
+              ["source", "Source", sources],
               ["website", "Business website available", ["yes", "no"]],
             ] as const
           ).map(([k, label, opts]) => (
@@ -655,6 +659,10 @@ export function BuyerRadar() {
                       displayDate(data.state.last_success))}
             </span>
           </div>
+          <p className="wk-note">
+            Searches in Discover also check EU tenders and Brazilian PNCP notices
+            for the selected market. Matching requests appear in this feed.
+          </p>
           <SavedSearches
             searches={data.searches}
             filters={filters}

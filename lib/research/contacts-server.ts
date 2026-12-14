@@ -10,7 +10,7 @@ import { checked, service } from "../server/session";
 import type { ResearchContact } from "./intelligence";
 
 const officeMailbox =
-  /^(?:info|hello|office|contact|sales|bookings?|appointments?|enquiries|inquiries|support|service|admin|team|orders|reception|marketing|business|customerservice|estimates|quotes)@/i;
+  /^(?:info|hello|office|contact|sales|bookings?|appointments?|enquiries|inquiries|support|service|admin|team|orders|reception|marketing|business|customerservice|estimates|quotes|contacto|ventas|reservas|contato|vendas|atendimento|comercial|accueil|devis|kontakt|vertrieb|anfragen|boekingen|verkoop|contatti|vendite|biuro|iletisim|kontak)@/i;
 export function publicMailbox(raw: string) {
   const value = raw.trim().toLowerCase();
   return officeMailbox.test(value) && z.email().safeParse(value).success
@@ -104,7 +104,7 @@ export function extractBusinessContacts(
           url.search = "";
           if (
             url.origin === base.origin &&
-            /(?:^|\/)(?:contact(?:-us)?|contactus|kontakt)(?:\/|\.|$)/i.test(
+            /(?:^|\/)(?:contact(?:-us)?|contactus|contacto|contactenos|contato|fale-conosco|nous-contacter|contactez-nous|kontakt|contatti|iletisim|kontak|hubungi-kami)(?:\/|\.|$)/i.test(
               url.pathname,
             )
           )

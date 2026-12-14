@@ -184,12 +184,21 @@ export function PublicAuditTool({ kind }: { kind: string }) {
           Public website URL
           <input
             placeholder="https://your-prospect.com"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-invalid={!!errors.url}
+            aria-describedby={errors.url ? "website-error" : undefined}
             type="text"
             autoComplete="url"
             {...register("url")}
           />
         </label>
-        {errors.url && <p role="alert">{errors.url.message}</p>}
+        {errors.url && (
+          <p role="alert" id="website-error">
+            {errors.url.message}
+          </p>
+        )}
         <button
           disabled={
             isSubmitting ||
@@ -305,13 +314,21 @@ export function ContactForm() {
     <form onSubmit={send} className="tool-card contact-form">
       <label>
         Your email
-        <input type="email" name="email" required maxLength={254} />
+        <input
+          type="email"
+          autoComplete="email"
+          placeholder="you@agency.com"
+          name="email"
+          required
+          maxLength={254}
+        />
       </label>
       <label>
         Message
         <textarea
           required
           name="message"
+          placeholder="Tell us what you need help with…"
           rows={5}
           minLength={10}
           maxLength={3000}

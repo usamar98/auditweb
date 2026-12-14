@@ -353,6 +353,7 @@ test("the Radar migration preserves isolation, deduplicates converted prospects,
       .sort();
     for (const file of files)
       await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
+    await db.exec(readFileSync("supabase/migrations/20261214101709_international_buyer_sources.sql", "utf8"));
     const u = randomUUID(),
       other = randomUUID();
     await db.query(
@@ -375,6 +376,13 @@ test("the Radar migration preserves isolation, deduplicates converted prospects,
       "insert into public.radar_opportunities(workspace_id,source,external_id,source_url,title,buyer,classification,status,source_status,evidence) values($1,'manual','case','https://unit.example/tender','Website redesign','Example Buyer','Explicit buying request','unknown','unverified','Owner-provided evidence') returning id",
       [a],
     );
+    for (const source of ["ted","pncp"]) {
+      const insert = "insert into public.radar_opportunities(workspace_id,source,external_id,source_url,title,classification,status,source_status,evidence) values ($1,$2,'public-case','https://example.org/tender','Website design','Public RFP or tender','open','available','Public notice') returning id";
+      await assert.rejects(db.query(insert,[a,source]), /check constraint/);
+      assert.ok(await first(insert,[null,source]));
+      await assert.rejects(db.query(insert,[null,source]), /unique constraint/);
+      await assert.rejects(db.query(insert,[null,"unknown"]), /check constraint/);
+    }
     await assert.rejects(
       db.query("select public.radar_save_item($1,$2,true,true)", [a, oid]),
       /Agency plan required/,

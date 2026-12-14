@@ -135,6 +135,7 @@ The research, comparisons, designer, proposal acceptance and bulk package queue 
 | Variable | Requirement / visibility | Source, target and format |
 | --- | --- | --- |
 | `DISCOVERY_OVERPASS_URL` | Optional open-data discovery endpoint · server | Search uses Overture Places. Leave blank to use the default public Overpass interpreter for the OpenStreetMap fallback. For a dedicated service, supply its complete HTTPS interpreter URL. City coordinates are bundled. |
+| `INEGI_DENUE_TOKEN` | Optional Mexico business directory · server | Register for a token through [INEGI DENUE](https://www.inegi.org.mx/servicios/api_denue.html). Leave blank to skip DENUE. Keep this credential server-side. Map discovery remains available. |
 | `DATAFORSEO_LOGIN` | Business listings, Maps and Ad Opportunities · **secret** | DataForSEO dashboard → API Access login, typically an account email. Set server-side with the API password. |
 | `DATAFORSEO_PASSWORD` | Business listings, Maps and Ad Opportunities · **secret** | API password from the same API Access screen. The server uses HTTP Basic authentication. |
 | `DATAFORSEO_LICENSE_CONFIRMED` | Licensed directory and saved records · server | Default `false`. Set `true` when the agreement covers the intended storage and use of provider data. Enables licensed directory discovery and saving sponsored search results to prospects. |

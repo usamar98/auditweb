@@ -65,7 +65,7 @@ export function useDiscoverySearch() {
           update({ [key]: { error: errorText(err) } });
         }
       }
-      const { industry, city, country } = search;
+      const { industry, city, country, language } = search;
       await Promise.all([
         load(
           "local",
@@ -79,7 +79,12 @@ export function useDiscoverySearch() {
             "buyers",
             api<BuyerResults>(
               "/api/radar/discover?" +
-                new URLSearchParams({ industry, city, country }),
+                new URLSearchParams({
+                  industry,
+                  city,
+                  country,
+                  ...(language && { language }),
+                }),
             ),
           ),
         sources.ads &&
@@ -87,6 +92,7 @@ export function useDiscoverySearch() {
             "ads",
             api<AdSearchResponse>("/api/workspace/ad-opportunities/search", {
               niche: industry,
+              language,
               city,
               country,
               locationKind: "city",

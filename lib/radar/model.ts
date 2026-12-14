@@ -44,7 +44,13 @@ export const types = [
   "Insufficient evidence",
 ] as const;
 export type Classification = (typeof types)[number];
-export const sources = ["uk-ft", "manual"] as const;
+export const sources = ["uk-ft", "ted", "pncp", "manual"] as const;
+export const radarSourceLabels: Record<(typeof sources)[number], string> = {
+  "uk-ft": "UK Find a Tender",
+  ted: "EU Tenders Electronic Daily",
+  pncp: "Brazil PNCP",
+  manual: "Workspace import",
+};
 export interface Opportunity {
   id: string;
   workspace_id: string | null;

@@ -1,24 +1,14 @@
 .hm-directory,
 .hm-walkthrough {
-  --hm-ink: #151715;
-  --hm-muted: #58615c;
-  --hm-line: #dde2df;
-  --hm-paper: #fff;
-  --hm-soft: #f3f6f4;
-  --hm-tint: #e9f5ee;
-  --hm-accent: #087555;
+  --hm-ink: var(--ink);
+  --hm-muted: var(--muted);
+  --hm-line: var(--line);
+  --hm-paper: var(--paper);
+  --hm-soft: var(--pale);
+  --hm-tint: var(--sage);
+  --hm-accent: var(--green);
   color: var(--hm-ink);
   scroll-margin-top: 5rem;
-}
-
-html[data-theme="dark"] :is(.hm-directory, .hm-walkthrough) {
-  --hm-ink: #edf2ed;
-  --hm-muted: #b5beb8;
-  --hm-line: #39443d;
-  --hm-paper: #171e19;
-  --hm-soft: #202921;
-  --hm-tint: #203e30;
-  --hm-accent: #93dfbb;
 }
 
 .hm-directory {
@@ -47,10 +37,10 @@ html[data-theme="dark"] :is(.hm-directory, .hm-walkthrough) {
 .hm-market-heading h2,
 .hm-walk-copy h2 {
   margin: 0;
-  font-size: clamp(42px, 5.4vw, 78px);
+  font-size: clamp(38px, 4.4vw, 66px);
   font-weight: 650;
   line-height: 0.99;
-  letter-spacing: -0.073em;
+  letter-spacing: -0.057em;
   text-wrap: balance;
 }
 

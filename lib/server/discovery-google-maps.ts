@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { marketLanguage } from "../discovery/language";
 import {
   directoryAuthorization,
   googleMapsLookupLimit,
@@ -223,7 +224,7 @@ function queryFor(row: Opportunity, query: DiscoveryQuery, center: CityCenter) {
       point.longitude.toFixed(6),
       "17z",
     ].join(","),
-    language_code: "en",
+    language_code: marketLanguage(query.country, query.language),
     depth: 10,
     max_crawl_pages: 1,
   };
@@ -244,6 +245,8 @@ export async function checkGoogleMaps(
     Number(!!item.contacts?.some((c) => c.kind === "phone"));
   const queue = rows
     .map((item, i) => ({ item, i }))
+    // A registry address without a pin cannot pass the branch-distance test.
+    .filter(({ item }) => item.source === "dataforseo" || listingPoint(item))
     .sort((a, b) => quality(a.item) - quality(b.item))
     .slice(0, cap);
   const output = [...rows];

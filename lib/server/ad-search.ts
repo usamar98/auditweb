@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { marketLanguage } from "../discovery/language";
 import { discoveryQuerySchema, type Opportunity } from "../discovery/types";
 import {
   checkAdLanding,
@@ -19,7 +20,7 @@ import { hashToken, HttpError } from "./http";
 import { checked, limit, service, type Workspace } from "./session";
 
 const querySchema = discoveryQuerySchema
-  .pick({ city: true, country: true })
+  .pick({ city: true, country: true, language: true })
   .extend({
     niche: discoveryQuerySchema.shape.industry,
     city: z.string().trim().min(1, "Enter a city or state.").max(120),
@@ -165,6 +166,7 @@ export async function discoverAdvertisers(
         ? [location.latitude, location.longitude]
         : ["state", location.locationName]),
       input.country,
+      marketLanguage(input.country, input.language),
       process.env.DATAFORSEO_LICENSE_CONFIRMED === "true",
     ]),
   );

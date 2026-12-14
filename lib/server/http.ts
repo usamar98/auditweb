@@ -65,7 +65,7 @@ export function sameOrigin(request: Request) {
   )
     throw new HttpError(403, "Cross-site request rejected.");
 }
-export async function readText(request: Request, limit: number) {
+export async function readText(request: Request | Response, limit: number) {
   if (Number(request.headers.get("content-length")) > limit)
     throw new HttpError(413, "Request exceeds the size limit.");
   const reader = request.body?.getReader();

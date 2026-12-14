@@ -293,6 +293,11 @@ test("lookups require licensed opt-in, prioritize missing details and bound paid
   assert.equal(tasks[0].location_coordinate, "40.720300,-74.000300,17z");
   assert.equal(tasks[0].max_crawl_pages, 1);
   assert.equal(tasks[0].depth, 10);
+  assert.equal(tasks[0].language_code, "en");
+  await checkGoogleMaps(rows, { ...input, language: "es" }, point, true, request);
+  const [translated] = JSON.parse(String(calls[1].init?.body));
+  assert.equal(translated.language_code, "es");
+  assert.equal(translated.keyword, tasks[0].keyword);
 });
 
 test("provider errors preserve the leads and a billing error stops pending requests", async (t) => {

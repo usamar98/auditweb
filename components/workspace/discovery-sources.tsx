@@ -11,6 +11,7 @@ import {
 import { adPlatformLabels } from "@/lib/agency/ad-search-types";
 import type { SourceLead, SourceView } from "@/lib/discovery/combined";
 import { budget } from "@/lib/radar/budget";
+import { radarSourceLabels } from "@/lib/radar/model";
 import type { BuyerResult } from "@/lib/server/discovery-buyers";
 import { AdSourceNotices, AdvertiserCard } from "./advertiser-search";
 import { api, dateLabel, safeHttp } from "./client";
@@ -91,12 +92,14 @@ export function SourceSummary({
           run.buyers?.data &&
           (counts.buyers === 0 ? (
             <p>
-              No active buyer requests matched this niche and city. Radar covers
-              UK tenders and verified workspace requests.
+              No active buyer requests matched this niche and city.{" "}
+              {run.buyers.data.coverage ??
+                "Radar covers UK tenders and verified workspace requests."}
             </p>
           ) : (
             <p>
               Radar matches the buyer’s published city.{" "}
+              {run.buyers.data.coverage}{" "}
               {run.buyers.data.total > run.buyers.data.results.length &&
                 "Showing the 20 highest-ranked requests."}
             </p>
@@ -143,8 +146,10 @@ function BuyerEvidence({
     <div className="dc-buyer-detail">
       <p>{item.evidence}</p>
       <p className="wk-note">
-        {item.source === "uk-ft" ? "UK Find a Tender" : "Workspace request"} ·{" "}
-        {item.location}, {item.country} · Checked{" "}
+        {item.source === "manual"
+          ? "Workspace request"
+          : radarSourceLabels[item.source]}{" "}
+        · {item.location}, {item.country} · Checked{" "}
         {dateLabel(item.verifiedAt ?? undefined)} · Budget {budget(item)}
       </p>
       <div className="dc-links">

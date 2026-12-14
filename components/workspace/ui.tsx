@@ -2,7 +2,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Inbox, LoaderCircle, TriangleAlert } from "lucide-react";
+import {
+  ArrowRight,
+  Inbox,
+  LoaderCircle,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import { api, errorText } from "./client";
 
 export function useResource<T>(url: string, refreshMs = 0) {
@@ -178,15 +184,24 @@ export function Field({
   label,
   children,
   hint,
+  icon: Icon,
 }: {
   label: string;
   children: ReactNode;
   hint?: string;
+  icon?: LucideIcon;
 }) {
   return (
     <label className="wk-field">
       <span>{label}</span>
-      {children}
+      {Icon ? (
+        <span className="wk-field-control">
+          <Icon size={17} aria-hidden="true" />
+          {children}
+        </span>
+      ) : (
+        children
+      )}
       {hint && <small>{hint}</small>}
     </label>
   );

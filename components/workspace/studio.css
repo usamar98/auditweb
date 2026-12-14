@@ -11,7 +11,7 @@
 .dws-feature {
   position: relative;
   min-height: 13rem;
-  border-radius: 0.55rem;
+  border-radius: var(--wk-radius);
   overflow: hidden;
   display: flex;
   align-items: flex-end;
@@ -59,13 +59,13 @@
   gap: 1rem;
 }
 .dws-saved > a {
-  border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border: 1px solid var(--wk-line);
+  border-radius: 12px;
   overflow: hidden;
   display: block;
 }
 .dws-saved > a:hover {
-  border-color: var(--green);
+  border-color: var(--wk-green);
 }
 .dws-thumb {
   background: color-mix(in srgb, var(--saved-accent) 11%, #fbf8ee);
@@ -110,7 +110,7 @@
   font-size: 0.85rem;
 }
 .dws-saved-meta small {
-  color: var(--muted);
+  color: var(--wk-muted);
   font-size: 0.72rem;
 }
 .dws-preview-controls {
@@ -124,20 +124,20 @@
   font-weight: 600;
 }
 .dws-preview-controls > div {
-  border: 1px solid var(--line);
+  border: 1px solid var(--wk-line);
   padding: 0.15rem;
-  border-radius: 0.4rem;
-  background: var(--pale);
+  border-radius: 12px;
+  background: var(--wk-soft);
 }
 .dws-preview-controls button {
   font-size: 0.75rem;
   padding: 0.36rem 0.62rem;
-  color: var(--muted);
+  color: var(--wk-muted);
 }
 .dws-preview-controls button[aria-pressed="true"] {
-  border-radius: 0.23rem;
-  background: var(--paper);
-  color: var(--ink);
+  border-radius: 9px;
+  background: var(--wk-surface);
+  color: var(--wk-text);
   box-shadow: 0 1px 3px #0002;
 }
 .dws-previews .wk-panel {
@@ -207,5 +207,13 @@
     flex-direction: column;
   }
 }
-.dws-phone-preview{max-width:390px;margin-inline:auto;border:1px solid #c9d7ce;border-radius:14px;overflow:hidden}
-.dws-phone-preview .wk-concept-cards{grid-template-columns:1fr}
+.dws-phone-preview {
+  max-width: 390px;
+  margin-inline: auto;
+  border: 1px solid #c9d7ce;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.dws-phone-preview .wk-concept-cards {
+  grid-template-columns: 1fr;
+}

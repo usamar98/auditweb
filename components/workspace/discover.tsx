@@ -57,11 +57,11 @@ import {
 } from "./ui";
 
 const sections = [
-  { title: "Find opportunities", icon: Compass },
-  { title: "Shortlist", icon: Bookmark },
-  { title: "Market watches", icon: Bell },
-  { title: "Inbound requests", icon: Inbox },
-  { title: "Import", icon: Upload },
+  { title: "Find opportunities", compact: "Find", icon: Compass },
+  { title: "Shortlist", compact: "Shortlist", icon: Bookmark },
+  { title: "Market watches", compact: "Watches", icon: Bell },
+  { title: "Inbound requests", compact: "Inbound", icon: Inbox },
+  { title: "Import", compact: "Import", icon: Upload },
 ] as const;
 type Section = (typeof sections)[number]["title"];
 
@@ -254,6 +254,7 @@ export function Discover({
           : city.trim(),
       country,
       radiusKm,
+      language: draft.language,
     };
     const service = discoveryPresets.find((item) => item.name === preset);
     setName("");
@@ -492,15 +493,17 @@ export function Discover({
         description="Search local businesses, active buyer requests and advertisers by niche and city."
       />
       <nav className="wk-tabs dc-nav" aria-label="Discovery views">
-        {sections.map(({ title, icon: Icon }) => (
+        {sections.map(({ title, compact, icon: Icon }) => (
           <button
             key={title}
             type="button"
+            aria-label={title}
             aria-pressed={section === title}
             onClick={() => setSection(title)}
           >
-            <Icon size={15} aria-hidden="true" />
-            {title}
+            <Icon size={16} aria-hidden="true" />
+            <span className="dc-tab-name">{title}</span>
+            <span className="dc-tab-short">{compact}</span>
             {title === "Shortlist" && !!stored?.savedTotal && (
               <span className="dc-count" aria-hidden="true">
                 {stored.savedTotal}

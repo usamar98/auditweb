@@ -2,6 +2,10 @@
 
 ## Agency workflow
 
+Discover automatically selects a search language based on country. **More options → Search language** overrides it for the current search. The translated niche appears beneath the form. The standard categories work in English, Spanish, Portuguese, French, German, Dutch, Italian, Polish, Turkish, Indonesian and Arabic. The directory filters use the corresponding activity codes. Ads use the local phrase and Maps checks preserve the published business name and address. Custom keywords stay as typed.
+
+For supported categories the interactive search also checks national business registers. [France](https://recherche-entreprises.api.gouv.fr/docs/) supports radius and city searches. Choose **No radius** for [Brazilian CNPJ](https://docs.minhareceita.org/como-usar/) via Minha Receita because records identify municipalities without map pins. The French and Brazilian registers do not establish whether a company has a website. [Mexico’s DENUE](https://www.inegi.org.mx/servicios/api_denue.html) requires the optional server token. Its proximity sample is limited to the central 5 km, while city searches use the locality filter. Directory coverage and website verification vary by market. These additions share the local result limit and search allowance.
+
 Enter a niche, city and country once and select **Find businesses**. Paid workspaces include **Active Buyer Radar** by default. **Ad opportunities** is also selected when the ad provider is configured. Clear either checkbox before searching to skip that source. Local discovery uses one monthly search and a fresh advertiser lookup uses one additional search. Radar uses no extra search.
 
 **All results** groups related ads and buyer requests under a local business when only one listing uses that website domain. Expand a result to see its original evidence and save it. The source buttons show the full results for each source without starting another search. Radar uses the buyer's published city and covers UK tenders and verified workspace requests. Ads reflect city targeting. Only local listings use the radius, website filters and weekly market watches.
