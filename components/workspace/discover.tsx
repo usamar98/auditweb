@@ -11,7 +11,15 @@ import {
   type SourceView,
 } from "@/lib/discovery/combined";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
+import { LeadLink, useLeadRouter } from "./lead-navigation";
+import {
+  LeadResearch,
+  ContactPreference,
+  useLeadResearch,
+} from "./lead-research";
+import { LeadWorkspace } from "./lead-panel";
 import {
   contactChannel,
   directContact,
@@ -23,6 +31,9 @@ import {
   Bookmark,
   ChevronDown,
   Compass,
+  Users,
+  Telescope,
+  Megaphone,
   Inbox,
   Search,
   SlidersHorizontal,
@@ -56,14 +67,22 @@ import {
   useTask,
 } from "./ui";
 
+const Prospects = dynamic(
+  () => import("./prospects").then((m) => m.Prospects),
+  { loading: () => <Loading /> },
+);
+const Monitoring = dynamic(() => import("./manage").then((m) => m.Monitoring), {
+  loading: () => <Loading />,
+});
+
 const sections = [
-  { title: "Find opportunities", compact: "Find", icon: Compass },
-  { title: "Shortlist", compact: "Shortlist", icon: Bookmark },
-  { title: "Market watches", compact: "Watches", icon: Bell },
-  { title: "Inbound requests", compact: "Inbound", icon: Inbox },
-  { title: "Import", compact: "Import", icon: Upload },
+  { key: "discover", title: "Discover", compact: "Find", icon: Compass },
+  { key: "saved", title: "Saved", compact: "Saved", icon: Bookmark },
+  { key: "pipeline", title: "Pipeline", compact: "Pipeline", icon: Users },
+  { key: "alerts", title: "Alerts", compact: "Alerts", icon: Bell },
+  { key: "inbound", title: "Inbound requests", compact: "Inbox", icon: Inbox },
 ] as const;
-type Section = (typeof sections)[number]["title"];
+type Section = (typeof sections)[number]["key"] | "import";
 
 const filters = {
   all: "All businesses",
@@ -118,7 +137,9 @@ function MarketWatches({
               <div>
                 <h3>
                   {market.industry} · {market.city}, {market.country} ·{" "}
-                  {market.radiusKm} km
+                  {market.radiusKm === null
+                    ? "No radius"
+                    : market.radiusKm + " km"}
                 </h3>
                 <p>
                   {market.lastCheckedAt
@@ -158,7 +179,21 @@ function MarketWatches({
   );
 }
 
-export function Discover({
+export function Discover(props: {
+  mapsLimit?: number;
+  adsConfigured?: boolean;
+}) {
+  const prospect = useSearchParams().get("prospect");
+  return (
+    <LeadResearch>
+      <LeadWorkspace initialProspect={prospect || undefined}>
+        <LeadViews {...props} />
+      </LeadWorkspace>
+    </LeadResearch>
+  );
+}
+
+function LeadViews({
   mapsLimit = 0,
   adsConfigured = false,
 }: {
@@ -173,13 +208,32 @@ export function Discover({
     ads: paid && adsConfigured && enabled.ads,
   };
   const [view, setView] = useState<SourceView>("all");
-  const router = useRouter();
+  const router = useLeadRouter();
+  const research = useLeadResearch();
   const [channel, setChannel] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [done, setDone] = useState(0);
   const [order, setOrder] = useState("priority");
   const bulk = useTask();
-  const [section, setSection] = useState<Section>("Find opportunities");
+  const path = usePathname();
+  const searchParams = useSearchParams();
+  const defaultView =
+    path === "/dashboard/monitoring"
+      ? "alerts"
+      : ["/dashboard/prospects", "/dashboard/opportunities"].includes(path)
+        ? "pipeline"
+        : "discover";
+  const viewParam = searchParams.get("view");
+  const section: Section =
+    viewParam === "import"
+      ? "import"
+      : (sections.find((s) => s.key === viewParam)?.key ?? defaultView);
+  function setSection(next: Section, filter?: string) {
+    if (section === next && !filter && !searchParams.has("filter")) return;
+    const query = new URLSearchParams({ view: next });
+    if (filter) query.set("filter", filter);
+    window.history.pushState(null, "", "?" + query);
+  }
   const [savedPage, setSavedPage] = useState(1);
   const searchPanel = useRef<HTMLElement>(null);
   const resultsPanel = useRef<HTMLElement>(null);
@@ -205,12 +259,11 @@ export function Discover({
   response?.results.forEach((item) => params.append("id", item.id));
   const hub = useResource<DiscoveryHub>(
     "/api/workspace/discovery-hub?" + params,
+    0,
+    data,
   );
   const watchTask = useTask();
-  const refreshing = () => {
-    hub.reload();
-    reload();
-  };
+  const refreshing = reload;
   const stored = hub.data;
   const saved = new Map<string, DiscoveryHub["membership"][string]>(
     (stored?.saved ?? []).map((item) => [item.id, item]),
@@ -231,7 +284,7 @@ export function Discover({
     .map((r) => saved.get(r.id)?.prospectId)
     .filter(Boolean);
   const known = useResource<Record<string, ProspectSignals>>(
-    "/api/prospect-intelligence?ids=" + ids.join(","),
+    ids.length ? "/api/prospect-intelligence?ids=" + ids.join(",") : "",
   );
   function changeFilter(key: keyof ResearchFilters, value: string) {
     setResearchFilters((current) => ({ ...current, [key]: value }));
@@ -294,6 +347,7 @@ export function Discover({
     setDraft({
       industry: market.industry,
       city: market.city,
+      language: market.language,
       country: market.country,
       radiusKm: market.radiusKm,
       seed: "",
@@ -301,7 +355,7 @@ export function Discover({
       region: "",
     });
     searchTask.clear();
-    setSection("Find opportunities");
+    setSection("discover");
   };
   function contactsFor(item: Opportunity) {
     const entry = saved.get(item.id);
@@ -334,7 +388,6 @@ export function Discover({
       }}
       onAd={(id, pid) => {
         searchTask.saveAd(id, pid);
-        hub.reload();
       }}
     />
   );
@@ -438,8 +491,9 @@ export function Discover({
   const picked = visible.filter((item) => selected.includes(item.id));
   const saveSelection = (review: boolean) =>
     bulk.run(async () => {
-      const prospects = new Set<string>();
+      const prospects = new Map<string, string>();
       let savedCount = 0;
+      let skipped = 0;
       setDone(0);
       try {
         for (const item of picked) {
@@ -458,16 +512,37 @@ export function Discover({
                     { opportunity: item },
                   )
                 ).prospectId;
-          if (pid) prospects.add(pid);
           setDone(++savedCount);
+          if (pid && presence.website && !prospects.has(pid)) {
+            prospects.set(pid, item.name);
+            if (
+              !review &&
+              !known?.prospectId &&
+              !item.contacts?.some((c) => c.kind === "email")
+            ) {
+              const outcome = await research.check(pid);
+              if (outcome.startsWith("Contact check skipped")) skipped++;
+            }
+          }
         }
         setSelected([]);
         if (review && prospects.size)
           router.push(
             "/dashboard/batches?" +
-              new URLSearchParams([...prospects].map((id) => ["prospect", id])),
+              new URLSearchParams(
+                [...prospects].flatMap(([id, name]) => [
+                  ["prospect", id],
+                  ["name", name],
+                ]),
+              ),
           );
-        return savedCount + " saved to your shortlist.";
+        return (
+          savedCount +
+          " saved to your shortlist." +
+          (skipped
+            ? " " + skipped + " contact checks skipped. See Contacts to retry."
+            : "")
+        );
       } catch (error) {
         throw new Error(
           savedCount +
@@ -489,30 +564,70 @@ export function Discover({
   return (
     <>
       <Heading
-        title="Discover"
-        description="Search local businesses, active buyer requests and advertisers by niche and city."
-      />
-      <nav className="wk-tabs dc-nav" aria-label="Discovery views">
-        {sections.map(({ title, compact, icon: Icon }) => (
+        title="Leads"
+        description="Find businesses, review opportunities and follow up on pitches."
+      >
+        <div className="wk-inline ld-actions">
+          {section !== "pipeline" && <ContactPreference />}
+          {!!data.dueFollowUps?.length && (
+            <button
+              type="button"
+              className="wk-text-link"
+              onClick={() => setSection("pipeline", "due")}
+            >
+              <Bell size={15} /> Follow-ups due
+            </button>
+          )}
           <button
-            key={title}
-            type="button"
-            aria-label={title}
-            aria-pressed={section === title}
-            onClick={() => setSection(title)}
+            className="wk-secondary"
+            aria-pressed={section === "import"}
+            onClick={() =>
+              setSection(section === "import" ? "discover" : "import")
+            }
           >
-            <Icon size={16} aria-hidden="true" />
-            <span className="dc-tab-name">{title}</span>
-            <span className="dc-tab-short">{compact}</span>
-            {title === "Shortlist" && !!stored?.savedTotal && (
-              <span className="dc-count" aria-hidden="true">
-                {stored.savedTotal}
-              </span>
-            )}
+            <Upload size={15} /> Import
           </button>
-        ))}
+        </div>
+      </Heading>
+      <nav className="wk-tabs dc-nav" aria-label="Lead views">
+        {sections.map(({ key, title, compact, icon: Icon }) => {
+          const count =
+            key === "saved"
+              ? stored?.savedTotal
+              : key === "pipeline"
+                ? data.metrics?.prospects
+                : 0;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-label={title}
+              aria-pressed={section === key}
+              onClick={() => setSection(key)}
+            >
+              <Icon size={16} aria-hidden="true" />
+              <span className="dc-tab-name">{title}</span>
+              <span className="dc-tab-short">{compact}</span>
+              {!!count && (
+                <span className="dc-count" aria-hidden="true">
+                  {count}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </nav>
-      {section === "Find opportunities" && (
+      {section === "pipeline" && (
+        <Prospects
+          key={searchParams.get("filter") || "all"}
+          initialFilter={
+            searchParams.get("filter") ||
+            (path === "/dashboard/opportunities" ? "scored" : "all")
+          }
+          onDiscover={() => setSection("discover")}
+        />
+      )}
+      {section === "discover" && (
         <>
           <section
             className="wk-panel dc-finder-panel"
@@ -531,6 +646,17 @@ export function Discover({
               busy={searchTask.busy}
               onSearch={runSearch}
             />
+            {paid && (
+              <div className="ld-specialists">
+                <span>Advanced searches</span>
+                <LeadLink className="wk-text-link" href="/dashboard/radar">
+                  <Telescope size={15} /> Buyer requests
+                </LeadLink>
+                <LeadLink className="wk-text-link" href="/dashboard/ads">
+                  <Megaphone size={15} /> Advertisers
+                </LeadLink>
+              </div>
+            )}
           </section>
           {result && (
             <section
@@ -607,7 +733,7 @@ export function Discover({
                       ) : watch ? (
                         <button
                           className="wk-secondary"
-                          onClick={() => setSection("Market watches")}
+                          onClick={() => setSection("alerts")}
                         >
                           <Bell size={14} />
                           Watching market
@@ -867,7 +993,7 @@ export function Discover({
           )}
         </>
       )}
-      {section === "Shortlist" &&
+      {section === "saved" &&
         (showStorage() || (
           <Panel title="Saved opportunities">
             {stored?.saved.length ? (
@@ -898,7 +1024,7 @@ export function Discover({
             )}
           </Panel>
         ))}
-      {section === "Market watches" &&
+      {section === "alerts" &&
         (showStorage() ||
           (stored && (
             <>
@@ -940,8 +1066,9 @@ export function Discover({
               )}
             </>
           )))}
-      {section === "Inbound requests" && <DiscoveryInbound />}
-      {section === "Import" && <ProspectImport />}
+      {section === "alerts" && <Monitoring embedded />}
+      {section === "inbound" && <DiscoveryInbound />}
+      {section === "import" && <ProspectImport />}
     </>
   );
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireWorkspace, limit } from "@/lib/server/session";
 import {
   prospectProfile,
+  suggestedComparison,
   mutateResearch,
   exportContacts,
 } from "@/lib/research/profile";
@@ -15,6 +16,7 @@ export const GET = (request: Request, ctx: Context) =>
     await limit("research-read:" + w.id, 150, 60);
     if (new URL(request.url).searchParams.get("export") === "contacts")
       return exportContacts(w.id, id);
+    if (new URL(request.url).searchParams.has("comparison")) return ok(await suggestedComparison(w, id));
     const page = z.coerce
       .number()
       .int()

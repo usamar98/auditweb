@@ -94,7 +94,7 @@ function PreferencesForm({
             const chosen = intent || saved || workspace.purchaseIntent;
             const path = chosen
               ? offerPath("/dashboard/billing", chosen)
-              : "/dashboard/discover";
+              : "/dashboard/leads";
             router.replace(path);
             router.refresh();
           } else onSave?.();
@@ -415,15 +415,17 @@ export function BrandingPage() {
     </>
   );
 }
-export function Monitoring() {
+export function Monitoring({ embedded = false }: { embedded?: boolean }) {
   const { data, reload } = useWorkspace(),
     task = useTask();
   return (
     <>
-      <Heading
-        title="Opportunity monitoring"
-        description="Schedule recurring audits to see observable changes to your prospects’ websites."
-      />
+      {!embedded && (
+        <Heading
+          title="Opportunity monitoring"
+          description="Schedule recurring audits to see observable changes to your prospects’ websites."
+        />
+      )}
       <Panel title="Monitor a website">
         {data.workspace.plan !== "agency" ? (
           <>
@@ -435,7 +437,7 @@ export function Monitoring() {
               View plans
             </Link>
           </>
-        ) : data.prospects.length ? (
+        ) : data.prospects.some((p) => p.url) ? (
           <form
             className="wk-form"
             onSubmit={(e) => {
@@ -455,11 +457,13 @@ export function Monitoring() {
             <div className="wk-two">
               <Field label="Prospect">
                 <select name="prospectId">
-                  {data.prospects.map((p) => (
-                    <option value={p.id} key={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
+                  {data.prospects
+                    .filter((p) => p.url)
+                    .map((p) => (
+                      <option value={p.id} key={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
                 </select>
               </Field>
               <Field label="Check every">
@@ -473,13 +477,17 @@ export function Monitoring() {
               </Field>
             </div>
             <div>
+              <p className="wk-note">
+                This uses a website monitoring slot. You can pause the schedule
+                at any time.
+              </p>
               <Submit busy={task.busy}>Save schedule</Submit>
             </div>
           </form>
         ) : (
           <Empty
             title="Add a prospect first"
-            href="/dashboard/discover"
+            href="/dashboard/leads"
             cta="Add prospect"
           >
             Select a business to monitor for changes.
@@ -488,7 +496,7 @@ export function Monitoring() {
         {task.feedback}
       </Panel>
       <Panel title="Monitoring schedules">
-        {data.monitoring.length ? (
+        {data.monitoring?.length ? (
           <Table head={["Prospect", "Frequency", "Next check", "Status", ""]}>
             {data.monitoring.map((m) => (
               <tr key={m.id}>
@@ -528,7 +536,7 @@ export function Monitoring() {
         )}
       </Panel>
       <Panel title="Recent notifications">
-        <ActivityFeed rows={data.notifications} />
+        <ActivityFeed rows={data.notifications ?? []} />
       </Panel>
     </>
   );

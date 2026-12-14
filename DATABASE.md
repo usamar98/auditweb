@@ -46,6 +46,8 @@ npx supabase@3.5.0 migration list --remote
 | [20261203100200_studio_proposals.sql](supabase/migrations/20261203100200_studio_proposals.sql) | Concept sharing, service templates, reviewed offers and version-specific acceptance |
 | [20261203100300_agency_packages.sql](supabase/migrations/20261203100300_agency_packages.sql) | Bulk package and contact jobs, plan allowances and private video storage |
 | [20261213183345_quick_pitches.sql](supabase/migrations/20261213183345_quick_pitches.sql) | Saving sourced contacts, durable pitch requests and proposals for businesses without a website |
+| [20261214101709_international_buyer_sources.sql](supabase/migrations/20261214101709_international_buyer_sources.sql) | International buyer source support |
+| [20261214113344_lead_workflow.sql](supabase/migrations/20261214113344_lead_workflow.sql) | Leads pipeline, delivery reminders and won deal estimates |
 
 The timestamped files are the migration source of truth. The project configuration disables seeding. The base migration installs the plan catalog, and public demo businesses stay in application code. [CLI configuration](supabase/config.toml) · [Seed file](supabase/seed.sql)
 
@@ -54,10 +56,10 @@ The timestamped files are the migration source of truth. The project configurati
 1. In a **fresh, dedicated** hosted project, open **SQL Editor → New query**. Open the [SQL installer](supabase/install-fresh.sql) as raw text and paste the entire file, including its outer `begin;` and `commit;`.
 2. Run the complete file once. The installer checks for managed Supabase prerequisites, existing application relations, a preexisting `private` schema, Auth users, the PitchAudit bucket and existing CLI migration history. All migration bodies run in one transaction. If it fails, inspect the first error and use the existing-project process if the target already contains application objects.
 3. Run the [verification query](#verify-the-installation). Record the project reference and the exact repository revision used to install it.
-4. Before **any subsequent CLI migration push**, align the CLI history. SQL Editor executes the SQL directly and leaves the versions unrecorded. After a successful full install from this revision, log in and link as above. Run `migration list --remote` and mark only the installed versions missing from the remote column. If all sixteen are absent, run the following commands. [Supabase migration history and repair](https://supabase.com/docs/reference/cli/supabase-migration-repair)
+4. Before **any subsequent CLI migration push**, align the CLI history. SQL Editor executes the SQL directly and leaves the versions unrecorded. After a successful full install from this revision, log in and link as above. Run `migration list --remote` and mark only the installed versions missing from the remote column. If every version listed below is absent, run the following commands. [Supabase migration history and repair](https://supabase.com/docs/reference/cli/supabase-migration-repair)
 
 ```sh
-npx supabase@3.5.0 migration repair 20261201150035 20261201151852 20261201153141 20261201153944 20261201193117 20261202112710 20261202112754 20261202123849 20261202150000 20261202150010 20261202150020 20261203100000 20261203100100 20261203100200 20261203100300 20261213183345 --status applied --remote
+npx supabase@3.5.0 migration repair 20261201150035 20261201151852 20261201153141 20261201153944 20261201193117 20261202112710 20261202112754 20261202123849 20261202150000 20261202150010 20261202150020 20261203100000 20261203100100 20261203100200 20261203100300 20261213183345 20261214101709 20261214113344 --status applied --remote
 npx supabase@3.5.0 migration list --remote
 npx supabase@3.5.0 db push --remote --dry-run
 ```
@@ -65,6 +67,8 @@ npx supabase@3.5.0 db push --remote --dry-run
 The repair records version numbers only. The dry run should have nothing pending for this revision. Leave the generated installer outside `supabase/migrations` so future pushes apply each source file once.
 
 ## Existing projects
+
+**Leads** uses the existing Supabase project. Apply the [lead workflow migration](supabase/migrations/20261214113344_lead_workflow.sql) once after quick pitches, before deploying the updated app. The fresh installer includes it. Keep the reminder worker running. Confirmed email and Telegram submissions and the first explicit **Mark sent** action on a proposal schedule a reminder for three days later on open leads. Custom dates take precedence. Proposal decisions and **Mark replied** stop automatic reminders. Closing a deal clears its reminder. A view, link copy or messaging app launch alone never marks a proposal sent.
 
 **Quick pitches** use the existing project. Apply [20261213183345_quick_pitches.sql](supabase/migrations/20261213183345_quick_pitches.sql) once after the agency packages migration or the client acquisition upgrade below. The migration adds a service-only request table and supports new-site proposals and their private outreach drafts without an audit. Keep the existing audit worker and package recovery schedule enabled. The fresh installer already includes this migration.
 

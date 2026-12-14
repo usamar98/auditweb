@@ -14,7 +14,7 @@ import {
   Target,
 } from "lucide-react";
 import { useWorkspace } from "./shell";
-import { Heading, Panel, Metric, Empty, Table, Badge } from "./ui";
+import { Heading, Panel, Metric, Empty, Table, Badge, useResource } from "./ui";
 import { dateLabel, label } from "./client";
 import type { Activity } from "./types";
 
@@ -40,6 +40,17 @@ export function ActivityFeed({ rows }: { rows: Activity[] }) {
 export function Overview() {
   const { data } = useWorkspace(),
     m = data.metrics;
+  const won = useResource<{
+    totals:
+      | {
+          currency: string | null;
+          deals: number;
+          amount: number;
+          priced: number;
+        }[]
+      | null;
+  }>("/api/workspace/won-deals", 0, data);
+  const totals = won.data?.totals ?? [];
   const opportunities = data.prospects.filter((p) => Number(p.score) >= 60);
   const qualified = opportunities
     .sort((a, b) => (b.score || 0) - (a.score || 0))
@@ -47,12 +58,12 @@ export function Overview() {
   const prospectCount = m.prospects ?? data.prospects.length;
   const proposalCount = m.proposals ?? data.proposals.length;
   const stats = [
-    ["Discovered prospects", prospectCount, Users, "prospects"],
+    ["Discovered prospects", prospectCount, Users, "leads?view=pipeline"],
     [
       "Qualified opportunities",
       m.opportunities ?? opportunities.length,
       Target,
-      "opportunities",
+      "leads?view=pipeline&filter=high",
     ],
     [
       "Completed audits",
@@ -63,8 +74,8 @@ export function Overview() {
     ["Generated proposals", proposalCount, FileText, "proposals"],
   ] as const;
   const firstSteps = [
-    ["Discover leads", "discover"],
-    ["Create a pitch", "prospects"],
+    ["Discover leads", "leads"],
+    ["Create a pitch", "leads?view=pipeline"],
     ["Review and share", "proposals"],
   ] as const;
   return (
@@ -159,13 +170,49 @@ export function Overview() {
           })}
         </div>
       )}
+      {!!totals.length && (
+        <Panel
+          title="Won deals"
+          accessory={
+            <Link
+              className="wk-text-link"
+              href="/dashboard/leads?view=pipeline&filter=won"
+            >
+              View won leads <ArrowRight size={13} />
+            </Link>
+          }
+        >
+          <div className="wk-metrics three">
+            <Metric
+              label="Won leads"
+              value={totals.reduce((sum, t) => sum + t.deals, 0)}
+            />
+            {totals
+              .filter((t) => t.priced > 0)
+              .map((t) => (
+                <Metric
+                  key={t.currency}
+                  label={"Estimated value · " + t.currency}
+                  value={Number(t.amount).toLocaleString("en", {
+                    maximumFractionDigits: 2,
+                  })}
+                />
+              ))}
+          </div>
+          <p className="wk-note">
+            Based on accepted terms or the latest published quote for each won
+            lead. Unpriced deals are excluded from estimates. These estimates
+            don’t confirm payment.
+          </p>
+        </Panel>
+      )}
       {!!data.dueFollowUps?.length && (
         <Panel title="Follow-ups due">
           {data.dueFollowUps.map((p) => (
             <div key={p.id} className="wk-pitch-progress">
               <Link
                 className="wk-text-link"
-                href={"/dashboard/prospects/" + p.id}
+                href={"/dashboard/leads?view=pipeline&prospect=" + p.id}
               >
                 {p.name}
               </Link>
@@ -180,7 +227,10 @@ export function Overview() {
         <Panel
           title="Recommended opportunities"
           accessory={
-            <Link className="wk-text-link" href="/dashboard/opportunities">
+            <Link
+              className="wk-text-link"
+              href="/dashboard/leads?view=pipeline&filter=high"
+            >
               View all <ArrowRight size={13} />
             </Link>
           }
@@ -190,7 +240,11 @@ export function Overview() {
               {qualified.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <Link href={"/dashboard/prospects/" + p.id}>{p.name}</Link>
+                    <Link
+                      href={"/dashboard/leads?view=pipeline&prospect=" + p.id}
+                    >
+                      {p.name}
+                    </Link>
                   </td>
                   <td>{p.score}</td>
                   <td>

@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+import { LeadLink as Link } from "./lead-navigation";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useLeadRouter } from "./lead-navigation";
 import {
   ArrowRight,
   Clipboard,
@@ -83,7 +83,7 @@ export function Audits() {
 export function NewAudit({ initialProspect = "", initialName = "" }: { initialProspect?: string; initialName?: string }) {
   const { data, reload } = useWorkspace(),
     task = useTask(),
-    router = useRouter(),
+    router = useLeadRouter(),
     [prospect, setProspect] = useState(initialProspect);
   return (
     <>
@@ -317,7 +317,7 @@ export function Outreach({ auditId }: { auditId: string }) {
 }
 export function AuditReport({ id }: { id: string }) {
   const { reload } = useWorkspace(),
-    router = useRouter(),
+    router = useLeadRouter(),
     task = useTask();
   const [poll, setPoll] = useState(true);
   type Detail = {

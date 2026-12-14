@@ -148,7 +148,7 @@ export async function startQuickPitch(w: Workspace, raw: unknown) {
     );
   const row = required(response) as RequestRow;
   const proposalId = await finishPitch(row);
-  return { id: row.id, proposalId, auditId: row.audit_id };
+  return { id: row.id, proposalId, auditId: row.audit_id, prospectId: pid };
 }
 
 export async function retryQuickPitch(w: Workspace, raw: unknown) {

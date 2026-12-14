@@ -94,6 +94,7 @@ export interface Redesign {
   created_at: string;
 }
 export interface Proposal {
+  sent_at?:string|null;
   id: string;
   audit_id: string | null;
   redesign_id?: string | null;

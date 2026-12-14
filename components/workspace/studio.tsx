@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+import { LeadLink as Link } from "./lead-navigation";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useLeadRouter } from "./lead-navigation";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -40,7 +40,7 @@ export function StudioList({
   preparing?: string;
 }) {
   const { data, reload } = useWorkspace(),
-    router = useRouter(),
+    router = useLeadRouter(),
     task = useTask();
   const audits = data.audits.filter((a) => a.status === "completed");
   return (
@@ -63,10 +63,10 @@ export function StudioList({
       <div className={proposals ? undefined : "dws-start"}>
         {proposals && (
           <div className="wk-inline">
-            <Link className="wk-primary" href="/dashboard/discover">
+            <Link className="wk-primary" href="/dashboard/leads">
               Find a lead
             </Link>
-            <Link className="wk-secondary" href="/dashboard/prospects">
+            <Link className="wk-secondary" href="/dashboard/leads?view=pipeline">
               Create a pitch from your pipeline
             </Link>
           </div>
@@ -357,7 +357,7 @@ function RedesignForm({
   const { reload, data } = useWorkspace(),
     [c, setC] = useState<Concept>(redesign.content || {}),
     task = useTask(),
-    router = useRouter();
+    router = useLeadRouter();
   const audit = data.audits.find((a) => a.id === redesign.audit_id);
   const name = data.prospects.find((p) => p.id === audit?.prospect_id)?.name;
   const [preview, setPreview] = useState<"Compare" | "Current" | "Proposed">(

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { LeadLink as Link } from "./lead-navigation";
 import { useEffect, useRef, useState } from "react";
 import type { PitchStoryboard } from "@/lib/agency/video-story";
 import { api } from "./client";

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { api, errorText } from "./client";
 
-export function useResource<T>(url: string, refreshMs = 0) {
+export function useResource<T>(url: string, refreshMs = 0, version?: unknown) {
   const [snapshot, setSnapshot] = useState<{ path: string; value: T } | null>(
     null,
   );
@@ -24,6 +24,7 @@ export function useResource<T>(url: string, refreshMs = 0) {
   const [revision, setRevision] = useState(0);
   const reload = useCallback(() => setRevision((n) => n + 1), []);
   useEffect(() => {
+    if (!url) return;
     const abort = new AbortController();
     const get = async () => {
       try {
@@ -47,7 +48,7 @@ export function useResource<T>(url: string, refreshMs = 0) {
       abort.abort();
       window.clearInterval(timer);
     };
-  }, [url, refreshMs, revision]);
+  }, [url, refreshMs, revision, version]);
   return { data, error, reload };
 }
 

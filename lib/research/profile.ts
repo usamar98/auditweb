@@ -31,7 +31,10 @@ export const businessWebsiteField = urlField.refine(
   "Enter the business’s own website. Map, directory and social links cannot be used here.",
 );
 const actions = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("enrich") }),
+  z.object({
+    action: z.literal("enrich"),
+    reuseRecent: z.boolean().optional(),
+  }),
   z.object({
     action: z.literal("contact"),
     kind: z.enum(["decision_maker", "email", "phone"]),
@@ -312,12 +315,56 @@ async function comparisonSite(wid: string, id: string) {
         : null,
   };
 }
+// A preview only reuses audited sites in the same workspace. The owner
+// confirms the peers before saving a report or attaching one to a draft.
+export async function suggestedComparison(w: Workspace, pid: string) {
+  if (w.plan === "free") return { report: null };
+  const lead = await owned("prospects", w.id, pid);
+  if (!lead.industry || !lead.url || !lead.analyzed_at) return { report: null };
+  const rows = required(
+    await service()
+      .from("prospects")
+      .select("id,url,location")
+      .eq("workspace_id", w.id)
+      .eq("industry", lead.industry)
+      .neq("id", pid)
+      .not("analyzed_at", "is", null)
+      .not("url", "is", null)
+      .order("analyzed_at", { ascending: false })
+      .limit(30),
+  );
+  const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+  const used = new Set([host(lead.url)]);
+  const peers = rows
+    .sort(
+      (a, b) =>
+        Number(b.location === lead.location) -
+        Number(a.location === lead.location),
+    )
+    .filter((p) => {
+      const site = host(p.url);
+      if (used.has(site)) return false;
+      used.add(site);
+      return true;
+    })
+    .slice(0, 3);
+  if (!peers.length) return { report: null };
+  const [subject, ...others] = await Promise.all(
+    [pid, ...peers.map((p) => p.id)].map((id) => comparisonSite(w.id, id)),
+  );
+  return { report: compareAudits(subject, others) };
+}
 export async function mutateResearch(w: Workspace, pid: string, raw: unknown) {
   const input = actions.parse(raw),
     wid = w.id,
     db = service();
   if (input.action === "enrich")
-    return enrichProspectContacts(wid, w.plan, pid);
+    return enrichProspectContacts(
+      wid,
+      w.plan,
+      pid,
+      input.reuseRecent ? 7 * 24 : 0,
+    );
   await owned("prospects", wid, pid);
   if (input.action === "website") {
     const r = await db.rpc("set_research_website", {

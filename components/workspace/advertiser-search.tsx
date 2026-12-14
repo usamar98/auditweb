@@ -1,6 +1,7 @@
 "use client";
+import {useLeadResearch} from "./lead-research";
 
-import Link from "next/link";
+import { LeadLink as Link } from "./lead-navigation";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -156,6 +157,7 @@ export function AdvertiserCard({
   onSaved?: (id: string) => void;
 }) {
   const { reload } = useWorkspace();
+  const research=useLeadResearch();
   const [prospectId, setProspectId] = useState(savedId ?? "");
   const save = useTask();
   return (
@@ -230,9 +232,11 @@ export function AdvertiserCard({
                   "/api/workspace/ad-opportunities/save",
                   { token: item.saveToken },
                 );
+                const notice=await research.check(saved.prospectId);
                 setProspectId(saved.prospectId);
                 onSaved?.(saved.prospectId);
                 reload();
+                return notice;
               })
             }
           >

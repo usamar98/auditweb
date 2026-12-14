@@ -1,5 +1,7 @@
 "use client";
-import Link from "next/link";
+import { useLeadResearch } from "./lead-research";
+import { LeadLink as Link } from "./lead-navigation";
+import { useWorkspace } from "./shell";
 import { useState } from "react";
 import { Copy, ExternalLink } from "lucide-react";
 import { api, dateLabel } from "./client";
@@ -21,6 +23,8 @@ type Inbox = {
 };
 
 export function DiscoveryInbound() {
+  const { reload } = useWorkspace();
+  const research = useLeadResearch();
   const [page, setPage] = useState(0);
   const inbox = useResource<Inbox>(endpoint + "?page=" + page);
   const task = useTask();
@@ -31,17 +35,22 @@ export function DiscoveryInbound() {
     : "";
   function change(input: object, notice: string) {
     void task.run(async () => {
-      await api(endpoint, input);
+      const { prospectId } = await api<{ prospectId?: string }>(
+        endpoint,
+        input,
+      );
+      const result = prospectId ? await research.check(prospectId) : "";
+      if (prospectId) reload();
       inbox.reload();
-      return notice;
+      return notice + " " + result;
     });
   }
   return (
     <div className="review-intake-panels">
       <Panel title="Your website review link">
         <p>
-          Share this page with business owners who want you to review
-          their website. Each request arrives in the inbox below.
+          Share this page with business owners who want you to review their
+          website. Each request arrives in the inbox below.
         </p>
         {link && (
           <Field label="Public review link">
@@ -136,15 +145,9 @@ export function DiscoveryInbound() {
               {row.prospect_id ? (
                 <Link
                   className="wk-secondary"
-                  href={
-                    "/dashboard/audits/new?" +
-                    new URLSearchParams({
-                      prospect: row.prospect_id,
-                      name: row.business_name,
-                    })
-                  }
+                  href={"/dashboard/prospects/" + row.prospect_id}
                 >
-                  Review audit options
+                  Open lead
                 </Link>
               ) : (
                 <button

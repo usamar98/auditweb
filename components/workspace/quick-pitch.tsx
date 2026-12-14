@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useLeadResearch } from "./lead-research";
+import { useLeadRouter, LeadLink as Link } from "./lead-navigation";
 import { FilePenLine, X } from "lucide-react";
 import type { Opportunity } from "@/lib/discovery/types";
 import { templates, type SalesTemplate } from "@/lib/sales/types";
@@ -51,7 +51,14 @@ function PitchDialog({
 }: Target & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pending = useRef({ key: "", id: "" });
-  const router = useRouter();
+  const router = useLeadRouter();
+  const research = useLeadResearch();
+  const checkContacts = Boolean(
+    research.enabled &&
+    website &&
+    !prospectId &&
+    !opportunity?.contacts?.some((c) => c.kind === "email"),
+  );
   const { data, reload } = useWorkspace();
   const task = useTask();
   const currency = data.branding?.currency || "USD";
@@ -129,6 +136,7 @@ function PitchDialog({
             const result = await action<{
               id: string;
               proposalId: string | null;
+              prospectId?: string;
             }>("quick-pitch", {
               id: pending.current.id,
               ...(prospectId && !refreshContacts
@@ -141,6 +149,8 @@ function PitchDialog({
               options,
               maxCredits,
             });
+            if (checkContacts && result.prospectId)
+              await research.check(result.prospectId);
             reload();
             router.push(
               result.proposalId
@@ -199,6 +209,8 @@ function PitchDialog({
           {website && <small>{website}</small>}
           <p>
             {!prospectId && "Save this lead to your pipeline. "}
+            {checkContacts &&
+              "Check public contacts using one daily check unless recently checked. "}
             {refreshContacts &&
               "Save the published contact details with this lead. "}
             {website
@@ -246,7 +258,7 @@ export function PendingPitches({ request }: { request?: string }) {
       (request ? "?request=" + encodeURIComponent(request) : ""),
     poll ? 5000 : 0,
   );
-  const router = useRouter(),
+  const router = useLeadRouter(),
     task = useTask();
   const { reload } = useWorkspace();
   const ready = request && view.data?.[0]?.proposal_id;

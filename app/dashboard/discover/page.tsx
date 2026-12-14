@@ -5,6 +5,7 @@ import {
 } from "@/lib/server/discovery-config";
 import "./discover.css";
 import "../ads/ads.css";
+import "../leads/leads.css";
 export default function Page() {
   return (
     <Discover

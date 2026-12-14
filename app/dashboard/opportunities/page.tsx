@@ -1,4 +1,1 @@
-import { Prospects } from "@/components/workspace/prospects";
-export default function Page() {
-  return <Prospects opportunities />;
-}
+export { default } from "../leads/page";

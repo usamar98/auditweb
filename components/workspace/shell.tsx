@@ -63,28 +63,29 @@ export function useWorkspace() {
   return ctx;
 }
 const groups = [
-  [["Dashboard", "", LayoutDashboard]],
   [
+    ["Dashboard", "", LayoutDashboard],
+    ["Analytics", "analytics", BarChart3],
+  ],
+  [
+    ["Leads", "leads", Users],
     ["Discover", "discover", Radar],
     ["Active Buyer Radar", "radar", Telescope],
     ["Ad opportunities", "ads", Megaphone],
-  ],
-  [
     ["Pipeline", "prospects", Users],
     ["Scored opportunities", "opportunities", Gauge],
     ["Research & contacts", "research", ContactRound],
     ["Monitoring", "monitoring", Activity],
+    ["Competitor gaps", "competitors", Columns3],
   ],
   [
     ["Pitch Studio", "proposals", FileText],
     ["Website audits", "audits", FileChartColumnIncreasing],
-    ["Competitor gaps", "competitors", Columns3],
     ["Redesigns", "redesigns", LayoutTemplate],
     ["Video pitches", "videos", Film],
     ["Outreach studio", "outreach", PanelsTopLeft],
     ["Bulk packages", "batches", Layers],
   ],
-  [["Analytics", "analytics", BarChart3]],
   [
     ["Settings", "settings", Settings2],
     ["Branding", "branding", Palette],
@@ -209,7 +210,13 @@ function WorkspaceSearch({ prospects }: { prospects: Prospect[] }) {
             >
               {!!matches.length && <h2>Prospects on this page</h2>}
               {matches.map((p) => (
-                <Link key={p.id} href={"/dashboard/prospects/" + p.id}>
+                <Link
+                  key={p.id}
+                  href={
+                    "/dashboard/leads?view=pipeline&prospect=" +
+                    encodeURIComponent(p.id)
+                  }
+                >
                   <BriefcaseBusiness size={17} />
                   {p.name}
                   <CornerDownLeft size={14} />
@@ -235,7 +242,7 @@ function WorkspaceSearch({ prospects }: { prospects: Prospect[] }) {
             <span>↑ ↓ Navigate · Enter to open · Esc to close</span>
             <Link
               className="wk-text-link"
-              href="/dashboard/prospects"
+              href="/dashboard/leads?view=pipeline"
               onClick={() => dialog.current?.close()}
             >
               All prospects <ArrowUpRight size={14} />
@@ -259,7 +266,6 @@ export function WorkspaceShell({
   const [open, setOpen] = useState(false),
     dark = useSyncExternalStore(listenTheme, readTheme, () => false);
   const [account, setAccount] = useState(false);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const toggle = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const profile = useRef<HTMLButtonElement>(null);
@@ -302,8 +308,6 @@ export function WorkspaceShell({
   const preferences = view.data?.preferences ?? workspace.preferences;
   const listKey = (
     {
-      "/dashboard/opportunities": "prospects",
-      "/dashboard/prospects": "prospects",
       "/dashboard/batches": "prospects",
       "/dashboard/ads": "prospects",
       "/dashboard/videos": "audits",
@@ -316,6 +320,9 @@ export function WorkspaceShell({
   const task = useTask();
   const active = (slug: string) =>
     slug ? path.startsWith("/dashboard/" + slug) : path === "/dashboard";
+  const section = groups.find((group) =>
+    group.some(([, slug]) => active(slug)),
+  );
   return (
     <div className={"wk-shell" + (dark ? " wk-dark" : "")}>
       {open && (
@@ -366,62 +373,41 @@ export function WorkspaceShell({
           {groups.map((group) => {
             const [name, slug, Icon] = group[0];
             const current = group.some(([, key]) => active(key));
-            const showTools = expanded[name] ?? current;
             return (
               <div key={name} className="wk-nav-group" data-active={current}>
                 <Link
                   href={slug ? "/dashboard/" + slug : "/dashboard"}
-                  aria-current={active(slug) ? "page" : undefined}
-                  onClick={() => {
-                    setOpen(false);
-                    setExpanded({});
-                  }}
+                  aria-current={current ? "page" : undefined}
+                  onClick={() => setOpen(false)}
                 >
                   <Icon size={18} aria-hidden="true" />
                   {name}
                 </Link>
-                {group.length > 1 && (
-                  <button
-                    type="button"
-                    className="wk-nav-toggle"
-                    aria-label={name + " tools"}
-                    aria-expanded={showTools}
-                    aria-controls={"tools-" + slug}
-                    onClick={() =>
-                      setExpanded((prev) => ({ ...prev, [name]: !showTools }))
-                    }
-                  >
-                    <ChevronDown size={15} />
-                  </button>
-                )}
-                {group.length > 1 && (
-                  <div
-                    className="wk-nav-sub"
-                    hidden={!showTools}
-                    id={"tools-" + slug}
-                  >
-                    {group.slice(1).map(([label, key, Child]) => (
-                      <Link
-                        key={key}
-                        href={"/dashboard/" + key}
-                        aria-current={active(key) ? "page" : undefined}
-                        onClick={() => setOpen(false)}
-                      >
-                        <Child size={15} aria-hidden="true" />
-                        {label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
               </div>
             );
           })}
         </nav>
-        <Link href="/dashboard/billing" className="wk-plan-link">
+        <Link
+          href="/dashboard/billing"
+          className="wk-plan-link"
+          onClick={() => setOpen(false)}
+        >
           <Sprout size={16} />
-          {view.data
-            ? accessLabel(view.data.workspace.plan, view.data.billing)
-            : "Billing"}
+          {view.data ? (
+            <span>
+              {accessLabel(view.data.workspace.plan, view.data.billing)}
+              <small>
+                {Math.max(
+                  0,
+                  (view.data.credits?.allowance ?? 0) +
+                    (view.data.credits?.extra ?? 0),
+                )}{" "}
+                credits available
+              </small>
+            </span>
+          ) : (
+            "Billing"
+          )}
           <ArrowUpRight size={14} />
         </Link>
       </aside>
@@ -508,6 +494,29 @@ export function WorkspaceShell({
         <div className="wk-content">
           {view.data ? (
             <Context.Provider value={{ data: view.data, reload: view.reload }}>
+              {section && section[0][1] !== "leads" && (
+                <nav
+                  className="wk-tabs wk-section-nav"
+                  aria-label={section[0][0] + " pages"}
+                >
+                  {section.map(([name, slug, Icon], index) => (
+                    <Link
+                      key={slug}
+                      href={slug ? "/dashboard/" + slug : "/dashboard"}
+                      aria-current={active(slug) ? "page" : undefined}
+                    >
+                      <Icon size={15} aria-hidden="true" />
+                      {index
+                        ? name
+                        : slug === "proposals"
+                          ? "Proposals"
+                          : slug === "settings"
+                            ? "General"
+                            : "Overview"}
+                    </Link>
+                  ))}
+                </nav>
+              )}
               {children}
               {listKey && (page > 1 || view.data[listKey].length === 100) && (
                 <div className="wk-inline">

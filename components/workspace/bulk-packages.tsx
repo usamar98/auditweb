@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { LeadLink as Link } from "./lead-navigation";
 import { useRef, useState } from "react";
 import { api, dateLabel, downloadFile } from "./client";
 import { Field, Heading, Loading, Panel, useResource, useTask } from "./ui";
@@ -287,7 +287,7 @@ export function BulkPackages({
               {candidates.data && !list.length && (
                 <p>
                   Save businesses with websites in{" "}
-                  <Link href="/dashboard/discover">Discover</Link> to prepare a
+                  <Link href="/dashboard/leads">Discover</Link> to prepare a
                   batch.
                 </p>
               )}

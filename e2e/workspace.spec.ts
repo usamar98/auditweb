@@ -142,7 +142,7 @@ test("a new agency audits a website, edits a concept, publishes and revokes a pr
     await page.getByLabel("Services offered").fill("Web design, SEO");
     await page.getByRole("button", { name: "Find my first prospect" }).click();
     await expect(
-      page.getByRole("heading", { name: "Discover", exact:true }),
+      page.getByRole("heading", { name: "Leads", exact:true }),
     ).toBeVisible();
     await expect(page.locator(".wk-space-id small")).toHaveText("Solo workspace");
     await page.goto("/dashboard/settings");

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useLeadRouter } from "@/components/workspace/lead-navigation";
 import {
   Bookmark,
   CalendarDays,
@@ -83,7 +83,7 @@ const post = <T,>(body: unknown) => api<T>("/api/radar", body);
 
 function Evidence({ row, reload }: { row: Row; reload: () => void }) {
   const task = useTask(),
-    router = useRouter();
+    router = useLeadRouter();
   const [step, setStep] = useState("research");
   const requiresSite = ["audit", "redesign", "proposal", "pitch"].includes(
     step,

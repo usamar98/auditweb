@@ -1,8 +1,8 @@
 "use client";
-import Link from "next/link";
+import { LeadLink as Link } from "./lead-navigation";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useLeadRouter } from "./lead-navigation";
 import {
   ArrowDown,
   ArrowRight,
@@ -146,6 +146,7 @@ function Edit({
       url: string;
       recoverable?: boolean;
     } | null>(null);
+  const delivery = useTask();
   const currentChange = localShare?.detail === detail ? localShare : null;
   const published = currentChange
     ? !!currentChange.url
@@ -158,7 +159,7 @@ function Edit({
       : "";
   const task = useTask(),
     { reload, data } = useWorkspace(),
-    router = useRouter();
+    router = useLeadRouter();
   const update = (i: number, fields: Partial<Section>) =>
     setSections((s) => s.map((v, n) => (n === i ? { ...v, ...fields } : v)));
   function move(i: number, offset: number) {
@@ -389,9 +390,46 @@ function Edit({
           />
         )}
       </PitchActions>
+      {share && p.prospect_id && (
+        <section className="wk-panel ld-delivery">
+          <div>
+            <h3>{p.sent_at ? "Pitch sent" : "Follow-up reminder"}</h3>
+            <p className="wk-note">
+              {detail.followUpAt
+                ? "Reminder set for " +
+                  new Date(detail.followUpAt).toLocaleDateString() +
+                  ". Edit it in Deal & follow-up."
+                : p.sent_at
+                  ? "No reminder scheduled."
+                  : "Email and Telegram confirmations schedule a reminder in 3 days for open leads. If you sent it elsewhere, mark it sent here."}
+            </p>
+          </div>
+          {!p.sent_at && (
+            <button
+              disabled={delivery.busy}
+              className="wk-secondary"
+              onClick={() =>
+                delivery.run(async () => {
+                  await action("mark-sent", { id: p.id });
+                  refresh();
+                  reload();
+                  return "Delivery recorded.";
+                })
+              }
+            >
+              Mark sent
+            </button>
+          )}
+          {delivery.feedback}
+        </section>
+      )}
       {share ? (
         <ProposalDelivery
           key={share}
+          onSent={() => {
+            refresh();
+            reload();
+          }}
           proposalId={p.id}
           shareUrl={share}
           contacts={detail.contacts}

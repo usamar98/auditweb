@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { supportedStages } from "@/lib/research/intelligence";
 import {
   makeOutreach,
   makeProposal,
@@ -26,20 +27,7 @@ import { changeProposalLink, restoreProposalLink } from "./proposal-delivery";
 import { templates } from "@/lib/sales/types";
 import { watchMarket, unwatchMarket, saveOpportunity, unsaveOpportunity, similarOpportunities } from "./discovery-markets";
 
-const status = z.enum([
-  "Discovered",
-  "Qualified",
-  "Researched",
-  "Pitch ready",
-  "Negotiation",
-  "Audit completed",
-  "Proposal generated",
-  "Contacted",
-  "Interested",
-  "Meeting booked",
-  "Won",
-  "Lost",
-]);
+const status = z.enum(supportedStages);
 const list = z.array(z.string().trim().min(1).max(160)).max(40);
 const optionalUrl = z.union([z.literal(""), urlField]).optional();
 const prospect = z
@@ -163,6 +151,14 @@ export async function act(w: Workspace, action: string, raw: unknown) {
             .insert({ workspace_id: wid, prospect_id: id, body: notes }),
         );
       return { id };
+    }
+    case "mark-sent": {
+      const { id } = z.object({ id: uuid }).parse(raw);
+      const proposal = await owned("proposals",wid,id);
+      if (proposal.status !== "published") throw new HttpError(409,"Publish the proposal before marking it as sent.");
+      const result=await db.rpc("mark_proposal_sent",{wid,pid:id});
+      if(result.error?.code==="PGRST202") throw new HttpError(503,"Apply the lead workflow migration to enable reminders.");
+      return { recorded: checked(result) };
     }
     case "quick-pitch":
       return startQuickPitch(w, raw);

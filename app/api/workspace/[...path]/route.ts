@@ -1,3 +1,4 @@
+import { leadPage, wonDeals } from "@/lib/server/lead-pipeline";
 import { act } from "@/lib/server/actions";
 import { savedLeadContacts } from "@/lib/server/discovery-contacts";
 import { pitchProgress } from "@/lib/server/quick-pitches";
@@ -78,6 +79,8 @@ export const GET = (req: Request, c: Context) =>
     const w = await requireWorkspace(),
       [type, id, variant, ...tail] = (await c.params).path;
     if (tail.length) throw new HttpError(404, "Unknown resource.");
+    if (type === "leads" && !id) return ok(await leadPage(w,new URL(req.url).searchParams));
+    if (type === "won-deals" && !id) return ok({totals:await wonDeals(w)});
     if (type === "quick-pitches" && !id)
       return ok(await pitchProgress(w.id, new URL(req.url).searchParams.get("request")));
     if (type === "discovery-hub" && !id) {

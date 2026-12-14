@@ -17,7 +17,7 @@ import { Field, Panel, useTask } from "./ui";
 import { phoneDraftUrl, proposalLinkToken } from "./proposal-delivery-links";
 import "./proposal-delivery.css";
 
-type Delivery = { proposalId: string; shareToken: string };
+type Delivery = { proposalId: string; shareToken: string; onSent?: () => void };
 const channels = {
   Email: Mail,
   WhatsApp: MessageCircle,
@@ -50,6 +50,7 @@ function CopyText({ text, label }: { text: string; label: string }) {
 }
 
 function EmailDelivery({
+  onSent,
   proposalId,
   shareToken,
   emailHint,
@@ -87,6 +88,7 @@ function EmailDelivery({
             throw new Error(
               "Email acceptance could not be confirmed. Try again.",
             );
+          onSent?.();
           setReceipt({
             email: recipient,
             previouslyAccepted: !!result.previouslyAccepted,
@@ -260,6 +262,7 @@ const telegramDescriptions: Record<TelegramStatus, string> = {
 };
 
 function TelegramDelivery({
+  onSent,
   proposalId,
   shareToken,
   shareUrl,
@@ -293,6 +296,7 @@ function TelegramDelivery({
           proposalId,
           shareToken,
         });
+        if (operation === "send" && next.status === "accepted") onSent?.();
         setConnection((previous) => ({
           ...next,
           inviteUrl:
@@ -451,11 +455,13 @@ export function RestoreProposalLink({
 }
 
 export function ProposalDelivery({
+  onSent,
   contacts = [],
   proposalId,
   shareUrl,
   title,
 }: {
+  onSent?: () => void;
   contacts?: LeadContact[];
   proposalId: string;
   shareUrl: string;
@@ -493,6 +499,7 @@ export function ProposalDelivery({
       <div className="wk-delivery-body">
         {channel === "Email" && (
           <EmailDelivery
+            onSent={onSent}
             proposalId={proposalId}
             shareToken={shareToken}
             emailHint={contacts.find((c) => c.kind === "email")?.value}
@@ -517,6 +524,7 @@ export function ProposalDelivery({
         )}
         {channel === "Telegram" && (
           <TelegramDelivery
+            onSent={onSent}
             proposalId={proposalId}
             shareToken={shareToken}
             shareUrl={shareUrl}

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { LeadLink as Link } from "./lead-navigation";
 import { useState } from "react";
 import { supportedStages } from "@/lib/research/intelligence";
 import { action, api } from "./client";
@@ -118,6 +118,7 @@ export function PitchActions({
         {p.prospect_id && (
           <div hidden={view !== "Deal"}>
             <form
+              key={(stage ?? "") + (followUpAt ?? "")}
               className="wk-form"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -127,11 +128,17 @@ export function PitchActions({
                   await action("prospect-update", {
                     id: p.prospect_id,
                     status: values.get("stage"),
-                    follow_up_at: date
-                      ? new Date(date + "T12:00:00Z").toISOString()
-                      : null,
+                    ...(String(date || "") === (followUpAt?.slice(0, 10) || "")
+                      ? {}
+                      : {
+                          follow_up_at: date
+                            ? new Date(date + "T12:00:00Z").toISOString()
+                            : null,
+                        }),
                   });
                   reload();
+                  if (["Won", "Lost"].includes(String(values.get("stage"))))
+                    return "Deal closed. Reminders stopped.";
                   return date
                     ? "Deal updated and follow-up scheduled."
                     : "Deal updated.";

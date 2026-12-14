@@ -1,7 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useLeadResearch } from "./lead-research";
+import {
+  LeadPreview,
+  useLeadRouter,
+  LeadLink as Link,
+} from "./lead-navigation";
+import { useContext, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   Bookmark,
@@ -33,6 +38,7 @@ import { QuickPitch } from "./quick-pitch";
 import type { ProspectSignals } from "./types";
 import { action, api, dateLabel, safeHttp } from "./client";
 
+import { useWorkspace } from "./shell";
 import { useTask } from "./ui";
 
 const priorities = {
@@ -186,6 +192,17 @@ export function OpportunityCard({
   onChange: () => void;
 }) {
   const task = useTask();
+  const research = useLeadResearch();
+  const { data } = useWorkspace();
+  const preview = useContext(LeadPreview);
+  const router = useLeadRouter();
+  const existingPitch =
+    saved?.prospectId && !presence.changed
+      ? data.proposals?.find((p) => p.prospect_id === saved.prospectId)
+      : undefined;
+  function savedProfile(id: string) {
+    if (!preview) router.replace("/dashboard/prospects/" + id);
+  }
   const { website, changed, priority, status } = presence;
   const [suggestion, setSuggestion] = useState<WebsiteSuggestion | null>(
     suggestedWebsite ?? null,
@@ -249,7 +266,37 @@ export function OpportunityCard({
               ? "Website from Google Maps"
               : presenceLabels[status]}
           </div>
-          <h3>{item.name}</h3>
+          <h3>
+            {saved?.prospectId ? (
+              <Link href={"/dashboard/prospects/" + saved.prospectId}>
+                {item.name}
+              </Link>
+            ) : preview ? (
+              <button
+                type="button"
+                className="ld-card-name"
+                onClick={() =>
+                  preview(
+                    <OpportunityCard
+                      item={item}
+                      related={related}
+                      suggestedWebsite={suggestion ?? undefined}
+                      saved={saved}
+                      presence={presence}
+                      canSave={canSave}
+                      contacts={contacts}
+                      prior={prior}
+                      onChange={onChange}
+                    />,
+                  )
+                }
+              >
+                {item.name}
+              </button>
+            ) : (
+              item.name
+            )}
+          </h3>
           <p className="dc-place">
             <MapPin size={14} aria-hidden="true" />
             {item.location} · {item.industry}
@@ -369,16 +416,21 @@ export function OpportunityCard({
               onSubmit={(e) => {
                 e.preventDefault();
                 void task.run(async () => {
-                  await action("save-lead-website", {
-                    ...(saved?.prospectId
-                      ? { prospectId: saved.prospectId }
-                      : { opportunity: item }),
-                    url: address.trim(),
-                  });
+                  const savedSite = await action<{ prospectId: string }>(
+                    "save-lead-website",
+                    {
+                      ...(saved?.prospectId
+                        ? { prospectId: saved.prospectId }
+                        : { opportunity: item }),
+                      url: address.trim(),
+                    },
+                  );
+                  const outcome = await research.check(savedSite.prospectId);
                   setAddress("");
                   setSuggestion(null);
                   onChange();
-                  return "Website saved to the prospect.";
+                  if (savedSite.prospectId) savedProfile(savedSite.prospectId);
+                  return "Website saved to the prospect. " + outcome;
                 });
               }}
             >
@@ -430,44 +482,47 @@ export function OpportunityCard({
             : "No direct contact found in the checked sources."}
         </p>
       )}
-      {website && !channels.some((c) => c.kind === "email") && (
-        <button
-          className="wk-text-link dc-check"
-          disabled={!canSave || task.busy}
-          onClick={() =>
-            task.run(async () => {
-              let pid = saved?.prospectId;
-              if (!pid || changed) {
-                pid = (
-                  await action<{ prospectId: string | null }>(
-                    "save-opportunity",
-                    { opportunity: item },
-                  )
-                ).prospectId;
-                onChange();
-              }
-              if (!pid)
-                throw new Error(
-                  "Open the saved prospect to check their website.",
+      {website &&
+        (!research.enabled || (saved?.prospectId && !changed)) &&
+        !channels.some((c) => c.kind === "email") && (
+          <button
+            className="wk-text-link dc-check"
+            disabled={!canSave || task.busy}
+            onClick={() =>
+              task.run(async () => {
+                let pid = saved?.prospectId;
+                if (!pid || changed) {
+                  pid = (
+                    await action<{ prospectId: string | null }>(
+                      "save-opportunity",
+                      { opportunity: item },
+                    )
+                  ).prospectId;
+                  onChange();
+                }
+                if (!pid)
+                  throw new Error(
+                    "Open the saved prospect to check their website.",
+                  );
+                const result = await api<{ count: number }>(
+                  "/api/research/" + pid,
+                  { action: "enrich" },
                 );
-              const result = await api<{ count: number }>(
-                "/api/research/" + pid,
-                { action: "enrich" },
-              );
-              onChange();
-              return result.count
-                ? "Public contacts updated."
-                : "No additional contacts found.";
-            })
-          }
-        >
-          {task.busy
-            ? "Working…"
-            : (saved?.prospectId && !changed
-                ? "Check website contacts"
-                : "Save & check website contacts") + " · 1 contact check"}
-        </button>
-      )}
+                onChange();
+                savedProfile(pid);
+                return result.count
+                  ? "Public contacts updated."
+                  : "No additional contacts found.";
+              })
+            }
+          >
+            {task.busy
+              ? "Working…"
+              : (saved?.prospectId && !changed
+                  ? "Check website contacts"
+                  : "Save & check website contacts") + " · 1 contact check"}
+          </button>
+        )}
 
       {item.pageSignals && !usingSavedWebsite && (
         <p className="wk-note">
@@ -524,7 +579,7 @@ export function OpportunityCard({
               className="wk-text-link"
               href={"/dashboard/prospects/" + saved.prospectId}
             >
-              Research business
+              Open lead
             </Link>
           )}
           {saved?.prospectId && website && !changed && (
@@ -555,41 +610,67 @@ export function OpportunityCard({
             }
             onClick={() =>
               task.run(async () => {
+                let outcome = "";
                 if (remove) await action("unsave-opportunity", { id: item.id });
                 else {
                   const result = await action<{ prospectId?: string }>(
                     "save-opportunity",
                     { opportunity: item },
                   );
+                  if (
+                    result.prospectId &&
+                    website &&
+                    !channels.some((c) => c.kind === "email")
+                  )
+                    outcome = await research.check(result.prospectId);
+                  if (result.prospectId) savedProfile(result.prospectId);
                   if (!result.prospectId && !item.url) {
                     onChange();
                     return "Added to your shortlist.";
                   }
                 }
                 onChange();
-                if (changed) return "Updated the website on your saved lead.";
+                if (changed)
+                  return "Updated the website on your saved lead. " + outcome;
                 return remove
                   ? "Removed from your shortlist."
-                  : "Saved to your shortlist and pipeline.";
+                  : "Saved to your shortlist and pipeline. " + outcome;
               })
             }
           >
-            {saved ? <Check size={14} /> : <Bookmark size={14} />}
-            {changed
-              ? "Update saved lead"
-              : remove
-                ? "Saved · remove"
-                : "Save lead"}
+            {task.busy ? (
+              "Working…"
+            ) : saved ? (
+              <Check size={14} />
+            ) : (
+              <Bookmark size={14} />
+            )}
+            {task.busy
+              ? null
+              : changed
+                ? "Update saved lead"
+                : remove
+                  ? "Saved · remove"
+                  : "Save lead"}
           </button>
-          <QuickPitch
-            name={item.name}
-            website={website}
-            prospectId={changed ? null : saved?.prospectId}
-            opportunity={item}
-            recommendation={advice.service}
-            reason={advice.reason}
-            disabled={task.busy || !canSave}
-          />
+          {existingPitch ? (
+            <Link
+              className="wk-primary"
+              href={"/dashboard/proposals/" + existingPitch.id}
+            >
+              Open pitch
+            </Link>
+          ) : (
+            <QuickPitch
+              name={item.name}
+              website={website}
+              prospectId={changed ? null : saved?.prospectId}
+              opportunity={item}
+              recommendation={advice.service}
+              reason={advice.reason}
+              disabled={task.busy || !canSave}
+            />
+          )}
         </div>
       </div>
       {task.feedback}

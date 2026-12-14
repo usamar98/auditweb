@@ -6,6 +6,7 @@ export const pipelineStages = [
   "Researched",
   "Pitch ready",
   "Contacted",
+  "Replied",
   "Negotiation",
   "Won",
   "Lost",

@@ -1,4 +1,5 @@
 "use client";
+import { useLeadResearch } from "./lead-research";
 import { useState } from "react";
 import { Plus, Upload } from "lucide-react";
 import { action } from "./client";
@@ -6,6 +7,7 @@ import { useWorkspace } from "./shell";
 import { Field, Panel, Submit, useTask } from "./ui";
 import { csvRows, type ImportRow } from "./csv";
 export function ProspectImport() {
+  const research = useLeadResearch();
   const { reload } = useWorkspace();
   const task = useTask();
   const [tab, setTab] = useState("Add business");
@@ -30,10 +32,14 @@ export function ProspectImport() {
             f = new FormData(form);
           void task.run(async () => {
             if (tab === "Add business") {
-              await action("prospect", Object.fromEntries(f));
+              const saved = await action<{ id: string }>(
+                "prospect",
+                Object.fromEntries(f),
+              );
+              const outcome = await research.check(saved.id);
               reload();
               form.reset();
-              return "Business saved to your prospects.";
+              return "Business saved to your pipeline. " + outcome;
             }
             let rows: ImportRow[];
             if (tab === "Paste URLs")

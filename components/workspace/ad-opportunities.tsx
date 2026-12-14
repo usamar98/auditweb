@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { LeadLink as Link } from "./lead-navigation";
 import { useState } from "react";
 import { ClipboardPenLine, Search } from "lucide-react";
 import { AdvertiserSearch } from "./advertiser-search";
@@ -55,7 +55,7 @@ function ManualAdReview() {
     <div className="ad-panels">
       <Panel title="Review an advertisement">
         {!data.prospects.length ? (
-          <Link href="/dashboard/discover">Find a prospect first</Link>
+          <Link href="/dashboard/leads">Find a prospect first</Link>
         ) : (
           <form
             className="wk-form"

@@ -1,6 +1,7 @@
 "use client";
+import { useLeadResearch } from "./lead-research";
 
-import Link from "next/link";
+import { LeadLink as Link } from "./lead-navigation";
 import {
   ArrowUpRight,
   Bookmark,
@@ -129,17 +130,23 @@ function BuyerEvidence({
   onChange: (row: BuyerResult) => void;
 }) {
   const task = useTask();
+  const research = useLeadResearch();
   function update(action: "save" | "unsave" | "prospect") {
     void task.run(async () => {
       const { prospectId } = await api<{ prospectId: string | null }>(
         "/api/radar",
         { action, id: item.id },
       );
+      const notice =
+        action === "prospect" && item.website && prospectId
+          ? await research.check(prospectId)
+          : "";
       onChange({
         ...item,
         saved: action !== "unsave",
         prospectId: prospectId || item.prospectId,
       });
+      return notice;
     });
   }
   return (

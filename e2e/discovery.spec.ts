@@ -39,7 +39,16 @@ async function discoveryBundle(ads = false) {
               contents:
                 path === "next/link"
                   ? "export default function Link(props) { return <a {...props} />; }"
-                  : "export const usePathname = () => location.pathname; export const useRouter = () => ({ push: (href) => location.assign(href), replace: (href) => location.replace(href), refresh: () => location.reload() });",
+                  : `import {useSyncExternalStore} from "react";
+                    const router = {push:(href)=>location.assign(href),replace:(href)=>location.replace(href),refresh:()=>location.reload()};
+                    for(const name of ["pushState","replaceState"]){
+                      const original=history[name].bind(history);
+                      history[name]=(...args)=>{original(...args);window.dispatchEvent(new Event("popstate"));};
+                    }
+                    const subscribe=notify=>{window.addEventListener("popstate",notify);return ()=>window.removeEventListener("popstate",notify);};
+                    export const usePathname=()=>location.pathname;
+                    export const useRouter=()=>router;
+                    export const useSearchParams=()=>new URLSearchParams(useSyncExternalStore(subscribe,()=>location.search));`,
             }),
           );
         },
@@ -79,10 +88,9 @@ test("workspace tools and keyboard search are available without running a lead s
   await expect(page.getByRole("button", { name: "Find businesses" })).toBeVisible();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   if (isMobile) await button("Open navigation").click();
-  const tools = button("Pitch Studio tools");
-  await tools.click();
-  await expect(tools).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("link", { name: "Website audits", exact: true })).toBeVisible();
+  const workspace = page.getByRole("navigation",{name:"Workspace",exact:true});
+  await expect(workspace.getByRole("link")).toHaveText(["Dashboard","Leads","Pitch Studio","Settings"]);
+  await expect(workspace.getByRole("link",{name:"Leads"})).toHaveAttribute("aria-current","page");
   if (isMobile) {
     await page.keyboard.press("Escape");
     await expect(button("Open navigation")).toBeFocused();
@@ -94,7 +102,7 @@ test("workspace tools and keyboard search are available without running a lead s
   await expect(input).toBeFocused();
   await input.fill("leeds");
   const match = dialog.getByRole("link", { name: "Oak Dental" });
-  await expect(match).toHaveAttribute("href", "/dashboard/prospects/oak");
+  await expect(match).toHaveAttribute("href", "/dashboard/leads?view=pipeline&prospect=oak");
   await input.press("ArrowDown");
   await expect(match).toBeFocused();
   await page.keyboard.press("Escape");
@@ -398,7 +406,7 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await page.goto(origin + "/dashboard/discover");
-  await expect(button("Find opportunities")).toHaveAttribute(
+  await expect(button("Discover")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -464,7 +472,7 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
   await button("More options").click();
   await expect(button("Clear options")).toBeVisible();
   await fits();
-  await button("Market watches").click();
+  await button("Alerts").click();
   await button("Use this market").click();
   await expect(radius).toHaveValue("5");
   await expect(country).toHaveValue("US");
@@ -552,10 +560,10 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
       ).toBeEnabled();
     }
   }
-  await button("Shortlist").click();
+  await button("Saved").click();
   await expect(page.getByRole("article")).toHaveCount(2);
   await page.reload();
-  await button("Shortlist").click();
+  await button("Saved").click();
   const withoutWebsite = page
     .getByRole("article")
     .filter({ hasText: rows[0].name });
@@ -575,7 +583,7 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
   await expect(page.getByLabel("Website URLs", { exact: false })).toBeVisible();
   await button("Import CSV").click();
   await expect(page.locator('input[type="file"]')).toBeVisible();
-  await button("Shortlist").click();
+  await button("Saved").click();
   await page.getByRole("link", { name: "Review audit · 1 credit" }).click();
   await expect(
     page.getByRole("heading", { name: "New website audit" }),
@@ -586,7 +594,10 @@ test("a niche and city lead to sourced matches, a persistent shortlist and an ex
   ).toBeVisible();
   expect(posts).not.toContain("audit");
   await button("Start audit").click();
-  await expect(page).toHaveURL(/\/dashboard\/audits\/confirmed$/);
+  await expect(page.getByRole("dialog",{name:"Website audit"})).toBeVisible();
+  await expect(page).toHaveURL(/view=saved/);
+  await button("Close lead panel").click();
+  await expect(button("Saved")).toHaveAttribute("aria-pressed","true");
   expect(posts.filter((post) => post === "audit")).toHaveLength(1);
   expect(errors).toEqual([]);
 });
@@ -1179,6 +1190,12 @@ test("Discover shows sourced contacts and creates private pitches with or withou
       });
     if (path === "/api/prospect-intelligence") return ok({});
     if (path === "/api/workspace/discovery-cities") return ok({ cities: [] });
+    if(path === "/api/workspace/leads"){
+      const due=new URL(req.url()).searchParams.get("filter")==="due";
+      const items = [{id:"oak",name:"Oak Dental",url:null,status:"Contacted",follow_up_at:"2020-01-01T12:00:00Z",proposal_id:"new-site"},
+        ...due?[]:[{id:"elm",name:"Elm Dental",url:businesses[1].url,status:"Qualified"},{id:"ash",name:"Ash Dental",url:null,status:"Won"}]];
+      return ok({items,total:items.length});
+    }
     if (path === "/api/workspace/quick-pitches") {
       progress++;
       return ok([
@@ -1272,7 +1289,8 @@ test("Discover shows sourced contacts and creates private pitches with or withou
   expect(posts.map((p) => p.action)).toEqual(["discover"]);
   await dialog.getByLabel(/I checked for an existing website/).check();
   await button("Generate private pitch").click();
-  await expect(page).toHaveURL(/proposals\/new-site$/);
+  await expect(page.getByRole("dialog",{name:"Review pitch"})).toBeVisible();
+  await expect(page).toHaveURL(/dashboard\/discover$/);
   expect(posts[1]).toMatchObject({
     action: "quick-pitch",
     body: {
@@ -1321,6 +1339,7 @@ test("Discover shows sourced contacts and creates private pitches with or withou
   await expect(
     elm.getByRole("link", { name: "Visit website" }),
   ).toHaveAttribute("href", "https://example.org/");
+  await page.getByRole("checkbox",{name:/Check contacts on save/}).uncheck();
   await elm
     .getByRole("button", { name: /Save & check website contacts/ })
     .click();
@@ -1332,7 +1351,8 @@ test("Discover shows sourced contacts and creates private pitches with or withou
   await expect(dialog).toContainText("Up to 1 audit credit");
   await button("Generate private pitch").click();
   await expect(page.getByText(/Audit running/)).toBeVisible();
-  await expect(page).toHaveURL(/proposals\/existing-site$/, { timeout: 12000 });
+  await expect(page.getByRole("dialog",{name:"Review pitch"})).toBeVisible({timeout:12000});
+  await expect(page).toHaveURL(/dashboard\/discover$/);
   await expect(
     page.getByRole("link", { name: "Redesign ↗", exact: true }),
   ).toHaveAttribute("href", "/dashboard/redesigns/concept");
@@ -1341,15 +1361,13 @@ test("Discover shows sourced contacts and creates private pitches with or withou
     body: { maxCredits: 1, prospectId: "elm", website: businesses[1].url },
   });
   await page.goto(origin + "/dashboard/prospects");
-  const due = page.getByRole("checkbox", { name: "Follow-ups due" });
-  await due.check();
-  await expect(page.getByRole("link", { name: "Open pitch" })).toHaveAttribute(
-    "href",
-    "/dashboard/proposals/new-site",
+  await button("Follow-ups due").click();
+  await expect(page.getByRole("link", { name: "Follow up" })).toHaveAttribute(
+    "href", "/dashboard/prospects/oak#follow-up",
   );
   await expect(page.getByText("Elm Dental")).toHaveCount(0);
   await expect(page.getByText("Ash Dental")).toHaveCount(0);
-  await due.uncheck();
+  await button("All leads").click();
   await page
     .getByRole("row")
     .filter({ hasText: "Elm Dental" })
@@ -1372,6 +1390,104 @@ test("Discover shows sourced contacts and creates private pitches with or withou
       () => document.documentElement.scrollWidth <= innerWidth + 1,
     ),
   ).toBe(true);
+});
+
+test("Leads saves and enriches once, then keeps pipeline filters through review and follow-up",async({page},testInfo)=>{
+  const errors:string[]=[];
+  page.on("pageerror",err=>errors.push(err.message));
+  const checkedAt="2026-12-14T08:00:00Z", url="https://example.org/";
+  const lead={id:"elm",url,name:"Elm Dental",industry:"Dentists",location:"Austin, TX",status:"Qualified",score:86,tags:[],analyzed_at:checkedAt,created_at:checkedAt};
+  const item={...lead,id:"overture:elm",websiteStatus:"website",source:"overture",checkedAt,priority:"high",pitchAngle:"Improve the appointment flow.",sourceUrl:url,evidence:[{label:"Directory record",detail:"Dentist in Austin",url,checkedAt}],saveToken:"fixture"};
+  const contact={id:"c1",kind:"email",value:"info@example.org",source_url:url,observed_at:checkedAt,verification:"Public business email"};
+  const proposal={id:"p1",title:"Elm Dental website redesign",status:"draft",prospect_id:"elm",audit_id:"a1",currency:"USD",created_at:checkedAt};
+  let saved=false,checked=false;
+  const posts:string[]=[];
+  await page.route(origin+"/**",async route=>{
+    const request=route.request(),{pathname:path,searchParams}=new URL(request.url());
+    const ok=(data:unknown)=>route.fulfill({json:{data}});
+    if(path==="/bundle.js")return route.fulfill({contentType:"application/javascript",body:script});
+    if(path==="/bundle.css")return route.fulfill({contentType:"text/css",body:css});
+    if(path==="/dashboard/leads")return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/bundle.css"><style>body{margin:0}</style><div id="root"></div><script src="/bundle.js"></script>'});
+    if(path==="/api/workspace")return ok({workspace:{name:"Fixture agency",plan:"agency"},prospects:saved?[lead]:[],proposals:[],audits:[],events:[],monitoring:[],credits:{allowance:5,extra:0},metrics:{prospects:saved?1:0},preferences:{industries:["Dentists"],cities:["Austin"],countries:["US"]}});
+    if(path==="/api/workspace/discovery-hub")return ok({markets:[],saved:saved?[{...item,prospectId:lead.id}]:[],savedTotal:saved?1:0,wins:[],matches:[],membership:saved?{[item.id]:{prospectId:lead.id,url}}:{},contacts:checked?{elm:[contact]}:{},storageReady:true});
+    if(path==="/api/radar/discover")return ok({results:[],total:0});
+    if(path==="/api/workspace/discovery-cities")return ok({cities:[]});
+    if(request.method()==="POST"){
+      posts.push(path);
+      if(path==="/api/workspace/discover")return ok({results:[item],provider:"overture",checkedAt});
+      if(path==="/api/workspace/save-opportunity"){saved=true;return ok({prospectId:"elm"});}
+      if(path==="/api/research/elm"){
+        expect(request.postDataJSON()).toEqual({action:"enrich",reuseRecent:true});
+        checked=true; return ok({count:1});
+      }
+      if(path==="/api/workspace/prospect-update"){
+        expect(request.postDataJSON()).toEqual({id:lead.id,status:"Replied"});
+        lead.status="Replied";return ok({id:lead.id});
+      }
+      throw new Error("Unexpected mutation "+path);
+    }
+    if(path==="/api/prospect-intelligence")return ok({});
+    if(path==="/api/workspace/leads"){
+      const items=[{...lead,proposal_id:proposal.id,contacts:1,proposal_status:"draft",engagement:"viewed"}];
+      return ok({items,total:1});
+    }
+    if(path==="/api/research/elm"&&searchParams.has("comparison"))
+      return ok({report:{sites:[lead,{id:"oak",name:"Oak Dental"}],weaknesses:["Fewer booking options."],recommendations:[]}});
+    if(path==="/api/research/elm")return ok({prospect:lead,source:"Overture",contacts:[contact],scores:[{label:"Opportunity",value:86,reason:"Audit completed"}],technologies:[],observedAt:checkedAt,radar:[],findings:[],audits:[],designs:[],proposals:[proposal],drafts:[],notes:[],reports:[]});
+    if(path==="/api/research")return ok({items:[]});
+    if(path==="/api/workspace/proposals/p1")return ok({proposal,events:[],sections:[],findings:[],contacts:[contact],stage:lead.status,branding:{name:"Studio"},outreach:{id:"draft",body:"Hello Elm Dental"}});
+    return route.fulfill({status:404});
+  });
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const capture=async(name:string)=>{
+    const file=testInfo.outputPath(name+".png");
+    await page.screenshot({path:file,scale:"css"});
+    await testInfo.attach(name,{path:file,contentType:"image/png"});
+  };
+  await page.goto(origin+"/dashboard/leads");
+  await expect(button("Find businesses")).toBeVisible();
+  await capture("leads");
+  await button("Find businesses").click();
+  await button("Elm Dental").click();
+  const preview=page.getByRole("dialog",{name:"Business details"});
+  await expect(preview.getByRole("link",{name:"Visit website"})).toHaveAttribute("href",url);
+  expect(posts).toEqual(["/api/workspace/discover"]);
+  await preview.getByRole("button",{name:"Save lead: Elm Dental"}).click();
+  await expect(page.getByRole("dialog",{name:"Lead details"}).getByLabel("Pipeline stage")).toBeVisible();
+  await button("Close lead panel").click();
+  await expect(page.getByRole("link",{name:"info@example.org"})).toBeVisible();
+  await button("Pipeline").click();
+  await button("High potential").click();
+  await page.getByLabel("Search leads").fill("Elm");
+  await page.waitForResponse(response=>response.url().includes("/workspace/leads?q=Elm&filter=high"));
+  await expect(page.getByRole("link",{name:"Review pitch"})).toBeVisible();
+  await capture("pipeline");
+  await page.getByRole("link",{name:/Elm Dental/}).click();
+  const panel=page.getByRole("dialog",{name:"Lead details"});
+  await expect(panel.getByLabel("Pipeline stage")).toHaveValue("Qualified");
+  await expect(panel.getByRole("link",{name:/Google Maps/})).toBeVisible();
+  await capture("lead");
+  await button("Contacts (1)").click();
+  await expect(panel.getByRole("link",{name:"info@example.org"})).toBeVisible();
+  await button("Analysis").click();
+  await expect(panel.getByText(/Fewer booking options/)).toBeVisible();
+  await panel.getByRole("link",{name:"Open pitch"}).click();
+  await button("Outreach").click();
+  await expect(page.getByLabel("Private outreach draft")).toHaveValue("Hello Elm Dental");
+  await button("Back to previous step").click();
+  await button("Overview").click();
+  await button("Mark replied").click();
+  await expect(panel.getByLabel("Pipeline stage")).toHaveValue("Replied");
+  await expect.poll(()=>panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(button("High potential")).toHaveAttribute("aria-pressed","true");
+  await expect(page.getByLabel("Search leads")).toHaveValue("Elm");
+  await expect(page.getByText("Replied",{exact:true}).filter({visible:true})).toBeVisible();
+  await button("Discover").click();
+  await expect(page.getByRole("article")).toContainText("Elm Dental");
+  expect(posts).toEqual(["/api/workspace/discover","/api/workspace/save-opportunity","/api/research/elm","/api/workspace/prospect-update"]);
+  expect(errors).toEqual([]);
 });
 
 test("Discover fills a missing site and phone from Maps without changing an older shortlist until saved", async ({
@@ -1478,6 +1594,7 @@ test("Discover fills a missing site and phone from Maps without changing an olde
           },
         });
       }
+      if(action==="roofer")return ok({count:0});
       if (action === "save-lead-website") {
         expect(req.postDataJSON()).toEqual({
           prospectId: "roofer",
@@ -1539,7 +1656,7 @@ test("Discover fills a missing site and phone from Maps without changing an olde
   await expect(lead).toContainText(item.name);
   expect(calls).toEqual(["discover"]);
   await page.reload();
-  await button("Shortlist").click();
+  await button("Saved").click();
   await expect(lead).toContainText("Website unverified");
   await expect(lead).toContainText("Review first");
   await expect(lead).not.toContainText("New website development");
@@ -1558,14 +1675,14 @@ test("Discover fills a missing site and phone from Maps without changing an olde
     lead.getByRole("link", { name: /Visit manhattanroofs/ }),
   ).toHaveAttribute("href", site);
   await page.reload();
-  await button("Shortlist").click();
+  await button("Saved").click();
   await expect(lead).toContainText("Website available");
   await expect(lead).not.toContainText("No website listed");
   await expect(
     lead.getByRole("button", { name: /Check website contacts/ }),
   ).toBeEnabled();
   await expect(lead.getByRole("link", { name: /Review audit/ })).toBeVisible();
-  await button("Find opportunities").click();
+  await button("Discover").click();
   await button("Find businesses").click();
   await expect(button("Website unverified")).toContainText("0");
   await expect(button("Website available")).toContainText("1");
@@ -1583,6 +1700,7 @@ test("Discover fills a missing site and phone from Maps without changing an olde
     "discover",
     "find-lead-website",
     "save-lead-website",
+    "roofer",
     "discover",
   ]);
   expect(errors).toEqual([]);
